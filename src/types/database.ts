@@ -9,6 +9,7 @@ import { OptimizationExecutionRecord } from './optimizationHistory';
 import { SchedulerSettings, ReminderInteraction } from './scheduler';
 
 export type UIDensity = 'comfortable' | 'compact';
+export type UIModePreference = 'overview' | 'detailed';
 export type ReducedMotionPreference = 'system' | 'always' | 'never';
 export type DateFormatPreference = 'DD/MM/YYYY' | 'YYYY-MM-DD';
 export type AccentColorPreference = 'cyan' | 'arctic' | 'violet' | 'emerald' | 'amber' | 'crimson';
@@ -36,6 +37,7 @@ export interface AppSettings {
   quickSetupCompleted?: boolean; // default: false
 
   // Interfaccia & Visualizzazione Globale
+  uiMode?: UIModePreference; // default: "overview"
   language?: SupportedLocale; // default: "it"
   currency?: SupportedCurrency; // default: "EUR"
   currencySymbol: string; // default: "€"

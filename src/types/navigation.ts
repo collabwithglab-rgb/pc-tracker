@@ -1,3 +1,5 @@
+import type { UIModePreference } from './database';
+
 export type NavSection =
   | 'dashboard'
   | 'current-rig'
@@ -9,6 +11,33 @@ export type NavSection =
   | 'maintenance'
   | 'wiki'
   | 'settings';
+
+export const OVERVIEW_SECTIONS: readonly NavSection[] = [
+  'dashboard',
+  'current-rig',
+  'archive',
+  'settings',
+] as const;
+
+export const DETAILED_ONLY_SECTIONS: readonly NavSection[] = [
+  'time-travel',
+  'upgrades',
+  'marketplace',
+  'stats',
+  'maintenance',
+  'wiki',
+] as const;
+
+export function isSectionVisibleInMode(section: NavSection, mode: UIModePreference): boolean {
+  if (mode === 'detailed') {
+    return true;
+  }
+  return (OVERVIEW_SECTIONS as readonly string[]).includes(section);
+}
+
+export function resolveSectionForMode(section: NavSection, mode: UIModePreference): NavSection {
+  return isSectionVisibleInMode(section, mode) ? section : 'dashboard';
+}
 
 export type MaintenanceTab = 'panoramica' | 'live' | 'registro' | 'windows' | 'tuning';
 export type SettingsTab = 'preferences' | 'appearance' | 'backup' | 'data';
