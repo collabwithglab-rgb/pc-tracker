@@ -4550,14 +4550,32 @@
 .wiki-article-header {
   width: 100%;
   padding: 16px 20px;
-  background: none;
-  border: none;
-  text-align: left;
-  cursor: pointer;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+}
+
+.wiki-article-header-trigger {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.wiki-article-header-trigger:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 4px;
+  border-radius: var(--radius-xs);
+}
+
+.wiki-chevron-btn .wiki-article-chevron {
+  margin-top: 0;
 }
 
 .wiki-article-header-main {

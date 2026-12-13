@@ -44,8 +44,9 @@ interface TimeTravelPageProps {
 }
 
 export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticle, onOpenComparison }) => {
-  const { components, events, checkpoints, deleteCheckpoint } = usePCStore();
+  const { components, events, checkpoints, deleteCheckpoint, settings } = usePCStore();
   const { t, formatCurrency } = useTranslation();
+  const fmtDate = (value: string | undefined | null) => formatDate(value, settings.dateFormat);
 
   // Calcola estremi ed eventi della timeline
   const bounds = useMemo(() => getTimelineBounds(events), [events]);
@@ -434,12 +435,12 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
                     key={mDate}
                     onClick={() => handleSelectDate(mDate)}
                     className={`time-travel-milestone-chip ${isActive ? 'active' : ''} ${hasCp ? 'has-checkpoint' : ''}`}
-                    title={hasCp ? t('timetravel_milestone_checkpoint_title', { date: formatDate(mDate), names: cps.map((c) => c.name).join(', ') }) : t('timetravel_milestone_date_title', { date: formatDate(mDate) })}
+                    title={hasCp ? t('timetravel_milestone_checkpoint_title', { date: fmtDate(mDate), names: cps.map((c) => c.name).join(', ') }) : t('timetravel_milestone_date_title', { date: fmtDate(mDate) })}
                     role="tab"
                     aria-selected={isActive}
                   >
                     {hasCp && <span style={{ color: 'var(--accent-amber)', fontSize: '13px' }}>★</span>}
-                    <span className="font-mono">{formatDate(mDate)}</span>
+                    <span className="font-mono">{fmtDate(mDate)}</span>
                   </button>
                 );
               })}
@@ -511,7 +512,7 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                {t('timetravel_day_movements_title', { date: formatDate(selectedDate) })}
+                {t('timetravel_day_movements_title', { date: fmtDate(selectedDate) })}
               </span>
               <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
                 {t('timetravel_day_sequence_hint')}
@@ -608,7 +609,7 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
                   Checkpoint: {activeCheckpoint.name}
                 </span>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginLeft: '8px' }}>
-                  ({formatDate(activeCheckpoint.referenceDate)} • {activeCheckpoint.summary.componentCount} • {formatCurrency(activeCheckpoint.summary.rigPurchaseCost)})
+                  ({fmtDate(activeCheckpoint.referenceDate)} • {activeCheckpoint.summary.componentCount} • {formatCurrency(activeCheckpoint.summary.rigPurchaseCost)})
                 </span>
               </div>
             </div>
@@ -665,7 +666,7 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
           <h3 style={styles.rigSectionHeading}>
-            {t('timetravel_config_heading', { date: selectedDate ? formatDate(selectedDate).toUpperCase() : t('timetravel_config_heading_fallback') })}
+            {t('timetravel_config_heading', { date: selectedDate ? fmtDate(selectedDate).toUpperCase() : t('timetravel_config_heading_fallback') })}
           </h3>
           <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
             {t('stats_components_count', { count: displayedComponents.length })}
@@ -755,7 +756,7 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
                         {cp.name}
                       </span>
                       <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        ({formatDate(cp.referenceDate)})
+                        ({fmtDate(cp.referenceDate)})
                       </span>
                     </div>
                     {cp.notes && (
@@ -808,7 +809,7 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
         isOpen={isSaveModalOpen}
         onClose={() => setIsSaveModalOpen(false)}
         position={currentPosition}
-        initialName={t('timetravel_save_checkpoint_default_name', { date: formatDate(selectedDate) })}
+        initialName={t('timetravel_save_checkpoint_default_name', { date: fmtDate(selectedDate) })}
         onSuccess={(created) => {
           setActiveCheckpoint(created);
           setViewMode('checkpoint_snapshot');

@@ -252,6 +252,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   // Stati Tranche 12: Network Adapter Link Speed & Wi-Fi Signal Intelligence
   const [networkAdapter, setNetworkAdapter] = useState<NetworkAdapterSnapshot | null>(null);
   const [wifiSignal, setWifiSignal] = useState<WifiSignalSnapshot | null>(null);
+  const [isRefreshingNetworkAdapter, setIsRefreshingNetworkAdapter] = useState(false);
 
   // Caricamento dati iniziali per la tab Strumenti e Panoramica
   const loadWindowsToolsData = async () => {
@@ -357,6 +358,22 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       await openSoundSettings();
     } catch (err) {
       showNotification('error', `Impossibile aprire impostazioni audio: ${(err as Error).message}`);
+    }
+  };
+
+  const handleRefreshNetworkAdapter = async () => {
+    setIsRefreshingNetworkAdapter(true);
+    try {
+      const [netAdapter, wifi] = await Promise.all([
+        queryNetworkAdapterDetails(),
+        queryWifiSignalMetrics(),
+      ]);
+      if (netAdapter) setNetworkAdapter(netAdapter);
+      if (wifi) setWifiSignal(wifi);
+    } catch (err) {
+      showNotification('error', t('care_network_refresh_error', { error: (err as Error).message }));
+    } finally {
+      setIsRefreshingNetworkAdapter(false);
     }
   };
 
@@ -2546,12 +2563,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    onClick={handleRunNetworkDiagnostics}
-                    disabled={isRunningNetworkTest}
+                    onClick={handleRefreshNetworkAdapter}
+                    disabled={isRefreshingNetworkAdapter}
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    <RefreshCw size={13} className={isRunningNetworkTest ? 'spin' : ''} style={{ marginRight: '6px' }} />
-                    {isRunningNetworkTest ? t('network_diagnostics_running') : t('network_diagnostics_run_btn')}
+                    <RefreshCw size={13} className={isRefreshingNetworkAdapter ? 'spin' : ''} style={{ marginRight: '6px' }} />
+                    {isRefreshingNetworkAdapter ? t('care_network_refreshing') : t('care_network_refresh_btn')}
                   </button>
                 </div>
               </div>

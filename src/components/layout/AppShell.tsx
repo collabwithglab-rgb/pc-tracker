@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { DashboardPage } from '../../pages/DashboardPage';
@@ -807,10 +807,15 @@ export const AppShell: React.FC = () => {
             onOpenQuickSetup={() => setIsQuickSetupOpen(true)}
             onOpenExportModal={() => setIsRigExportOpen(true)}
             onOpenWikiArticle={handleOpenWikiArticle}
+            onOpenComparison={handleOpenComparison}
           />
         );
     }
   };
+
+  const handleCloseMovementSelector = useCallback(() => {
+    setIsMovementSelectorOpen(false);
+  }, []);
 
   return (
     <div style={styles.layout}>
@@ -846,7 +851,7 @@ export const AppShell: React.FC = () => {
       {/* Selettore Globale Operazioni "+ Nuovo Movimento" */}
       <MovementSelectorModal
         isOpen={isMovementSelectorOpen}
-        onClose={() => setIsMovementSelectorOpen(false)}
+        onClose={handleCloseMovementSelector}
         onSelectUpgrade={handleSelectUpgradeFromSelector}
         onSuccessPurchase={(created) => {
           handleSelectComponent(created.id, currentSection);

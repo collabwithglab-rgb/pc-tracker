@@ -174,12 +174,12 @@ describe('i18n Tranche 3 — Schermate Principali (Dashboard & Current Rig) e Gl
     });
     expect(enBuild).toBe('Workstation Pro — Original build from 2024 (2 years of life)');
 
-    // Pulse storage sub
-    const itStorage = interpolate(itLocale.pulse_storage_sub, { amount: '450' });
-    expect(itStorage).toBe('€450 capitale fermo • Vendi o riutilizza');
+    // Pulse storage sub (currency-agnostic: amount already formatted via formatCurrency)
+    const itStorage = interpolate(itLocale.pulse_storage_sub, { amount: '450,00 €' });
+    expect(itStorage).toBe('450,00 € capitale fermo • Vendi o riutilizza');
 
-    const enStorage = interpolate(enLocale.pulse_storage_sub, { amount: '450' });
-    expect(enStorage).toBe('€450 tied-up capital • Sell or reuse');
+    const enStorage = interpolate(enLocale.pulse_storage_sub, { amount: '$450.00' });
+    expect(enStorage).toBe('$450.00 tied-up capital • Sell or reuse');
   });
 
   it('5. verifica la conformità del glossario hardware (glossary.json) con le specifiche blindate', () => {

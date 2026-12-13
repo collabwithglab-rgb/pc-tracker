@@ -29,6 +29,12 @@ export const Modal: React.FC<ModalProps> = ({
   const t = useOptionalTranslation();
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const mouseDownOnOverlayRef = useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -59,10 +65,10 @@ export const Modal: React.FC<ModalProps> = ({
     }, 20);
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
         e.preventDefault();
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -108,7 +114,7 @@ export const Modal: React.FC<ModalProps> = ({
         previousActiveElementRef.current.focus();
       }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   // Focus automatico quando il contenuto interno cambia (es. navigazione selector -> form o viceversa)
   useEffect(() => {
@@ -138,7 +144,15 @@ export const Modal: React.FC<ModalProps> = ({
     <div
       className="modal-overlay"
       style={styles.overlay}
-      onClick={onClose}
+      onMouseDown={(e) => {
+        mouseDownOnOverlayRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (mouseDownOnOverlayRef.current && e.target === e.currentTarget) {
+          onCloseRef.current();
+        }
+        mouseDownOnOverlayRef.current = false;
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"

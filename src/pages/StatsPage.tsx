@@ -14,8 +14,26 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { usePCStore } from '../store';
-import { COMPONENT_CATEGORY_LABELS, ComponentCategory } from '../types';
-import { useTranslation } from '../locales';
+import { COMPONENT_CATEGORY_LABELS, ComponentCategory, ComponentStatus } from '../types';
+import { useTranslation, TranslationKey } from '../locales';
+
+export function getLongevityStatusMeta(status: ComponentStatus): {
+  badgeClass: string;
+  labelKey: TranslationKey;
+} {
+  switch (status) {
+    case 'IN_USE':
+      return { badgeClass: 'badge-in-use', labelKey: 'stats_status_in_use' };
+    case 'IN_STORAGE':
+      return { badgeClass: 'badge-in-storage', labelKey: 'stats_status_storage' };
+    case 'SOLD':
+      return { badgeClass: 'badge-sold', labelKey: 'stats_status_sold' };
+    case 'GIFTED':
+      return { badgeClass: 'badge-gifted', labelKey: 'stats_status_gifted' };
+    case 'DISPOSED':
+      return { badgeClass: 'badge-disposed', labelKey: 'stats_status_disposed' };
+  }
+}
 
 interface StatsPageProps {
   onSelectComponent?: (id: string) => void;
@@ -507,35 +525,14 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
                     {COMPONENT_CATEGORY_LABELS[item.category as ComponentCategory] || item.category}
                   </td>
                   <td>
-                    <span
-                      className="badge"
-                      style={{
-                        backgroundColor:
-                          item.status === 'IN_USE'
-                            ? 'var(--accent-primary-subtle)'
-                            : item.status === 'SOLD'
-                            ? 'var(--accent-emerald-subtle)'
-                            : 'rgba(245, 158, 11, 0.12)',
-                        color:
-                          item.status === 'IN_USE'
-                            ? 'var(--accent-primary)'
-                            : item.status === 'SOLD'
-                            ? 'var(--accent-emerald)'
-                            : 'var(--accent-amber)',
-                        border:
-                          item.status === 'IN_USE'
-                            ? '1px solid var(--accent-primary-border)'
-                            : item.status === 'SOLD'
-                            ? '1px solid var(--accent-emerald-border)'
-                            : '1px solid var(--accent-amber-border)',
-                      }}
-                    >
-                      {item.status === 'IN_USE'
-                        ? t('stats_status_in_use')
-                        : item.status === 'SOLD'
-                        ? t('stats_status_sold')
-                        : t('stats_status_storage')}
-                    </span>
+                    {(() => {
+                      const statusMeta = getLongevityStatusMeta(item.status);
+                      return (
+                        <span className={`badge ${statusMeta.badgeClass}`}>
+                          {t(statusMeta.labelKey)}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td style={{ fontFamily: 'var(--font-mono)' }}>
                     {item.daysInUse > 0 ? `${item.daysInUse} ${t('stats_days_unit')}` : `0 ${t('stats_days_unit')}`}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Modal } from '../common/Modal';
 import {
   ShoppingBag,
@@ -114,7 +114,7 @@ export const MovementSelectorModal: React.FC<MovementSelectorModalProps> = ({
     },
   ];
 
-  const handleSelect = (id: MovementType) => {
+  const handleSelect = useCallback((id: MovementType) => {
     if (id === 'upgrade') {
       if (onSelectUpgrade) {
         onSelectUpgrade();
@@ -124,11 +124,19 @@ export const MovementSelectorModal: React.FC<MovementSelectorModalProps> = ({
       return;
     }
     setActiveType(id);
-  };
+  }, [onSelectUpgrade, onSelectOption]);
 
-  const handleBackToSelector = () => {
+  const handleBackToSelector = useCallback(() => {
     setActiveType(null);
-  };
+  }, []);
+
+  const handlePurchaseSuccess = useCallback((comp: Component) => {
+    onSuccessPurchase?.(comp);
+  }, [onSuccessPurchase]);
+
+  const handleSimpleFormSuccess = useCallback(() => {
+    onClose();
+  }, [onClose]);
 
   // Titoli e sottotitoli contestuali
   const getModalMeta = () => {
@@ -357,10 +365,7 @@ export const MovementSelectorModal: React.FC<MovementSelectorModalProps> = ({
         <div className="movement-flow-content">
           <ComponentForm
             onCancel={onClose}
-            onSuccess={(comp) => {
-              onClose();
-              onSuccessPurchase?.(comp);
-            }}
+            onSuccess={handlePurchaseSuccess}
             onBack={handleBackToSelector}
           />
         </div>
@@ -370,7 +375,7 @@ export const MovementSelectorModal: React.FC<MovementSelectorModalProps> = ({
         <div className="movement-flow-content">
           <SaleForm
             onCancel={onClose}
-            onSuccess={() => onClose()}
+            onSuccess={handleSimpleFormSuccess}
             onBack={handleBackToSelector}
           />
         </div>
@@ -380,7 +385,7 @@ export const MovementSelectorModal: React.FC<MovementSelectorModalProps> = ({
         <div className="movement-flow-content">
           <ExtraExpenseForm
             onCancel={onClose}
-            onSuccess={() => onClose()}
+            onSuccess={handleSimpleFormSuccess}
             onBack={handleBackToSelector}
           />
         </div>
@@ -390,7 +395,7 @@ export const MovementSelectorModal: React.FC<MovementSelectorModalProps> = ({
         <div className="movement-flow-content">
           <GiftForm
             onCancel={onClose}
-            onSuccess={() => onClose()}
+            onSuccess={handleSimpleFormSuccess}
             onBack={handleBackToSelector}
           />
         </div>
@@ -400,7 +405,7 @@ export const MovementSelectorModal: React.FC<MovementSelectorModalProps> = ({
         <div className="movement-flow-content">
           <DisposalForm
             onCancel={onClose}
-            onSuccess={() => onClose()}
+            onSuccess={handleSimpleFormSuccess}
             onBack={handleBackToSelector}
           />
         </div>

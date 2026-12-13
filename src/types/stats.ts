@@ -1,4 +1,4 @@
-import { ComponentCategory } from './component';
+import { ComponentCategory, ComponentStatus } from './component';
 
 export interface CategorySpendingStats {
   category: ComponentCategory;
@@ -39,7 +39,7 @@ export interface LongevityStats {
     category: ComponentCategory;
     daysInUse: number;
     costPerDay: number | null; // null se 0 giorni
-    status: string;
+    status: ComponentStatus;
   }>;
 }
 

@@ -258,7 +258,7 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                       <div style={styles.metaItem}>
                         <Layers size={13} color="var(--text-muted)" />
                         <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                          {usageText === 'Mai montato' ? t('marketplace_never_installed') : t('marketplace_used_for', { duration: usageText })}
+                          {(computed?.daysInUse ?? 0) <= 0 ? t('marketplace_never_installed') : t('marketplace_used_for', { duration: usageText })}
                         </span>
                       </div>
 

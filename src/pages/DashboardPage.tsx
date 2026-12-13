@@ -253,7 +253,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       ? {
           status: 'emerald' as const,
           title: t('pulse_storage', { count: inStorage.length }),
-          subtitle: t('pulse_storage_sub', { amount: inStorageTotalPurchase.toFixed(0) }),
+          subtitle: t('pulse_storage_sub', { amount: formatCurrency(inStorageTotalPurchase) }),
           targetSection: 'marketplace' as NavSection,
         }
       : {

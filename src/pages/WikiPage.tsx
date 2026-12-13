@@ -32,6 +32,37 @@ import { searchWikiArticles, getWikiStats, formatArticleForClipboard, getAllWiki
 import { NavSection } from '../components/layout/Sidebar';
 import { useTranslation } from '../locales';
 
+export interface HighlightSegment {
+  text: string;
+  highlighted: boolean;
+}
+
+/**
+ * Suddivide un testo in segmenti evidenziati per i token cercati, senza mutare `lastIndex` di RegExp globali.
+ */
+export function splitHighlightSegments(text: string, query: string): HighlightSegment[] {
+  const q = query.trim();
+  if (!q) return [{ text, highlighted: false }];
+
+  const tokens = q
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((token) => token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+
+  if (tokens.length === 0) return [{ text, highlighted: false }];
+
+  const splitRegex = new RegExp(`(${tokens.join('|')})`, 'gi');
+  const matchRegex = new RegExp(`^(?:${tokens.join('|')})$`, 'i');
+
+  return text
+    .split(splitRegex)
+    .filter((part) => part.length > 0)
+    .map((part) => ({
+      text: part,
+      highlighted: matchRegex.test(part),
+    }));
+}
+
 interface WikiPageProps {
   initialArticleId?: string | null;
   referrerSection?: NavSection | null;
@@ -286,26 +317,16 @@ export const WikiPage: React.FC<WikiPageProps> = ({
 
   // Evidenziazione visiva <mark> dei termini cercati
   const renderHighlighted = (text: string): React.ReactNode => {
-    const q = searchQuery.trim();
-    if (!q) return text;
+    const segments = splitHighlightSegments(text, searchQuery);
+    if (segments.length === 1 && !segments[0].highlighted) return text;
 
-    const tokens = q
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-
-    if (tokens.length === 0) return text;
-
-    const regex = new RegExp(`(${tokens.join('|')})`, 'gi');
-    const parts = text.split(regex);
-
-    return parts.map((part, idx) =>
-      regex.test(part) ? (
+    return segments.map((segment, idx) =>
+      segment.highlighted ? (
         <mark key={idx} className="wiki-highlight">
-          {part}
+          {segment.text}
         </mark>
       ) : (
-        part
+        segment.text
       )
     );
   };
@@ -530,28 +551,30 @@ export const WikiPage: React.FC<WikiPageProps> = ({
                 id={`wiki-article-${article.id}`}
               >
                 {/* Header Scheda (Click per espandere/comprimere) */}
-                <button
-                  type="button"
-                  className="wiki-article-header"
-                  onClick={() => toggleArticle(article.id)}
-                  aria-expanded={isExpanded}
-                >
-                  <div className="wiki-article-header-main">
-                    <div className="wiki-article-meta-row">
-                      <span className={`wiki-badge ${getBadgeClass(article.badge)}`}>
-                        {getBadgeLabel(article.badge)}
-                      </span>
-                      {catMeta && catMeta.id !== 'all' && (
-                        <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          {catMeta.label}
+                <div className="wiki-article-header">
+                  <button
+                    type="button"
+                    className="wiki-article-header-trigger"
+                    onClick={() => toggleArticle(article.id)}
+                    aria-expanded={isExpanded}
+                  >
+                    <div className="wiki-article-header-main">
+                      <div className="wiki-article-meta-row">
+                        <span className={`wiki-badge ${getBadgeClass(article.badge)}`}>
+                          {getBadgeLabel(article.badge)}
                         </span>
-                      )}
-                      <span className="wiki-read-time">{article.readTime} {t('wiki_read_time')}</span>
-                    </div>
+                        {catMeta && catMeta.id !== 'all' && (
+                          <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                            {catMeta.label}
+                          </span>
+                        )}
+                        <span className="wiki-read-time">{article.readTime} {t('wiki_read_time')}</span>
+                      </div>
 
-                    <h3 className="wiki-article-title">{renderHighlighted(article.title)}</h3>
-                    <p className="wiki-article-summary">{renderHighlighted(article.summary)}</p>
-                  </div>
+                      <h3 className="wiki-article-title">{renderHighlighted(article.title)}</h3>
+                      <p className="wiki-article-summary">{renderHighlighted(article.summary)}</p>
+                    </div>
+                  </button>
 
                   <div className="wiki-card-action-tools">
                     {/* Pulsante Copia negli Appunti */}
@@ -574,9 +597,17 @@ export const WikiPage: React.FC<WikiPageProps> = ({
                       <Star size={15} fill={isBookmarked ? '#f59e0b' : 'none'} />
                     </button>
 
-                    <ChevronDown size={18} className="wiki-article-chevron" />
+                    <button
+                      type="button"
+                      className="wiki-icon-btn wiki-chevron-btn"
+                      onClick={() => toggleArticle(article.id)}
+                      aria-expanded={isExpanded}
+                      aria-label={article.title}
+                    >
+                      <ChevronDown size={18} className="wiki-article-chevron" />
+                    </button>
                   </div>
-                </button>
+                </div>
 
                 {/* Corpo Scheda Espanso */}
                 {isExpanded && (
