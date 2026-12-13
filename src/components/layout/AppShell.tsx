@@ -52,6 +52,9 @@ import {
   SettingsTab,
   MarketplaceTab,
   CommandItem,
+  UIModePreference,
+  isSectionVisibleInMode,
+  resolveSectionForMode,
 } from '../../types';
 import { isDesktopApp, checkForAppUpdates, downloadAndInstallUpdate, pickAndReadBackupFileWithDialog, saveBackupFileWithDialog, AppUpdateInfo } from '../../services';
 import { APP_VERSION } from '../../constants/version';
@@ -66,6 +69,7 @@ export const AppShell: React.FC = () => {
     checkpoints,
     currentRigCost,
     isLoading,
+    updateSettings,
     showNotification,
     reloadFromDB,
     getInstalledComponents,
@@ -81,15 +85,17 @@ export const AppShell: React.FC = () => {
   const [isQuickSetupOpen, setIsQuickSetupOpen] = useState(false);
   const [hasCheckedQuickSetup, setHasCheckedQuickSetup] = useState(false);
 
+  const uiMode: UIModePreference = settings.uiMode === 'detailed' ? 'detailed' : 'overview';
+
   useEffect(() => {
     // Inizializza la schermata iniziale UNA SOLA VOLTA al completamento del caricamento iniziale da IndexedDB
     if (!isLoading && !hasInitializedStartSection) {
       if (settings.defaultStartSection) {
-        setCurrentSection(settings.defaultStartSection);
+        setCurrentSection(resolveSectionForMode(settings.defaultStartSection, uiMode));
       }
       setHasInitializedStartSection(true);
     }
-  }, [isLoading, hasInitializedStartSection, settings.defaultStartSection]);
+  }, [isLoading, hasInitializedStartSection, settings.defaultStartSection, uiMode]);
 
   // Trigger automatico Quick Setup al primo avvio su installazione vergine (0 componenti e non ancora completato)
   useEffect(() => {
@@ -396,11 +402,27 @@ export const AppShell: React.FC = () => {
       document.documentElement.classList.remove('density-compact');
     }
 
-    // Sincronizza Palette Accent, Ambiente Cromatico & Preset Tipografico
+    // Sincronizza Palette Accent, Ambiente Cromatico, Preset Tipografico e Modalità UI
     document.documentElement.setAttribute('data-accent', settings.accentColor || 'cyan');
     document.documentElement.setAttribute('data-environment', settings.environmentTheme || 'obsidian');
     document.documentElement.setAttribute('data-typography', settings.typographyPreset || 'default');
-  }, [settings.reducedMotion, settings.uiDensity, settings.accentColor, settings.environmentTheme, settings.typographyPreset]);
+    document.documentElement.setAttribute('data-ui-mode', uiMode);
+  }, [settings.reducedMotion, settings.uiDensity, settings.accentColor, settings.environmentTheme, settings.typographyPreset, uiMode]);
+
+  const handleChangeUIMode = async (nextMode: UIModePreference) => {
+    if (nextMode === uiMode) return;
+    await updateSettings({ uiMode: nextMode });
+    if (nextMode === 'overview' && !isSectionVisibleInMode(currentSection, 'overview')) {
+      setSelectedComponentId(null);
+      setComponentReferrerSection(null);
+      setCurrentSection(resolveSectionForMode(currentSection, 'overview'));
+      setActiveSubTab(null);
+    }
+    showNotification(
+      'success',
+      nextMode === 'overview' ? t('ui_mode_switched_overview') : t('ui_mode_switched_detailed')
+    );
+  };
 
   // Routing profondo unificato (NavigationTarget)
   const [activeSubTab, setActiveSubTab] = useState<NavigationSubTab | null>(null);
@@ -410,6 +432,13 @@ export const AppShell: React.FC = () => {
 
   const handleNavigate = (target: NavSection | NavigationTarget) => {
     const dest: NavigationTarget = typeof target === 'string' ? { section: target } : target;
+
+    // Auto-unlock Detailed mode when explicitly navigating to a detailed-only section
+    if (!dest.componentId && uiMode === 'overview' && !isSectionVisibleInMode(dest.section, 'overview')) {
+      updateSettings({ uiMode: 'detailed' }).catch((err) => {
+        console.warn('[AppShell] UI mode auto-switch:', err);
+      });
+    }
 
     // Reset contestuale se usciamo da wiki
     if (dest.section !== 'wiki') {
@@ -781,14 +810,22 @@ export const AppShell: React.FC = () => {
       <Sidebar
         currentSection={currentSection}
         onSelectSection={handleNavigate}
+        uiMode={uiMode}
+        onChangeUIMode={handleChangeUIMode}
         hasUpdateAvailable={updateInfo.available}
         onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
+        onQuickSetup={() => setIsQuickSetupOpen(true)}
+        onImportBackup={triggerImportFlow}
+        onOpenWiki={() => handleOpenWikiArticle()}
       />
       <div style={styles.main}>
         <Header
           title={selectedComponentId && currentSection === 'archive' ? 'Dettaglio Componente' : metadata.title}
           subtitle={selectedComponentId && currentSection === 'archive' ? 'Scheda tecnica e cronologia' : metadata.subtitle}
+          uiMode={uiMode}
+          onChangeUIMode={handleChangeUIMode}
           onNewMovement={handleOpenMovementSelector}
+          onQuickBackup={handleQuickBackup}
           onImportBackup={triggerImportFlow}
           onOpenWiki={currentSection !== 'wiki' ? () => handleOpenWikiArticle() : undefined}
           onOpenSearch={() => setIsCommandPaletteOpen(true)}
@@ -796,7 +833,7 @@ export const AppShell: React.FC = () => {
           onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
           hasUpdateAvailable={updateInfo.available}
         />
-        <main style={styles.content}>{renderContent()}</main>
+        <main className="app-main-content">{renderContent()}</main>
       </div>
 
       {/* Selettore Globale Operazioni "+ Nuovo Movimento" */}
@@ -925,7 +962,7 @@ export const AppShell: React.FC = () => {
         }
         preSelectedOldComponent={upgradeWizardPreSelectedOldComponent}
         onSuccess={(createdUpgrade) => {
-          setCurrentSection('upgrades');
+          handleNavigate('upgrades');
           setCompletedUpgrade(createdUpgrade);
           setIsPostUpgradePromptOpen(true);
         }}
@@ -1100,13 +1137,5 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     minWidth: 0,
-  },
-  content: {
-    padding: '28px 36px',
-    flex: 1,
-    maxWidth: '1680px',
-    width: '100%',
-    margin: '0 auto',
-    boxSizing: 'border-box',
   },
 };
