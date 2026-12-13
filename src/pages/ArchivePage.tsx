@@ -239,9 +239,75 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
     selectedStatus !== 'all' ||
     selectedWarranty !== 'all';
 
+  const isOverview = settings.uiMode !== 'detailed';
+  const effectiveViewMode: ArchiveViewPreference = isOverview ? 'cards' : viewMode;
+
   return (
     <div style={styles.container}>
-      {/* TOOLBAR ARCHIVIO STRUTTURATA A 2 RIGHE FLUIDE */}
+      {isOverview ? (
+        <div className="strata-status-bar animate-slide-up" style={{ padding: '14px 18px' }}>
+          <div style={{ ...styles.searchWrapper, minWidth: '220px' }}>
+            <Search size={15} color="var(--text-muted)" style={styles.searchIcon} />
+            <input
+              type="text"
+              placeholder={t('archive_search_placeholder')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="form-input"
+              style={{ ...styles.searchInput, borderRadius: 'var(--radius-full)', height: '36px' }}
+              aria-label={t('archive_search_aria_label')}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                style={styles.searchClearBtn}
+                title={t('archive_search_clear_tooltip')}
+                aria-label={t('archive_search_clear_tooltip')}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="mode-segmented-control" role="tablist" aria-label={t('archive_filter_status_aria')}>
+              {(
+                [
+                  { id: 'all', label: t('dashboard_rig_filter_all') },
+                  { id: 'IN_USE', label: t('status_in_use') },
+                  { id: 'IN_STORAGE', label: t('status_in_storage') },
+                  { id: 'SOLD', label: t('status_sold') },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedStatus === tab.id}
+                  className={`mode-segment-btn micro-press ${selectedStatus === tab.id ? 'active' : ''}`}
+                  onClick={() => setSelectedStatus(tab.id)}
+                  style={{ padding: '5px 12px' }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenCreateModal}
+              className="strata-pill-btn-primary micro-press"
+              title={t('archive_new_component_tooltip')}
+              id="btn-archive-new-component"
+            >
+              <Plus size={14} strokeWidth={2.3} />
+              <span>{t('archive_new_component_btn')}</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+      /* TOOLBAR ARCHIVIO STRUTTURATA A 2 RIGHE FLUIDE */
       <div className="archive-toolbar-container animate-slide-up">
         {/* RIGA PRIMARIA: Ricerca Prominente + Segmented Switcher + CTA Principale */}
         <div className="archive-toolbar-primary-row">
@@ -410,6 +476,7 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
           </div>
         </div>
       </div>
+      )}
 
       {/* GESTIONE STATI VUOTI DIFFERENZIATI O RENDERING RISULTATI */}
       {sortedComponents.length === 0 ? (
@@ -456,7 +523,7 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
             </button>
           </div>
         )
-      ) : viewMode === 'table' ? (
+      ) : effectiveViewMode === 'table' ? (
         /* VISTA TABELLA (Densa, Scansione Rapida, Numeri Allineati, Responsive) */
         <div className="archive-table-wrapper animate-slide-up">
           <table className="archive-table">

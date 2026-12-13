@@ -420,6 +420,333 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   };
 
   const isDatabaseEmpty = components.length === 0 && events.length === 0;
+  const isOverview = settings.uiMode !== 'detailed';
+
+  const coreOverviewItems = useMemo(() => {
+    const core = sortedInstalled.filter((item) => INTERNAL_CATEGORIES.includes(item.component.category));
+    const list = core.length > 0 ? core : sortedInstalled;
+    return list.slice(0, 8);
+  }, [sortedInstalled]);
+
+  if (isOverview) {
+    const recoveryRatio = totalPurchased > 0 ? Math.min(100, Math.round((totalRecovered / totalPurchased) * 100)) : 0;
+    const overviewRecentEvents = recentEvents.slice(0, 5);
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        {isDatabaseEmpty ? (
+          <div className="strata-card animate-slide-up" style={{ padding: '40px 28px', textAlign: 'center' }}>
+            <div className="empty-state-icon" style={{ margin: '0 auto 16px' }}>
+              <Database size={24} color="var(--accent-primary)" />
+            </div>
+            <h2 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px', color: 'var(--text-primary)' }}>
+              {t('dashboard_empty_db_title')}
+            </h2>
+            <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', maxWidth: '500px', margin: '0 auto 22px', lineHeight: 1.55 }}>
+              {t('dashboard_empty_db_desc')}
+            </p>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              {onOpenQuickSetup && (
+                <button
+                  type="button"
+                  onClick={onOpenQuickSetup}
+                  className="strata-pill-btn-primary micro-press"
+                  id="btn-overview-quick-setup"
+                >
+                  <Sparkles size={14} />
+                  <span>{t('dashboard_rig_quick_setup_btn')}</span>
+                </button>
+              )}
+              {onOpenCreateModal && (
+                <button
+                  type="button"
+                  onClick={onOpenCreateModal}
+                  className="strata-pill-btn micro-press"
+                  id="btn-add-first-component"
+                >
+                  <Plus size={14} />
+                  <span>{t('dashboard_empty_db_add_btn')}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Strata Top Rig Status Strip */}
+            <div className="strata-status-bar animate-slide-up" id="dashboard-overview-status">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <span style={{ fontFamily: 'var(--font-heading)', fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {settings.rigName || t('nav_current_rig')}
+                </span>
+                <span className="strata-status-pill">
+                  <span className={`strata-status-dot ${installedCount === 0 ? 'muted' : ''}`} />
+                  <span>{installedCount > 0 ? t('dashboard_overview_status_active') : t('dashboard_overview_status_empty')}</span>
+                </span>
+                <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                  {installedCount > 0
+                    ? t('dashboard_rig_installed_count', { count: installedCount })
+                    : t('dashboard_rig_installed_none')}
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {installedCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate && onNavigate('current-rig')}
+                    className="strata-pill-btn micro-press"
+                    id="btn-overview-open-rig"
+                  >
+                    <span>{t('dashboard_rig_open_pc')}</span>
+                    <ArrowRight size={13} />
+                  </button>
+                ) : (
+                  onOpenQuickSetup && (
+                    <button
+                      type="button"
+                      onClick={onOpenQuickSetup}
+                      className="strata-pill-btn micro-press"
+                    >
+                      <Sparkles size={13} color="var(--accent-primary)" />
+                      <span>{t('dashboard_rig_quick_setup_btn')}</span>
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+
+            {/* Strata Calm 4-Card KPI Row */}
+            <div className="strata-kpi-grid animate-slide-up">
+              <div className="strata-kpi-card">
+                <div className="strata-kpi-top">
+                  <span className="strata-kpi-label">
+                    <Cpu size={14} color="var(--text-muted)" />
+                    <span>{t('kpi_current_rig_cost')}</span>
+                  </span>
+                  <span className="strata-kpi-tag">{t('dashboard_overview_kpi_current_tag')}</span>
+                </div>
+                <div className="strata-kpi-value">{formatCurrency(currentRigCost)}</div>
+                <div className="strata-kpi-sub">{t('kpi_current_rig_cost_sub')}</div>
+                <div className="strata-kpi-bar">
+                  <div
+                    className="strata-kpi-bar-fill"
+                    style={{
+                      width: totalPurchased > 0 ? `${Math.min(100, Math.round((currentRigCost / totalPurchased) * 100))}%` : '0%',
+                      backgroundColor: 'var(--accent-primary)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="strata-kpi-card">
+                <div className="strata-kpi-top">
+                  <span className="strata-kpi-label">
+                    <Activity size={14} color="var(--text-muted)" />
+                    <span>{t('kpi_historical_net_cost')}</span>
+                  </span>
+                  <span className="strata-kpi-tag">{t('dashboard_overview_kpi_net_tag')}</span>
+                </div>
+                <div className="strata-kpi-value">{formatCurrency(historicalNetCost)}</div>
+                <div className="strata-kpi-sub">{t('kpi_historical_net_cost_sub')}</div>
+                <div className="strata-kpi-bar">
+                  <div
+                    className="strata-kpi-bar-fill"
+                    style={{
+                      width: totalPurchased > 0 ? `${Math.min(100, Math.max(0, Math.round((historicalNetCost / totalPurchased) * 100)))}%` : '0%',
+                      backgroundColor: 'var(--accent-indigo)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="strata-kpi-card">
+                <div className="strata-kpi-top">
+                  <span className="strata-kpi-label">
+                    <ShoppingBag size={14} color="var(--text-muted)" />
+                    <span>{t('kpi_total_purchased')}</span>
+                  </span>
+                  <span className="strata-kpi-tag">{t('dashboard_overview_kpi_purchased_tag')}</span>
+                </div>
+                <div className="strata-kpi-value">{formatCurrency(totalPurchased)}</div>
+                <div className="strata-kpi-sub">{t('kpi_total_purchased_sub')}</div>
+                <div className="strata-kpi-bar">
+                  <div
+                    className="strata-kpi-bar-fill"
+                    style={{
+                      width: totalPurchased > 0 ? '100%' : '0%',
+                      backgroundColor: 'var(--accent-ruby)',
+                      opacity: 0.7,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="strata-kpi-card">
+                <div className="strata-kpi-top">
+                  <span className="strata-kpi-label">
+                    <TrendingUp size={14} color="var(--text-muted)" />
+                    <span>{t('kpi_total_recovered')}</span>
+                  </span>
+                  <span className="strata-kpi-tag">{t('dashboard_overview_kpi_recovered_tag')}</span>
+                </div>
+                <div className="strata-kpi-value" style={totalRecovered > 0 ? { color: 'var(--accent-emerald)' } : undefined}>
+                  {formatCurrency(totalRecovered)}
+                </div>
+                <div className="strata-kpi-sub">{t('kpi_total_recovered_sub')}</div>
+                <div className="strata-kpi-bar">
+                  <div
+                    className="strata-kpi-bar-fill"
+                    style={{
+                      width: `${recoveryRatio}%`,
+                      backgroundColor: 'var(--accent-emerald)',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Lower Two-Column Calm Summary: Core Hardware + Latest Movements */}
+            <div className="strata-two-col animate-slide-up">
+              {settings.showRigSynthesis !== false && (
+                <section className="strata-card" aria-label={t('dashboard_overview_core_title')}>
+                  <div className="strata-section-header">
+                    <div>
+                      <h2 className="strata-section-title">
+                        <Cpu size={15} color="var(--text-muted)" />
+                        <span>{t('dashboard_overview_core_title')}</span>
+                      </h2>
+                      <p className="strata-section-sub">{t('dashboard_overview_core_subtitle')}</p>
+                    </div>
+                    {installedCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate && onNavigate('current-rig')}
+                        className="strata-pill-btn micro-press"
+                        style={{ padding: '5px 12px', fontSize: '12px' }}
+                      >
+                        <span>{t('dashboard_overview_view_all_pc', { count: installedCount })}</span>
+                        <ArrowRight size={12} />
+                      </button>
+                    )}
+                  </div>
+
+                  {coreOverviewItems.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '24px 12px', color: 'var(--text-muted)', fontSize: '13px' }}>
+                      {t('dashboard_rig_empty_prompt')}
+                    </div>
+                  ) : (
+                    <div className="strata-row-list">
+                      {coreOverviewItems.map(({ component, computed }) => {
+                        const catKey = `category_${component.category}` as TranslationKey;
+                        const categoryLabel = t(catKey) || COMPONENT_CATEGORY_LABELS[component.category] || component.category;
+                        return (
+                          <div
+                            key={component.id}
+                            className="strata-row-item"
+                            onClick={() => onSelectComponent && onSelectComponent(component.id)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => e.key === 'Enter' && onSelectComponent && onSelectComponent(component.id)}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
+                              <div className="rig-synthesis-icon" data-category={component.category} style={{ width: '32px', height: '32px', flexShrink: 0 }}>
+                                <ComponentIcon category={component.category} name={component.name} size={15} />
+                              </div>
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: '13.5px', fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                  {component.name}
+                                </div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                                  {categoryLabel} • {t('dashboard_rig_days_in_use', { days: computed.daysInUse })}
+                                </div>
+                              </div>
+                            </div>
+                            {computed.totalPurchaseCost > 0 && (
+                              <span className="font-mono" style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', flexShrink: 0 }}>
+                                {formatCurrency(computed.totalPurchaseCost)}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              <section className="strata-card" aria-label={t('dashboard_movements_title')}>
+                <div className="strata-section-header">
+                  <div>
+                    <h2 className="strata-section-title">
+                      <Activity size={15} color="var(--text-muted)" />
+                      <span>{t('dashboard_movements_title')}</span>
+                    </h2>
+                    <p className="strata-section-sub">{t('dashboard_overview_recent_subtitle')}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate && onNavigate('archive')}
+                    className="strata-pill-btn micro-press"
+                    style={{ padding: '5px 12px', fontSize: '12px' }}
+                  >
+                    <span>{t('nav_archive')}</span>
+                    <ArrowRight size={12} />
+                  </button>
+                </div>
+
+                {overviewRecentEvents.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '24px 12px', color: 'var(--text-muted)', fontSize: '13px' }}>
+                    {t('dashboard_movements_empty')}
+                  </div>
+                ) : (
+                  <div className="strata-row-list">
+                    {overviewRecentEvents.map((ev) => {
+                      const comp = components.find((c) => c.id === ev.componentId);
+                      const evTypeKey = `event_type_${ev.type.toLowerCase()}` as TranslationKey;
+                      const eventTypeLabel = t(evTypeKey) || EVENT_TYPE_LABELS[ev.type] || ev.type;
+                      const delta = getEventFinancialDelta(ev);
+
+                      return (
+                        <div
+                          key={ev.id}
+                          className="strata-row-item"
+                          onClick={() => onSelectComponent && onSelectComponent(ev.componentId)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => e.key === 'Enter' && onSelectComponent && onSelectComponent(ev.componentId)}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
+                            <div className="movement-feed-icon-wrap" style={{ width: '32px', height: '32px', flexShrink: 0 }}>
+                              {getEventIcon(ev.type)}
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: '13.5px', fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {comp?.name || t('dashboard_event_unknown_component')}
+                              </div>
+                              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                                {eventTypeLabel} • {formatDate(ev.date, settings.dateFormat)}
+                              </div>
+                            </div>
+                          </div>
+                          {delta ? (
+                            <span className="font-mono" style={{ fontSize: '13px', fontWeight: 600, color: delta.color, flexShrink: 0 }}>
+                              {delta.text}
+                            </span>
+                          ) : (
+                            <ArrowRight size={13} color="var(--text-tertiary)" style={{ flexShrink: 0 }} />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>

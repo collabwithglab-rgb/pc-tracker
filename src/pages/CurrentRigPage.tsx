@@ -92,9 +92,11 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
   onOpenWikiArticle,
   onOpenComparison,
 }) => {
-  const { getInstalledComponents, isLoading, settings } = usePCStore();
+  const { getInstalledComponents, isLoading, settings, currentRigCost } = usePCStore();
   const { t, formatCurrency } = useTranslation();
   const [isSaveCheckpointOpen, setIsSaveCheckpointOpen] = React.useState<boolean>(false);
+  const [showEmptySlotsInOverview, setShowEmptySlotsInOverview] = React.useState<boolean>(false);
+  const isOverview = settings.uiMode !== 'detailed';
 
   const installedItems = getInstalledComponents();
 
@@ -131,111 +133,187 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
     ? t('current_rig_build_age_one_year')
     : t('current_rig_build_age_years', { years: diffYears });
 
+  const totalMissingCoreCount = React.useMemo(() => {
+    let missing = 0;
+    for (const cat of CORE_ESSENTIAL_CATEGORIES) {
+      if (!installedByCategory.get(cat) || installedByCategory.get(cat)!.length === 0) {
+        missing++;
+      }
+    }
+    return missing;
+  }, [installedByCategory]);
+
   return (
     <div style={styles.container}>
-      {/* Barra di Riepilogo Sintetica e Discreta (Apple-Style Slide-Up) */}
-      <div className="animate-slide-up" style={styles.summaryBar}>
-        <div style={styles.summaryLeft}>
-          <div style={styles.summaryCount}>
-            <span className="font-mono" style={styles.countNum}>{installedItems.length}</span>
-            <span style={styles.countLabel}>{t('current_rig_count_label')}</span>
+      {/* Barra di Riepilogo Sintetica e Discreta */}
+      {isOverview ? (
+        <div className="strata-status-bar animate-slide-up">
+          <div style={styles.summaryLeft}>
+            <div style={styles.summaryCount}>
+              <span className="font-mono" style={styles.countNum}>{installedItems.length}</span>
+              <span style={styles.countLabel}>{t('current_rig_count_label')}</span>
+            </div>
+            {installedItems.length > 0 && currentRigCost > 0 && (
+              <>
+                <div style={styles.summaryDivider} />
+                <span className="font-mono" style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  {formatCurrency(currentRigCost)}
+                </span>
+              </>
+            )}
+            <div style={styles.summaryDivider} />
+            <p style={styles.summaryText}>
+              {installedItems.length === 0
+                ? t('current_rig_no_components')
+                : settings.buildYear
+                ? (settings.rigName
+                    ? t('current_rig_build_info_named', {
+                        name: settings.rigName,
+                        year: settings.buildYear,
+                        age: buildAgeText,
+                      })
+                    : t('current_rig_build_info_unnamed', {
+                        year: settings.buildYear,
+                        age: buildAgeText,
+                      })
+                  )
+                : settings.rigName
+                ? t('current_rig_assembled_named', { name: settings.rigName })
+                : t('current_rig_assembled_unnamed')}
+            </p>
           </div>
-          <div style={styles.summaryDivider} />
-          <p style={styles.summaryText}>
-            {installedItems.length === 0
-              ? t('current_rig_no_components')
-              : settings.buildYear
-              ? (settings.rigName
-                  ? t('current_rig_build_info_named', {
-                      name: settings.rigName,
-                      year: settings.buildYear,
-                      age: buildAgeText,
-                    })
-                  : t('current_rig_build_info_unnamed', {
-                      year: settings.buildYear,
-                      age: buildAgeText,
-                    })
-                )
-              : settings.rigName
-              ? t('current_rig_assembled_named', { name: settings.rigName })
-              : t('current_rig_assembled_unnamed')}
-          </p>
-        </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {onOpenWikiArticle && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {installedItems.length > 0 && totalMissingCoreCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowEmptySlotsInOverview((prev) => !prev)}
+                className="strata-pill-btn micro-press"
+                id="btn-current-rig-toggle-empty"
+              >
+                <span>
+                  {showEmptySlotsInOverview
+                    ? t('current_rig_overview_hide_empty')
+                    : t('current_rig_overview_show_empty', { count: totalMissingCoreCount })}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
-              className="contextual-help-pill"
-              onClick={() => onOpenWikiArticle('first-rig-setup')}
-              title={t('current_rig_guide_tooltip')}
+              onClick={() => onOpenInstallModal()}
+              className="strata-pill-btn-primary micro-press"
+              id="btn-current-rig-install"
             >
-              <BookOpen size={13} />
-              <span>{t('current_rig_guide_btn')}</span>
+              <Wrench size={14} />
+              <span>{t('current_rig_install_btn')}</span>
             </button>
-          )}
-
-          {onOpenQuickSetup && (
-            <button
-              onClick={onOpenQuickSetup}
-              className="btn btn-secondary micro-press"
-              style={{ fontSize: '13px', padding: '7px 14px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              title={t('current_rig_quick_setup_tooltip')}
-            >
-              <Sparkles size={14} color="var(--accent-primary)" />
-              <span>Quick Setup</span>
-            </button>
-          )}
-
-          <button
-            onClick={() => setIsSaveCheckpointOpen(true)}
-            className="btn btn-secondary micro-press"
-            style={{ fontSize: '13px', padding: '7px 14px' }}
-            title={t('current_rig_save_checkpoint_tooltip')}
-          >
-            <Bookmark size={15} color="var(--accent-amber)" />
-            <span>{t('current_rig_save_checkpoint_btn')}</span>
-          </button>
-
-          {onOpenComparison && (
-            <button
-              onClick={() => onOpenComparison('current')}
-              className="btn btn-secondary micro-press"
-              style={{ fontSize: '13px', padding: '7px 14px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              title={t('current_rig_compare_tooltip')}
-              id="btn-current-rig-compare"
-            >
-              <GitCompare size={15} color="var(--accent-primary)" />
-              <span>{t('current_rig_compare_btn')}</span>
-            </button>
-          )}
-
-          {installedItems.length > 0 && onOpenExportModal && (
-            <button
-              onClick={onOpenExportModal}
-              className="btn btn-secondary micro-press"
-              style={{ fontSize: '13px', padding: '7px 14px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              title={t('current_rig_export_tooltip')}
-              id="btn-current-rig-export"
-            >
-              <Share2 size={15} color="var(--accent-primary)" />
-              <span>{t('current_rig_export_btn')}</span>
-            </button>
-          )}
-
-          <button
-            onClick={() => onOpenInstallModal()}
-            className="btn btn-primary micro-press"
-            style={{ fontSize: '13px', padding: '7px 14px' }}
-          >
-            <Wrench size={15} />
-            <span>{t('current_rig_install_btn')}</span>
-          </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="animate-slide-up" style={styles.summaryBar}>
+          <div style={styles.summaryLeft}>
+            <div style={styles.summaryCount}>
+              <span className="font-mono" style={styles.countNum}>{installedItems.length}</span>
+              <span style={styles.countLabel}>{t('current_rig_count_label')}</span>
+            </div>
+            <div style={styles.summaryDivider} />
+            <p style={styles.summaryText}>
+              {installedItems.length === 0
+                ? t('current_rig_no_components')
+                : settings.buildYear
+                ? (settings.rigName
+                    ? t('current_rig_build_info_named', {
+                        name: settings.rigName,
+                        year: settings.buildYear,
+                        age: buildAgeText,
+                      })
+                    : t('current_rig_build_info_unnamed', {
+                        year: settings.buildYear,
+                        age: buildAgeText,
+                      })
+                  )
+                : settings.rigName
+                ? t('current_rig_assembled_named', { name: settings.rigName })
+                : t('current_rig_assembled_unnamed')}
+            </p>
+          </div>
 
-      {/* Widget Power Budget & Stima Consumi */}
-      {installedItems.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {onOpenWikiArticle && (
+              <button
+                type="button"
+                className="contextual-help-pill"
+                onClick={() => onOpenWikiArticle('first-rig-setup')}
+                title={t('current_rig_guide_tooltip')}
+              >
+                <BookOpen size={13} />
+                <span>{t('current_rig_guide_btn')}</span>
+              </button>
+            )}
+
+            {onOpenQuickSetup && (
+              <button
+                onClick={onOpenQuickSetup}
+                className="btn btn-secondary micro-press"
+                style={{ fontSize: '13px', padding: '7px 14px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                title={t('current_rig_quick_setup_tooltip')}
+              >
+                <Sparkles size={14} color="var(--accent-primary)" />
+                <span>Quick Setup</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => setIsSaveCheckpointOpen(true)}
+              className="btn btn-secondary micro-press"
+              style={{ fontSize: '13px', padding: '7px 14px' }}
+              title={t('current_rig_save_checkpoint_tooltip')}
+            >
+              <Bookmark size={15} color="var(--accent-amber)" />
+              <span>{t('current_rig_save_checkpoint_btn')}</span>
+            </button>
+
+            {onOpenComparison && (
+              <button
+                onClick={() => onOpenComparison('current')}
+                className="btn btn-secondary micro-press"
+                style={{ fontSize: '13px', padding: '7px 14px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                title={t('current_rig_compare_tooltip')}
+                id="btn-current-rig-compare"
+              >
+                <GitCompare size={15} color="var(--accent-primary)" />
+                <span>{t('current_rig_compare_btn')}</span>
+              </button>
+            )}
+
+            {installedItems.length > 0 && onOpenExportModal && (
+              <button
+                onClick={onOpenExportModal}
+                className="btn btn-secondary micro-press"
+                style={{ fontSize: '13px', padding: '7px 14px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                title={t('current_rig_export_tooltip')}
+                id="btn-current-rig-export"
+              >
+                <Share2 size={15} color="var(--accent-primary)" />
+                <span>{t('current_rig_export_btn')}</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => onOpenInstallModal()}
+              className="btn btn-primary micro-press"
+              style={{ fontSize: '13px', padding: '7px 14px' }}
+            >
+              <Wrench size={15} />
+              <span>{t('current_rig_install_btn')}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Widget Power Budget & Stima Consumi (Detailed Mode) */}
+      {!isOverview && installedItems.length > 0 && (
         <PowerBudgetCard budget={powerBudget} />
       )}
 
@@ -253,6 +331,13 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
             (!installedByCategory.get(category) || installedByCategory.get(category)!.length === 0)
         );
 
+        const showEmptySlots = !isOverview || installedItems.length === 0 || showEmptySlotsInOverview;
+        const visibleMissingCategories = showEmptySlots ? missingCoreCategories : [];
+
+        if (isOverview && installedItems.length > 0 && groupInstalled.length === 0 && visibleMissingCategories.length === 0) {
+          return null;
+        }
+
         const groupTitle = t(`current_rig_group_${group.id}_title` as TranslationKey) || group.title;
         const groupDesc = t(`current_rig_group_${group.id}_desc` as TranslationKey) || group.description;
 
@@ -269,7 +354,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
                 <span style={styles.groupCountBadge}>
                   {t('current_rig_parts_count', { count: groupInstalled.length })}
                 </span>
-                <span style={styles.groupDescription}>• {groupDesc}</span>
+                {!isOverview && <span style={styles.groupDescription}>• {groupDesc}</span>}
               </div>
 
               <button
@@ -283,7 +368,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
               </button>
             </div>
 
-            {groupInstalled.length === 0 && missingCoreCategories.length === 0 ? (
+            {groupInstalled.length === 0 && visibleMissingCategories.length === 0 ? (
               <div style={styles.groupEmptyNotice}>
                 <span>{t('current_rig_empty_group_notice')}</span>
                 <button
@@ -395,7 +480,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
                 })}
 
                 {/* 2. Slot Essenziali Non Occupati (Strip compatto e ordinato, zero card giganti) */}
-                {missingCoreCategories.map((category) => {
+                {visibleMissingCategories.map((category) => {
                   const catKey = `category_${category}` as TranslationKey;
                   const categoryLabel = t(catKey) || COMPONENT_CATEGORY_LABELS[category];
                   return (
