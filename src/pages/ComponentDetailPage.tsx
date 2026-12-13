@@ -57,6 +57,8 @@ import {
   Eye,
   Download,
   Image as ImageIcon,
+  MoreHorizontal,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 const COMPONENT_STATUS_KEYS: Record<string, TranslationKey> = {
@@ -144,9 +146,32 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
     tuningProfiles,
     deleteMaintenanceEntry,
     deleteTuningProfile,
+    settings,
+    updateSettings,
   } = usePCStore();
 
   const { t, formatCurrency, formatDate, currentLocale } = useI18n();
+  const isOverview = settings.uiMode !== 'detailed';
+  const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
+  const actionsMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isActionsMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (actionsMenuRef.current && !actionsMenuRef.current.contains(e.target as Node)) {
+        setIsActionsMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsActionsMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isActionsMenuOpen]);
 
   const [editingEvent, setEditingEvent] = useState<ComponentEvent | null>(null);
 
@@ -410,6 +435,215 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
           <span>{getBackLabel(referrerSection)}</span>
         </button>
 
+        {isOverview ? (
+          <div style={styles.topActions}>
+            {computed.status === 'IN_STORAGE' && onInstall && (
+              <button
+                type="button"
+                onClick={() => onInstall(component)}
+                className="strata-pill-btn-primary micro-press"
+              >
+                <Wrench size={14} />
+                <span>{t('detail_action_install')}</span>
+              </button>
+            )}
+
+            {computed.status === 'IN_USE' && onUpgrade && (
+              <button
+                type="button"
+                onClick={() => onUpgrade(component)}
+                className="strata-pill-btn-primary micro-press"
+                title={t('detail_action_upgrade_tooltip')}
+              >
+                <ArrowUpRight size={14} />
+                <span>{t('detail_action_upgrade')}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onEdit(component)}
+              className="strata-pill-btn micro-press"
+            >
+              <Edit2 size={14} />
+              <span>{t('detail_action_edit')}</span>
+            </button>
+
+            <div className="strata-dropdown-wrap" ref={actionsMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsActionsMenuOpen((prev) => !prev)}
+                className="strata-pill-btn micro-press"
+                aria-expanded={isActionsMenuOpen}
+                aria-haspopup="menu"
+                id="btn-detail-more-actions"
+              >
+                <MoreHorizontal size={15} />
+                <span>{t('detail_more_actions')}</span>
+              </button>
+
+              {isActionsMenuOpen && (
+                <div className="strata-dropdown-menu" role="menu" id="detail-actions-menu">
+                  {computed.status === 'IN_STORAGE' && onUpgrade && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="strata-popover-item"
+                      onClick={() => {
+                        setIsActionsMenuOpen(false);
+                        onUpgrade(component);
+                      }}
+                    >
+                      <span className="strata-popover-item-left">
+                        <ArrowUpRight size={14} color="var(--accent-primary)" />
+                        <span>{t('detail_action_upgrade')}</span>
+                      </span>
+                    </button>
+                  )}
+
+                  {computed.status === 'IN_USE' && onReplace && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="strata-popover-item"
+                      onClick={() => {
+                        setIsActionsMenuOpen(false);
+                        onReplace(component);
+                      }}
+                    >
+                      <span className="strata-popover-item-left">
+                        <ArrowRightLeft size={14} />
+                        <span>{t('detail_action_replace')}</span>
+                      </span>
+                    </button>
+                  )}
+
+                  {computed.status === 'IN_USE' && onUninstall && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="strata-popover-item"
+                      onClick={() => {
+                        setIsActionsMenuOpen(false);
+                        onUninstall(component);
+                      }}
+                    >
+                      <span className="strata-popover-item-left">
+                        <Package size={14} color="var(--accent-amber)" />
+                        <span>{t('detail_action_uninstall')}</span>
+                      </span>
+                    </button>
+                  )}
+
+                  {computed.status !== 'SOLD' && computed.status !== 'GIFTED' && computed.status !== 'DISPOSED' && (
+                    <>
+                      {onSale && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="strata-popover-item"
+                          onClick={() => {
+                            setIsActionsMenuOpen(false);
+                            onSale(component);
+                          }}
+                        >
+                          <span className="strata-popover-item-left">
+                            <DollarSign size={14} color="var(--accent-emerald)" />
+                            <span>{t('detail_action_sale')}</span>
+                          </span>
+                        </button>
+                      )}
+                      {onExtraExpense && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className="strata-popover-item"
+                          onClick={() => {
+                            setIsActionsMenuOpen(false);
+                            onExtraExpense(component);
+                          }}
+                        >
+                          <span className="strata-popover-item-left">
+                            <Receipt size={14} color="var(--accent-ruby)" />
+                            <span>{t('detail_action_extra_expense')}</span>
+                          </span>
+                        </button>
+                      )}
+                      {computed.status === 'IN_STORAGE' && (
+                        <>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className="strata-popover-item"
+                            onClick={() => {
+                              setIsActionsMenuOpen(false);
+                              setIsListingModalOpen(true);
+                            }}
+                          >
+                            <span className="strata-popover-item-left">
+                              <Tag size={14} color="var(--accent-primary)" />
+                              <span>{t('detail_action_generate_listing')}</span>
+                            </span>
+                          </button>
+                          {onGift && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="strata-popover-item"
+                              onClick={() => {
+                                setIsActionsMenuOpen(false);
+                                onGift(component);
+                              }}
+                            >
+                              <span className="strata-popover-item-left">
+                                <Gift size={14} color="var(--accent-indigo)" />
+                                <span>{t('detail_action_gift')}</span>
+                              </span>
+                            </button>
+                          )}
+                          {onDisposal && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="strata-popover-item"
+                              onClick={() => {
+                                setIsActionsMenuOpen(false);
+                                onDisposal(component);
+                              }}
+                            >
+                              <span className="strata-popover-item-left">
+                                <Recycle size={14} color="var(--text-muted)" />
+                                <span>{t('detail_action_disposal')}</span>
+                              </span>
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </>
+                  )}
+
+                  <div className="strata-popover-divider" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="strata-popover-item"
+                    style={{ color: 'var(--accent-ruby)' }}
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      onDelete(component);
+                    }}
+                  >
+                    <span className="strata-popover-item-left">
+                      <Trash2 size={14} color="var(--accent-ruby)" />
+                      <span>{t('detail_action_delete')}</span>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
         <div style={styles.topActions}>
           {(computed.status === 'IN_USE' || computed.status === 'IN_STORAGE') && onUpgrade && (
             <button
@@ -562,6 +796,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
             <span>{t('detail_action_delete')}</span>
           </button>
         </div>
+        )}
       </div>
 
       {/* Header Scheda Componente */}
@@ -589,7 +824,46 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
         </div>
       </div>
 
-      {/* Metriche Finanziarie e di Utilizzo (Apple-Style Staggered) */}
+      {/* Metriche Finanziarie e di Utilizzo */}
+      {isOverview ? (
+        <div
+          className="strata-kpi-grid animate-slide-up"
+          style={{
+            gridTemplateColumns:
+              computed.totalSaleRevenue > 0
+                ? 'repeat(auto-fit, minmax(190px, 1fr))'
+                : 'repeat(3, minmax(0, 1fr))',
+          }}
+        >
+          <div className="strata-kpi-card">
+            <span className="strata-kpi-label">{t('detail_metric_total_purchase')}</span>
+            <span className="strata-kpi-value">{formatCurrency(computed.totalPurchaseCost)}</span>
+            <span className="strata-kpi-sub">{t('detail_metric_total_purchase_sub')}</span>
+          </div>
+
+          {computed.totalSaleRevenue > 0 && (
+            <div className="strata-kpi-card">
+              <span className="strata-kpi-label">{t('detail_metric_total_revenue')}</span>
+              <span className="strata-kpi-value" style={{ color: 'var(--accent-emerald)' }}>
+                {formatCurrency(computed.totalSaleRevenue)}
+              </span>
+              <span className="strata-kpi-sub">{t('detail_metric_total_revenue_sub')}</span>
+            </div>
+          )}
+
+          <div className="strata-kpi-card">
+            <span className="strata-kpi-label">{t('detail_metric_net_cost')}</span>
+            <span className="strata-kpi-value">{formatCurrency(computed.netCost)}</span>
+            <span className="strata-kpi-sub">{t('detail_metric_net_cost_sub')}</span>
+          </div>
+
+          <div className="strata-kpi-card">
+            <span className="strata-kpi-label">{t('detail_metric_days_in_use')}</span>
+            <span className="strata-kpi-value">{t('detail_metric_days_count', { days: computed.daysInUse })}</span>
+            <span className="strata-kpi-sub">{t('detail_metric_days_in_use_sub')}</span>
+          </div>
+        </div>
+      ) : (
       <div style={styles.metricsGrid}>
         <div className="stat-card stat-card-ruby animate-slide-up stagger-2">
           <span className="stat-label">{t('detail_metric_total_purchase')}</span>
@@ -631,6 +905,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
           <span className="stat-subtext">{t('detail_metric_cost_per_day_sub')}</span>
         </div>
       </div>
+      )}
 
       {/* Griglia a 2 colonne: Specifiche Anagrafiche e Cronologia Eventi */}
       <div className="animate-slide-up stagger-4" style={styles.detailsGrid}>
@@ -1000,7 +1275,23 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
         </div>
       </div>
 
-      {/* Griglia a 2 colonne: Cura & Manutenzione Hardware e Profili di Tuning */}
+      {/* Griglia a 2 colonne: Cura & Manutenzione Hardware e Profili di Tuning (Detailed) */}
+      {isOverview ? (
+        <div className="strata-inline-notice animate-slide-up">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <SlidersHorizontal size={14} color="var(--text-muted)" />
+            <span>{t('detail_overview_detailed_note')}</span>
+          </span>
+          <button
+            type="button"
+            className="strata-pill-btn micro-press"
+            style={{ padding: '5px 12px', fontSize: '12px' }}
+            onClick={() => updateSettings({ uiMode: 'detailed' })}
+          >
+            {t('ui_mode_switch_to_detailed')}
+          </button>
+        </div>
+      ) : (
       <div className="animate-slide-up stagger-4" style={styles.detailsGrid}>
         {/* Card 1: Cura & Manutenzione Hardware */}
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -1315,6 +1606,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
           )}
         </div>
       </div>
+      )}
 
       {/* Modale Modifica Singolo Evento */}
       <EventEditModal
