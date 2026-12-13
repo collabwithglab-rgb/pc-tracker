@@ -499,7 +499,14 @@ export const AppShell: React.FC = () => {
     setActiveSubTab(null);
   };
 
-  // Stato Command Palette Globale (Ctrl+K / Cmd+K)
+  // Reset scroll top on section/component route transitions (covers window, html and body scroll containers)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [currentSection, selectedComponentId]);
+
+  // Stato Command Palette Globale (Ctrl+K)
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isManualCheckpointOpen, setIsManualCheckpointOpen] = useState(false);
 

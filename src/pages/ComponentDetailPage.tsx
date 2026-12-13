@@ -428,8 +428,8 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
 
   return (
     <div style={styles.container}>
-      {/* Barra superiore di navigazione (Apple-Style Slide-Up) */}
-      <div className="animate-slide-up" style={styles.topNav}>
+      {/* Barra superiore di navigazione */}
+      <div className="strata-detail-topbar" style={styles.topNav}>
         <button onClick={onBack} className="btn btn-ghost" style={{ padding: '6px 10px', fontSize: '13px' }} id="btn-component-back">
           <ArrowLeft size={15} />
           <span>{getBackLabel(referrerSection)}</span>

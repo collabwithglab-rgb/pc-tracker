@@ -19,6 +19,7 @@
 | **BUG-07** | `src/pages/TimeTravelPage.tsx` (~L20, L437, L442, L514, L611, L668, L758, L811) | Chiama `formatDate(...)` da `../utils` senza passare `settings.dateFormat`, ignorando la preferenza ISO (`YYYY-MM-DD`) dell'utente. | Passare `settings.dateFormat` in tutte le chiamate (o usare `formatDate` da `useI18n()`). |
 | **BUG-08** | `src/pages/SettingsPage.tsx` (~L421 vs L807) | L'input HTML dell'anno di build in Detailed accetta `max={currentYear + 1}`, ma `handleSaveIdentity` rigetta `buildYearValue > currentYear`. | Allineare entrambi i limiti a `currentYear` (come già fatto nella vista Overview). |
 | **BUG-09** | `src/components/layout/AppShell.tsx` (~L764–775) | Il ramo `default:` del `switch (currentSection)` renderizza `<CurrentRigPage>` senza passare `onOpenComparison`. | Passare anche `onOpenComparison={handleOpenComparison}` nel fallback. |
+| **BUG-10** | `src/components/components/MovementSelectorModal.tsx` | Nella scelta *"Nuovo Acquisto / Componente"*, selezionando la categoria può verificarsi una chiusura inattesa del modale durante la compilazione se il selettore subisce re-render. | Stabilizzare lo stato interno / memoizzare i callback tra `MovementSelectorModal` e il form di acquisto inline. |
 
 ---
 
@@ -46,7 +47,8 @@
 | **I18N-02** | `src/pages/MaintenancePage.tsx`, `CareOverviewTab.tsx`, `CareLiveTab.tsx` | Circa l'80–90% delle etichette UI (tab, 4 tile condizioni, 21 card Area 1–4, telemetria live, modali UEFI/RestorePoint, helper `getDaysAgo`) è ancora hardcoded in italiano. |
 | **I18N-03** | `src/pages/SettingsPage.tsx` (L305–341, L424, L615, L624), `TimeTravelPage.tsx` (L241–260, L305, L496, L561), `WikiPage.tsx` (L372–414, L630–646) | Messaggi di feedback scheduler/reset, etichette evento Time Travel e alcuni testi/emoji (`💡`) Wiki ancora hardcoded. |
 | **I18N-04** | `StatsPage.tsx`, `MarketplacePage.tsx`, `TimeTravelPage.tsx`, `ComponentDetailPage.tsx`, `MaintenancePage.tsx` | Uso diretto delle mappe costanti italiane (`COMPONENT_CATEGORY_LABELS`, `MAINTENANCE_TYPE_LABELS`, `TUNING_TYPE_LABELS`, `TUNING_STABILITY_LABELS`) invece di risolvere via `t(...)`. |
-| **I18N-05** | `src/locales/__tests__/hardcodedStringsBaseline.json` | Dopo la pulizia I18N-01..04, abbassare progressivamente i limiti nella baseline ratchet per blindare la copertura multilingua al 100%. |
+| **I18N-05** | `MovementSelectorModal.tsx`, `InstallModal.tsx`, `ComponentFormModal.tsx`, `warrantyEngine.ts` | Etichette residue in italiano quando l'app è in lingua `en` (*"Dubbi su quale movimento registrare?"*, *"Indietro"*, placeholder slot, *"Nessuna garanzia impostata"*, etichette categorie nel form). |
+| **I18N-06** | `src/locales/__tests__/hardcodedStringsBaseline.json` | Dopo la pulizia I18N-01..05, abbassare progressivamente i limiti nella baseline ratchet per blindare la copertura multilingua al 100%. |
 
 ---
 
@@ -59,6 +61,7 @@
 | **ARCH-03** | `src/components/layout/AppShell.tsx` (~1.140 righe) | God component con 21+ modali e 30+ `useState` inline; `ListingGeneratorModal` è montato sia qui sia in `ComponentDetailPage.tsx`. | Estrarre un hook/provider `useAppModals` o un componente `<GlobalModalsHost />` e rimuovere il doppio mount di `ListingGeneratorModal`. |
 | **ARCH-04** | `src/pages/ComponentDetailPage.tsx` (~1.800 righe) | File molto esteso con inline styles sparsi ed emoji decorative residue (`⭐ DAILY`, `⚠️`, `💡`) in contrasto con `GEMINI.md` §6.1. | Estrarre le sezioni (`SpecsAndTimeline`, `WarrantyAndReceipts`, `ComponentCareAndTuning`) e migrare gli inline styles in `src/styles/components.css`. |
 | **ARCH-05** | `src/domain/healthEngine.ts`, `optimizationEngine.ts`, `diagnosticCorrelationEngine.ts` | Messaggi diagnostici di dominio ancora solo in italiano (`GEMINI.md` §11.7). | Adottare il pattern descrittore `{ key: TranslationKey, params?: TranslationParams }` così i motori restano puri e completamente localizzabili. |
+| **ARCH-06** | `vite.config.ts` & `src/App.tsx` / `AppShell.tsx` | Il bundle principale `dist/assets/index-*.js` pesa ~2.1 MB in un unico chunk (warning Vite > 500 kB). | Introdurre `React.lazy` + `Suspense` per le pagine `Detailed`-only (`MaintenancePage`, `TimeTravelPage`, `StatsPage`, `WikiPage`) così l'avvio in modalità `Overview` carica solo una frazione del JS. |
 
 ---
 

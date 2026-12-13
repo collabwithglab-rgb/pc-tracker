@@ -60,8 +60,8 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label={t('header_search_short')}
           >
             <Search size={14} style={{ color: 'var(--text-muted)' }} />
-            <span>{t('header_search_short')}</span>
-            <kbd className="strata-kbd">Ctrl+K</kbd>
+            <span className="strata-header-search-label">{t('header_search_short')}</span>
+            <kbd className="strata-kbd strata-header-search-kbd">Ctrl+K</kbd>
           </button>
         )}
 
@@ -105,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
           id="btn-header-backup-json"
         >
           <Download size={14} />
-          <span>{t('header_backup_short')}</span>
+          <span className="strata-header-backup-label">{t('header_backup_short')}</span>
         </button>
 
         {onNewMovement && (

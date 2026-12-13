@@ -122,6 +122,13 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
     return <ComponentIcon category={category} name={name} size={size} />;
   };
 
+  let totalMissingCoreCount = 0;
+  for (const cat of CORE_ESSENTIAL_CATEGORIES) {
+    if (!installedByCategory.get(cat) || installedByCategory.get(cat)!.length === 0) {
+      totalMissingCoreCount++;
+    }
+  }
+
   if (isLoading) {
     return <div style={{ padding: '32px', color: 'var(--text-secondary)' }}>{t('current_rig_loading')}</div>;
   }
@@ -132,16 +139,6 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
     : diffYears === 1
     ? t('current_rig_build_age_one_year')
     : t('current_rig_build_age_years', { years: diffYears });
-
-  const totalMissingCoreCount = React.useMemo(() => {
-    let missing = 0;
-    for (const cat of CORE_ESSENTIAL_CATEGORIES) {
-      if (!installedByCategory.get(cat) || installedByCategory.get(cat)!.length === 0) {
-        missing++;
-      }
-    }
-    return missing;
-  }, [installedByCategory]);
 
   return (
     <div style={styles.container}>

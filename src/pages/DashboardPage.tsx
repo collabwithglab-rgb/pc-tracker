@@ -351,6 +351,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     t,
   ]);
 
+  const coreOverviewItems = useMemo(() => {
+    const core = sortedInstalled.filter((item) => INTERNAL_CATEGORIES.includes(item.component.category));
+    const list = core.length > 0 ? core : sortedInstalled;
+    return list.slice(0, 8);
+  }, [sortedInstalled]);
+
   if (isLoading) {
     return <div style={{ padding: '32px', color: 'var(--text-secondary)' }}>{t('dashboard_loading_db')}</div>;
   }
@@ -421,12 +427,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   const isDatabaseEmpty = components.length === 0 && events.length === 0;
   const isOverview = settings.uiMode !== 'detailed';
-
-  const coreOverviewItems = useMemo(() => {
-    const core = sortedInstalled.filter((item) => INTERNAL_CATEGORIES.includes(item.component.category));
-    const list = core.length > 0 ? core : sortedInstalled;
-    return list.slice(0, 8);
-  }, [sortedInstalled]);
 
   if (isOverview) {
     const recoveryRatio = totalPurchased > 0 ? Math.min(100, Math.round((totalRecovered / totalPurchased) * 100)) : 0;
