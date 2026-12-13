@@ -234,6 +234,16 @@ Build Pc (All Components & Updates)- justpeppe_z/
 5. **Visual Quality Gate**:
    - Prima di considerare completata qualsiasi fase con impatto UI, eseguire una verifica visiva nel browser reale verificando gerarchia, ritmo tipografico, accessibilità da tastiera (`:focus-visible`), micro-interazioni (`:active`) e assenza di elementi visivamente ridondanti.
 
+### 6.2 Modalità Interfaccia Dual-Layer (`Overview` vs `Detailed` — Stile *Strata Calm*)
+Per azzerare il sovraccarico cognitivo senza rimuovere alcuna funzionalità avanzata, l'app adotta una doppia modalità di visualizzazione persistita in IndexedDB (`AppSettings.uiMode`, default `'overview'`, sincronizzata su `<html data-ui-mode="...">`):
+1. **Modalità `Overview` (Default — Essenziale & Calma)**:
+   - **Header minimale**: titolo inline + massimo 4 controlli a pillola (Ricerca `Ctrl+K`, selettore segmentato `[ Overview | Detailed ]`, Backup JSON rapido, `+ Nuovo Movimento`).
+   - **Sidebar snella (4 sezioni core)**: *Dashboard*, *Il Mio PC*, *Archivio*, *Impostazioni*, più la pillola riepilogativa del PC e il menu popover `... Altro` (cambio modalità, Quick Setup, Importa JSON, Wiki, Novità).
+   - **Pagine alleggerite**: Dashboard con barra di stato, 4 KPI opache senza bagliori, Hardware Principale e Ultimi 5 Movimenti; *Il Mio PC* senza pulsanti ridondanti né slot vuoti invasivi; *Archivio* con barra ricerca + filtri stato su singola riga; *Dettaglio Componente* con azioni primarie + dropdown `... Azioni`; *Impostazioni* con rail laterale, ricerca e righe ordinate con divisori sottili.
+2. **Modalità `Detailed` (Completa / Power-User)**:
+   - Sblocca istantaneamente tutte le **10 sezioni** (*Time Travel*, *Upgrades*, *Marketplace*, *Statistiche*, *Cura del PC* con i 5 tab diagnostici/Windows/Live/Tuning, *Wiki*), tutti i filtri/viste avanzati e tutte le opzioni granulari nelle Impostazioni.
+   - Qualsiasi navigazione esplicita (es. da Command Palette `Ctrl+K` o completamento Upgrade) verso una sezione esclusiva di `Detailed` commuta automaticamente la modalità senza mai lasciare l'utente su pagine orfane.
+
 
 ---
 
