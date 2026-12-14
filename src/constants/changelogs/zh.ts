@@ -2,6 +2,57 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
   {
+    version: '1.0.2',
+    date: '2026-12-14',
+    title: '第 3 阶段：本地实时 MCP 桥接、纯 SVG 仪表盘图表与全站 UI/UX 精修',
+    summary:
+      '正式完成 PC Tracker AI 生态第 3 阶段，推出原生本地实时 MCP 桥接（内置于 pc-tracker.exe --mcp-server 的 JSON-RPC 2.0 stdio 服务 + 按 Windows 用户 SID 隔离的命名管道，零 TCP 端口且无需用户安装 Node.js），全面支持 Antigravity、Claude Code 和 Codex，并严格遵守三层人工确认（Human-in-the-Loop）安全机制。同时带来仪表盘纯 SVG 分析图表以及“我的当前配置”、时光穿梭、电脑养护、组件档案、统计、市场、知识库和设置页面的全面磨砂玻璃界面升级。',
+    wikiArticleId: 'release-v1.0.2',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: '本地实时 MCP 桥接（pc-tracker.exe --mcp-server + Windows 命名管道）',
+        description:
+          'AI 助手中心新增“实时 MCP”标签页，支持管道状态实时查看、AI 中心与设置双端开关、Antigravity / Claude Code / Codex 一键注册配置片段及实时提案队列。基于当前用户 SID ACL 隔离，零开放 TCP 端口，开箱即用。',
+        tag: 'AI 与 MCP',
+      },
+      {
+        title: '3 层安全架构的 7 个 MCP 工具（强制人工确认）',
+        description:
+          'Tier 1 只读工具（get_rig_summary、list_components、run_hardware_detection、get_diagnostics_snapshot、get_monitoring_snapshot），Tier 2 propose_changeset（自动弹出差异预览供用户原子写入 IndexedDB），以及 Tier 3 propose_windows_action（显式确认队列，绝不静默执行 UAC 操作）。',
+        tag: '安全机制',
+      },
+      {
+        title: '仪表盘纯 SVG 分析图表（财务历史趋势与配置成本分布）',
+        description:
+          '零第三方图表库依赖的交互式原生 SVG 图表：支持按累计/年度模式查看购入总额、净成本、当前配置价值与二手回血曲线（含升级节点标注），以及当前整机分类成本环形图。',
+        tag: '仪表盘',
+      },
+    ],
+    improved: [
+      {
+        title: '全站磨砂玻璃质感重构与跨页面布局精修',
+        description:
+          '“我的当前配置”升级为均衡双排结构（焦点概览 + 规格表 + 2x2 工作台与紧凑功耗预算），统一时光穿梭磨砂控制台，电脑养护主卡集成严重度矩阵与去重可展开优化卡片，并打磨详情页、档案、统计、知识库和设置页面布局。',
+        tag: '界面与体验',
+      },
+      {
+        title: '6 语言 AI/MCP 知识库指南与扩展测试覆盖',
+        description:
+          '内置知识库新增支持 6 种语言的 AI 生态与实时 MCP 桥接实战指南（4,189 条 1:1 词条），并补充 Rust 命名管道/JSON-RPC 端到端测试与 Vitest 集成测试。',
+        tag: '质量保障',
+      },
+    ],
+    fixed: [
+      {
+        title: 'KPI 裁切修复、顶栏自适应换行与全站视觉对齐',
+        description:
+          '修复仪表盘 KPI 卡片裁切问题、优化二手市场顶栏换行与档案页面保修/分类标签对齐，全面移除卡片左侧彩色竖条，统一通透的半透明玻璃边框视觉。',
+        tag: '界面与 QA',
+      },
+    ],
+  },
+  {
     version: '1.0.1',
     date: '2026-12-14',
     title: '6 国语言 100% 完整本地化、原生多语言知识库与浏览器 QA 精修',

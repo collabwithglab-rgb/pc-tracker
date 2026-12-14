@@ -154,8 +154,17 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
   });
 
   describe('4. Predisposizione Mini-Wiki & Contenuti Release Attuale', () => {
+    it('include nella release v1.0.2 Live Local MCP Bridge, grafici SVG Dashboard e restyling UI/UX', () => {
+      const v102 = getChangelogForVersion(APP_VERSION);
+      expect(v102.version).toBe('1.0.2');
+      const addedTitles = v102.added.map((a) => a.title);
+      expect(addedTitles).toContain('Live Local MCP Bridge (pc-tracker.exe --mcp-server + Named Pipe Windows)');
+      expect(addedTitles).toContain('7 Tool MCP a 3 Tier con Sicurezza Human-in-the-Loop Inviolabile');
+      expect(addedTitles).toContain('Grafici SVG Puri in Dashboard (Storia Economica & Ripartizione Rig)');
+    });
+
     it('include nella release v1.0.1 la localizzazione 100% su 6 lingue, Mini-Wiki nativa e baseline azzerata', () => {
-      const v101 = getChangelogForVersion(APP_VERSION);
+      const v101 = getChangelogForVersion('1.0.1');
       expect(v101.version).toBe('1.0.1');
       const addedTitles = v101.added.map((a) => a.title);
       expect(addedTitles).toContain('Mini-Wiki Nativa Completa su Tutte e 6 le Lingue (Zero Fallback)');
@@ -248,8 +257,8 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
         });
       }
 
-      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.0.1) e v1.0.0
-      for (const ver of ['1.0.1', '1.0.0']) {
+      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.0.2), v1.0.1 e v1.0.0
+      for (const ver of ['1.0.2', '1.0.1', '1.0.0']) {
         const titles = locales.map((l) => getChangelogForVersion(ver, l).title);
         const summaries = locales.map((l) => getChangelogForVersion(ver, l).summary);
         expect(new Set(titles).size).toBe(6);

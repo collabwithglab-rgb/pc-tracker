@@ -2,6 +2,57 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
   {
+    version: '1.0.2',
+    date: '2026-12-14',
+    title: 'Phase 3 : Live Local MCP Bridge, Graphiques SVG Dashboard & Refonte UI/UX Complète',
+    summary:
+      'Achève la Phase 3 de l’écosystème IA de PC Tracker avec le Live Local MCP Bridge natif (serveur JSON-RPC 2.0 stdio intégré dans pc-tracker.exe --mcp-server + Named Pipe Windows par utilisateur sans port TCP ni Node.js requis) pour Antigravity, Claude Code et Codex sous contrôle Human-in-the-Loop à 3 niveaux. Inclut également les graphiques SVG purs du Tableau de bord et l’harmonisation visuelle complète de Mon PC, Time Travel, Maintenance PC, Archive, Statistiques, Marketplace, Wiki et Paramètres.',
+    wikiArticleId: 'release-v1.0.2',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Live Local MCP Bridge (pc-tracker.exe --mcp-server + Named Pipe Windows)',
+        description:
+          'Nouvel onglet Live MCP dans le Hub IA avec état en direct, interrupteur d’activation dans le Hub et Paramètres, extraits 1-clic pour Antigravity, Claude Code et Codex et file d’attente en temps réel. Isolation par SID utilisateur sans port TCP ouvert.',
+        tag: 'IA & MCP',
+      },
+      {
+        title: '7 Outils MCP sur 3 Niveaux de Sécurité Human-in-the-Loop',
+        description:
+          'Niveau 1 lecture seule (get_rig_summary, list_components, run_hardware_detection, get_diagnostics_snapshot, get_monitoring_snapshot), Niveau 2 propose_changeset (ouvre l’aperçu Diff et la validation atomique IndexedDB) et Niveau 3 propose_windows_action (file de confirmation explicite, aucune exécution UAC silencieuse).',
+        tag: 'Sécurité',
+      },
+      {
+        title: 'Graphiques SVG Purs sur le Tableau de Bord (Historique & Répartition)',
+        description:
+          'Nouveaux graphiques SVG interactifs sans dépendance lourde : courbe Cumulée/Annuelle (Acheté, Coût Net, Valeur PC, Récupéré) avec jalons d’upgrade et anneau Donut de répartition du coût.',
+        tag: 'Tableau de bord',
+      },
+    ],
+    improved: [
+      {
+        title: 'Refonte Verre Dépoli & Mise en Page Équilibrée Multi-Pages',
+        description:
+          'Agencement Mon PC sur 2 rangées (spotlight + fiche technique + établi 2x2 et Power Budget compact), barre Time Travel unifiée, matrice de sévérité intégrée dans Maintenance PC avec rappels dédupliqués et cohérence visuelle sur Détail, Archive, Statistiques, Wiki et Paramètres.',
+        tag: 'UI & UX',
+      },
+      {
+        title: 'Guide Wiki Natif IA/MCP & Couverture de Tests Étendue en 6 Langues',
+        description:
+          'Nouvel article Mini-Wiki dédié à l’écosystème IA et Live MCP Bridge dans les 6 langues (4 189 clés 1:1) accompagné de tests Rust Named Pipe/JSON-RPC et de tests Vitest supplémentaires.',
+        tag: 'Qualité',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Alignement KPI, Retour à la Ligne & Finitions QA Transverses',
+        description:
+          'Correction du découpage des cartes KPI, amélioration du wrapping d’en-tête Marketplace, alignement des badges garantie/catégorie dans l’Archive et uniformisation des bordures translucides sans bandes verticales latérales.',
+        tag: 'UI & QA',
+      },
+    ],
+  },
+  {
     version: '1.0.1',
     date: '2026-12-14',
     title: 'Localisation 100 % Réelle en 6 Langues, Mini-Wiki Native & Finitions QA',

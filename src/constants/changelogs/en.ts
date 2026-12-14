@@ -2,6 +2,57 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
   {
+    version: '1.0.2',
+    date: '2026-12-14',
+    title: 'Phase 3: Live Local MCP Bridge, Pure SVG Dashboard Charts & Full UI/UX Polish',
+    summary:
+      'Completes Phase 3 of PC Tracker’s AI ecosystem by introducing the native Live Local MCP Bridge (JSON-RPC 2.0 stdio server built directly into pc-tracker.exe --mcp-server + per-user Windows Named Pipe with zero TCP ports and zero Node.js requirement) for Antigravity, Claude Code, and Codex under strict 3-tier Human-in-the-Loop safety. Also delivers pure SVG Dashboard analytics charts and a comprehensive frosted-glass UI/UX redesign across My Current Rig, Time Travel, PC Care, Archive, Stats, Marketplace, Wiki, and Settings.',
+    wikiArticleId: 'release-v1.0.2',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Live Local MCP Bridge (pc-tracker.exe --mcp-server + Windows Named Pipe)',
+        description:
+          'New Live MCP tab in the AI Hub featuring real-time pipe status, enable/disable toggle in both AI Hub and Settings, 1-click registration snippets for Antigravity, Claude Code, and Codex, and a live incoming proposal queue. Enforces per-user SID ACLs with zero open TCP ports and zero external runtime dependencies.',
+        tag: 'AI & MCP',
+      },
+      {
+        title: '7 MCP Tools Across 3 Human-in-the-Loop Security Tiers',
+        description:
+          'Tier 1 read-only tools (get_rig_summary, list_components, run_hardware_detection, get_diagnostics_snapshot, get_monitoring_snapshot), Tier 2 propose_changeset (opens Diff Preview for atomic IndexedDB commit), and Tier 3 propose_windows_action (explicit confirmation queue with zero silent UAC execution).',
+        tag: 'Security',
+      },
+      {
+        title: 'Pure SVG Dashboard Analytics Charts (History & Rig Breakdown)',
+        description:
+          'Interactive zero-dependency SVG visualizations: Cumulative/Yearly financial timeline (Purchased, Net Cost, Rig Value, Sales Recovered) with upgrade milestones, paired with a Current Rig Cost Breakdown donut chart.',
+        tag: 'Dashboard',
+      },
+    ],
+    improved: [
+      {
+        title: 'Translucent Frosted-Glass Redesign & Balanced Multi-Page Layouts',
+        description:
+          'Balanced 2-row Current Rig deck (spotlight + spec sheet + 2x2 workbench & compact Power Budget), unified frosted-glass Time Travel transport bar, integrated PC Care severity matrix with deduplicated expandable optimization cards, and cross-page visual polish across Detail, Archive, Stats, Wiki, and Settings.',
+        tag: 'UI & UX',
+      },
+      {
+        title: 'Native AI/MCP Wiki Guide & Expanded 6-Language Verification Gates',
+        description:
+          'Added a dedicated 6-language AI & Live MCP Bridge guide to the built-in Mini-Wiki (4,189 1:1 dictionary keys) alongside native Rust Named Pipe/JSON-RPC tests and Vitest integration coverage.',
+        tag: 'Quality',
+      },
+    ],
+    fixed: [
+      {
+        title: 'KPI Alignment, Header Wrapping & Cross-Page Visual QA',
+        description:
+          'Fixed Dashboard KPI card clipping, refined Marketplace header wrapping, aligned Archive warranty/category pills, and standardized clean translucent card borders without vertical left accent stripes.',
+        tag: 'UI & QA',
+      },
+    ],
+  },
+  {
     version: '1.0.1',
     date: '2026-12-14',
     title: '100% Real 6-Language Localization, Native Mini-Wiki & Browser QA Polish',
