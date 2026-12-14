@@ -4114,5 +4114,22 @@
   "dashboard_donut_empty": "Keine bewerteten Komponenten aktuell verbaut.",
   "dashboard_overview_status_since": "seit {year}",
   "dashboard_overview_upgrades_badge": "{count} Upgrades",
-  "dashboard_overview_upgrades_badge_one": "{count} Upgrade"
+  "dashboard_overview_upgrades_badge_one": "{count} Upgrade",
+  "current_rig_filter_all": "Alle ({count})",
+  "current_rig_filter_all_one": "Alle ({count})",
+  "current_rig_filter_internals": "Intern ({count})",
+  "current_rig_filter_internals_one": "Intern ({count})",
+  "current_rig_filter_desk": "Peripherie ({count})",
+  "current_rig_filter_desk_one": "Peripherie ({count})",
+  "current_rig_view_cards": "Karten",
+  "current_rig_view_list": "Tech-Liste",
+  "current_rig_internals_sheet_title": "Interne Komponenten",
+  "current_rig_internals_sheet_desc": "Mainboard, RAM, Speicher, Kühlung, Netzteil und Gehäuse",
+  "current_rig_full_list_title": "Vollständiges Datenblatt",
+  "current_rig_full_list_desc": "Alle aktuell verbauten Komponenten nach Hardware-Priorität sortiert",
+  "current_rig_missing_slots_title": "Leere wesentliche Slots",
+  "current_rig_cost_per_day_short": "{cost}/Tag",
+  "power_compact_toggle_details": "Details",
+  "power_compact_hide_details": "Ausblenden",
+  "power_compact_known_count": "{known}/{total} bekannt"
 }

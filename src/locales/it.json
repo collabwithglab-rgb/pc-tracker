@@ -4114,5 +4114,22 @@
   "dashboard_donut_empty": "Nessun componente con prezzo montato nel PC.",
   "dashboard_overview_status_since": "dal {year}",
   "dashboard_overview_upgrades_badge": "{count} upgrade",
-  "dashboard_overview_upgrades_badge_one": "{count} upgrade"
+  "dashboard_overview_upgrades_badge_one": "{count} upgrade",
+  "current_rig_filter_all": "Tutti ({count})",
+  "current_rig_filter_all_one": "Tutti ({count})",
+  "current_rig_filter_internals": "Interni ({count})",
+  "current_rig_filter_internals_one": "Interni ({count})",
+  "current_rig_filter_desk": "Postazione ({count})",
+  "current_rig_filter_desk_one": "Postazione ({count})",
+  "current_rig_view_cards": "Schede",
+  "current_rig_view_list": "Lista Tecnica",
+  "current_rig_internals_sheet_title": "Componenti Interni",
+  "current_rig_internals_sheet_desc": "Scheda madre, memoria, archiviazione, dissipazione, alimentatore e case",
+  "current_rig_full_list_title": "Scheda Tecnica Completa",
+  "current_rig_full_list_desc": "Tutti i componenti attualmente montati ordinati per priorità hardware",
+  "current_rig_missing_slots_title": "Slot essenziali vuoti",
+  "current_rig_cost_per_day_short": "{cost}/die",
+  "power_compact_toggle_details": "Dettagli",
+  "power_compact_hide_details": "Nascondi",
+  "power_compact_known_count": "{known}/{total} noti"
 }

@@ -4114,5 +4114,22 @@
   "dashboard_donut_empty": "当前暂无已记录价格的装机组件。",
   "dashboard_overview_status_since": "始于 {year}",
   "dashboard_overview_upgrades_badge": "{count} 次升级",
-  "dashboard_overview_upgrades_badge_one": "{count} 次升级"
+  "dashboard_overview_upgrades_badge_one": "{count} 次升级",
+  "current_rig_filter_all": "全部 ({count})",
+  "current_rig_filter_all_one": "全部 ({count})",
+  "current_rig_filter_internals": "主机内部 ({count})",
+  "current_rig_filter_internals_one": "主机内部 ({count})",
+  "current_rig_filter_desk": "外设 ({count})",
+  "current_rig_filter_desk_one": "外设 ({count})",
+  "current_rig_view_cards": "卡片",
+  "current_rig_view_list": "规格列表",
+  "current_rig_internals_sheet_title": "内部组件",
+  "current_rig_internals_sheet_desc": "主板、内存、存储、散热、电源与机箱",
+  "current_rig_full_list_title": "完整配置规格表",
+  "current_rig_full_list_desc": "按硬件优先级排序的所有当前已装机组件",
+  "current_rig_missing_slots_title": "未安装的核心槽位",
+  "current_rig_cost_per_day_short": "{cost}/天",
+  "power_compact_toggle_details": "详情",
+  "power_compact_hide_details": "收起",
+  "power_compact_known_count": "已知 {known}/{total}"
 }

@@ -4114,5 +4114,22 @@
   "dashboard_donut_empty": "No hay componentes con precio montados actualmente.",
   "dashboard_overview_status_since": "desde {year}",
   "dashboard_overview_upgrades_badge": "{count} mejoras",
-  "dashboard_overview_upgrades_badge_one": "{count} mejora"
+  "dashboard_overview_upgrades_badge_one": "{count} mejora",
+  "current_rig_filter_all": "Todos ({count})",
+  "current_rig_filter_all_one": "Todos ({count})",
+  "current_rig_filter_internals": "Internos ({count})",
+  "current_rig_filter_internals_one": "Interno ({count})",
+  "current_rig_filter_desk": "Escritorio ({count})",
+  "current_rig_filter_desk_one": "Escritorio ({count})",
+  "current_rig_view_cards": "Tarjetas",
+  "current_rig_view_list": "Lista Técnica",
+  "current_rig_internals_sheet_title": "Componentes Internos",
+  "current_rig_internals_sheet_desc": "Placa base, memoria, almacenamiento, refrigeración, fuente y caja",
+  "current_rig_full_list_title": "Ficha Técnica Completa",
+  "current_rig_full_list_desc": "Todos los componentes montados ordenados por prioridad de hardware",
+  "current_rig_missing_slots_title": "Ranuras esenciales vacías",
+  "current_rig_cost_per_day_short": "{cost}/día",
+  "power_compact_toggle_details": "Detalles",
+  "power_compact_hide_details": "Ocultar",
+  "power_compact_known_count": "{known}/{total} conocidos"
 }

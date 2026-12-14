@@ -4114,5 +4114,22 @@
   "dashboard_donut_empty": "No priced components currently installed.",
   "dashboard_overview_status_since": "since {year}",
   "dashboard_overview_upgrades_badge": "{count} upgrades",
-  "dashboard_overview_upgrades_badge_one": "{count} upgrade"
+  "dashboard_overview_upgrades_badge_one": "{count} upgrade",
+  "current_rig_filter_all": "All ({count})",
+  "current_rig_filter_all_one": "All ({count})",
+  "current_rig_filter_internals": "Internals ({count})",
+  "current_rig_filter_internals_one": "Internal ({count})",
+  "current_rig_filter_desk": "Desk & Peripherals ({count})",
+  "current_rig_filter_desk_one": "Desk & Peripherals ({count})",
+  "current_rig_view_cards": "Cards",
+  "current_rig_view_list": "Spec List",
+  "current_rig_internals_sheet_title": "Internal Components",
+  "current_rig_internals_sheet_desc": "Motherboard, memory, storage, cooling, PSU, and chassis",
+  "current_rig_full_list_title": "Complete Spec Sheet",
+  "current_rig_full_list_desc": "All currently installed components ordered by hardware priority",
+  "current_rig_missing_slots_title": "Empty essential slots",
+  "current_rig_cost_per_day_short": "{cost}/day",
+  "power_compact_toggle_details": "Details",
+  "power_compact_hide_details": "Hide",
+  "power_compact_known_count": "{known}/{total} known"
 }

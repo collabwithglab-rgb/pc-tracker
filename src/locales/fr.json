@@ -4114,5 +4114,22 @@
   "dashboard_donut_empty": "Aucun composant chiffré actuellement monté.",
   "dashboard_overview_status_since": "depuis {year}",
   "dashboard_overview_upgrades_badge": "{count} mises à niveau",
-  "dashboard_overview_upgrades_badge_one": "{count} mise à niveau"
+  "dashboard_overview_upgrades_badge_one": "{count} mise à niveau",
+  "current_rig_filter_all": "Tous ({count})",
+  "current_rig_filter_all_one": "Tous ({count})",
+  "current_rig_filter_internals": "Internes ({count})",
+  "current_rig_filter_internals_one": "Interne ({count})",
+  "current_rig_filter_desk": "Bureau ({count})",
+  "current_rig_filter_desk_one": "Bureau ({count})",
+  "current_rig_view_cards": "Cartes",
+  "current_rig_view_list": "Liste Technique",
+  "current_rig_internals_sheet_title": "Composants Internes",
+  "current_rig_internals_sheet_desc": "Carte mère, mémoire, stockage, refroidissement, alimentation et boîtier",
+  "current_rig_full_list_title": "Fiche Technique Complète",
+  "current_rig_full_list_desc": "Tous les composants actuellement montés triés par priorité matérielle",
+  "current_rig_missing_slots_title": "Emplacements essentiels vides",
+  "current_rig_cost_per_day_short": "{cost}/j",
+  "power_compact_toggle_details": "Détails",
+  "power_compact_hide_details": "Masquer",
+  "power_compact_known_count": "{known}/{total} connus"
 }
