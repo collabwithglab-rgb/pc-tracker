@@ -26,6 +26,7 @@ interface QuickSetupModalProps {
   onCompleted?: () => void;
   onImportBackup?: () => void;
   onOpenWikiGuide?: (articleId: string) => void;
+  onOpenAiAssistant?: () => void;
 }
 
 interface EditableDetectedItem extends DetectedComponent {
@@ -97,6 +98,7 @@ export const QuickSetupModal: React.FC<QuickSetupModalProps> = ({
   onCompleted,
   onImportBackup,
   onOpenWikiGuide,
+  onOpenAiAssistant,
 }) => {
   const { settings, updateSettings, importQuickSetupData, getInstalledComponents } = usePCStore();
   const { t } = useTranslation();
@@ -405,7 +407,7 @@ export const QuickSetupModal: React.FC<QuickSetupModalProps> = ({
               </button>
             </div>
 
-            {(onImportBackup || onOpenWikiGuide) && (
+            {(onImportBackup || onOpenWikiGuide || onOpenAiAssistant) && (
               <div
                 style={{
                   display: 'flex',
@@ -418,6 +420,30 @@ export const QuickSetupModal: React.FC<QuickSetupModalProps> = ({
                   flexWrap: 'wrap',
                 }}
               >
+                {onOpenAiAssistant && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenAiAssistant();
+                    }}
+                    className="btn btn-secondary micro-press"
+                    style={{
+                      fontSize: '12px',
+                      padding: '6px 14px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      color: 'var(--text-primary)',
+                      borderColor: 'var(--accent-primary-border)',
+                    }}
+                    id="btn-quicksetup-ai-assistant"
+                  >
+                    <Sparkles size={13} color="var(--accent-primary)" />
+                    <span>{t('ai_entry_quicksetup_btn')}</span>
+                  </button>
+                )}
+
                 {onImportBackup && (
                   <button
                     type="button"

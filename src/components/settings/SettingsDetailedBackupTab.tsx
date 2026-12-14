@@ -27,6 +27,7 @@ interface SettingsDetailedBackupTabProps {
   onInstallUpdate: () => Promise<void>;
   onOpenWikiArticle?: (articleId: string) => void;
   onOpenWhatsNew?: () => void;
+  onOpenAiAssistant?: () => void;
 }
 
 export const SettingsDetailedBackupTab: React.FC<SettingsDetailedBackupTabProps> = ({
@@ -41,6 +42,7 @@ export const SettingsDetailedBackupTab: React.FC<SettingsDetailedBackupTabProps>
   onInstallUpdate,
   onOpenWikiArticle,
   onOpenWhatsNew,
+  onOpenAiAssistant,
 }) => {
   const { t, currentLocale } = useI18n();
 
@@ -130,6 +132,30 @@ export const SettingsDetailedBackupTab: React.FC<SettingsDetailedBackupTabProps>
             </button>
           </div>
         </div>
+
+        {/* Group 2B: AI Assistant & Coding Agents */}
+        {onOpenAiAssistant && (
+          <div className="settings-group" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gridColumn: '1 / -1' }}>
+            <div className="settings-group-header">
+              <h2 className="settings-group-title">
+                <Sparkles size={18} color="var(--accent-primary)" />
+                <span>{t('ai_settings_title')}</span>
+              </h2>
+              <p className="settings-group-desc">{t('ai_settings_desc')}</p>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '14px' }}>
+              <button
+                type="button"
+                onClick={onOpenAiAssistant}
+                className="btn btn-primary micro-press"
+                id="btn-settings-open-ai-hub-detailed"
+              >
+                <Sparkles size={15} />
+                <span>{t('ai_settings_open_btn')}</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Group 3: Software Updates */}
         <div

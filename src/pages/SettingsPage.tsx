@@ -60,6 +60,7 @@ export type { SettingsTab };
 
 interface SettingsPageProps {
   onOpenQuickSetup?: () => void;
+  onOpenAiAssistant?: () => void;
   hasUpdateAvailable?: boolean;
   onOpenWhatsNew?: () => void;
   updateInfo?: AppUpdateInfo | null;
@@ -71,6 +72,7 @@ interface SettingsPageProps {
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
   onOpenQuickSetup,
+  onOpenAiAssistant,
   hasUpdateAvailable = false,
   onOpenWhatsNew,
   updateInfo,
@@ -478,6 +480,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           onSelectLanguage={handleSelectLanguage}
           onSelectCurrency={handleSelectCurrency}
           onOpenQuickSetup={onOpenQuickSetup}
+          onOpenAiAssistant={onOpenAiAssistant}
           onOpenWhatsNew={onOpenWhatsNew}
           hasUpdateAvailable={hasUpdateAvailable}
           updateState={updateState}
@@ -599,6 +602,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               onInstallUpdate={handleInstallUpdate}
               onOpenWikiArticle={onOpenWikiArticle}
               onOpenWhatsNew={onOpenWhatsNew}
+              onOpenAiAssistant={onOpenAiAssistant}
             />
           )}
 

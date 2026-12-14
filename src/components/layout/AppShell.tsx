@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { GlobalModalsHost } from './GlobalModalsHost';
+import type { AiAssistantTab } from '../ai';
 import { DashboardPage } from '../../pages/DashboardPage';
 import { CurrentRigPage } from '../../pages/CurrentRigPage';
 import { ArchivePage } from '../../pages/ArchivePage';
@@ -30,6 +31,7 @@ const WikiPage = lazy(() =>
   import('../../pages/WikiPage').then((m) => ({ default: m.WikiPage }))
 );
 import {
+  AiPromptScenario,
   Component,
   ComponentCategory,
   InstallEvent,
@@ -207,6 +209,23 @@ export const AppShell: React.FC = () => {
   // Stato Modale Esporta Scheda PC (Gemini AI, Discord, WhatsApp, PDF)
   const [isRigExportOpen, setIsRigExportOpen] = useState(false);
 
+  // Stato Modale Assistente AI & Coding Agent Hub
+  const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
+  const [aiAssistantTab, setAiAssistantTab] = useState<AiAssistantTab>('ask');
+  const [aiAssistantScenario, setAiAssistantScenario] = useState<AiPromptScenario>('setup_rig');
+  const [aiPendingImport, setAiPendingImport] = useState<{ text: string; fileName?: string } | null>(null);
+
+  const handleOpenAiAssistant = (
+    tab: AiAssistantTab = 'ask',
+    scenario: AiPromptScenario = components.length === 0 ? 'setup_rig' : 'update_and_upgrades',
+    importPayload: { text: string; fileName?: string } | null = null
+  ) => {
+    setAiAssistantTab(tab);
+    setAiAssistantScenario(scenario);
+    setAiPendingImport(importPayload);
+    setIsAiAssistantOpen(true);
+  };
+
   // Stato Modale Generatore Annunci Marketplace
   const [listingTargetComponent, setListingTargetComponent] = useState<Component | null>(null);
   const [listingReceiptCount, setListingReceiptCount] = useState<number>(0);
@@ -310,7 +329,15 @@ export const AppShell: React.FC = () => {
         if (file.name.toLowerCase().endsWith('.json')) {
           try {
             const text = await file.text();
-            processImportText(text, file.name);
+            const isAiPatchDrop =
+              file.name.toLowerCase().endsWith('.pctracker-patch.json') ||
+              (text.includes('"patchVersion"') && !text.includes('"schemaVersion"'));
+            if (isAiPatchDrop) {
+              handleOpenAiAssistant('import', 'update_and_upgrades', { text, fileName: file.name });
+              showNotification('success', t('ai_drop_patch_detected', { fileName: file.name }));
+            } else {
+              processImportText(text, file.name);
+            }
           } catch (err) {
             showNotification('error', t('appshell_import_drop_read_error', { error: (err as Error).message }));
           }
@@ -634,6 +661,9 @@ export const AppShell: React.FC = () => {
         case 'compare-rigs':
           handleOpenComparison();
           break;
+        case 'open-ai-assistant':
+          handleOpenAiAssistant('ask');
+          break;
         case 'open-wiki':
           handleOpenWikiArticle();
           break;
@@ -811,6 +841,7 @@ export const AppShell: React.FC = () => {
         return (
           <SettingsPage
             onOpenQuickSetup={() => setIsQuickSetupOpen(true)}
+            onOpenAiAssistant={() => handleOpenAiAssistant('ask')}
             hasUpdateAvailable={updateInfo.available}
             onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
             updateInfo={updateInfo}
@@ -850,6 +881,7 @@ export const AppShell: React.FC = () => {
         hasUpdateAvailable={updateInfo.available}
         onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
         onQuickSetup={() => setIsQuickSetupOpen(true)}
+        onOpenAiAssistant={() => handleOpenAiAssistant('ask')}
         onImportBackup={triggerImportFlow}
         onOpenWiki={() => handleOpenWikiArticle()}
         isCollapsed={isSidebarCollapsed}
@@ -1067,6 +1099,15 @@ export const AppShell: React.FC = () => {
         onCloseGlobalMaintenanceModal={() => setIsGlobalMaintenanceModalOpen(false)}
         isGlobalTuningModalOpen={isGlobalTuningModalOpen}
         onCloseGlobalTuningModal={() => setIsGlobalTuningModalOpen(false)}
+        isAiAssistantOpen={isAiAssistantOpen}
+        aiAssistantTab={aiAssistantTab}
+        aiAssistantScenario={aiAssistantScenario}
+        aiPendingImport={aiPendingImport}
+        onCloseAiAssistant={() => {
+          setIsAiAssistantOpen(false);
+          setAiPendingImport(null);
+        }}
+        onOpenAiAssistant={(tab, sc) => handleOpenAiAssistant(tab, sc)}
       />
     </div>
   );

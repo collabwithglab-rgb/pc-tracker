@@ -53,6 +53,7 @@ interface SettingsOverviewViewProps {
   onSelectLanguage: (locale: SupportedLocale) => Promise<void>;
   onSelectCurrency: (currency: SupportedCurrency) => Promise<void>;
   onOpenQuickSetup?: () => void;
+  onOpenAiAssistant?: () => void;
   onOpenWhatsNew?: () => void;
   hasUpdateAvailable: boolean;
   updateState: SettingsUpdateState;
@@ -90,6 +91,7 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
   onSelectLanguage,
   onSelectCurrency,
   onOpenQuickSetup,
+  onOpenAiAssistant,
   onOpenWhatsNew,
   hasUpdateAvailable,
   updateState,
@@ -583,6 +585,26 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                   </button>
                 </div>
               </div>
+
+              {onOpenAiAssistant && (
+                <div className="strata-setting-row">
+                  <div className="strata-setting-info">
+                    <span className="strata-setting-label">{t('ai_settings_title')}</span>
+                    <span className="strata-setting-desc">{t('ai_settings_desc')}</span>
+                  </div>
+                  <div className="strata-setting-control">
+                    <button
+                      type="button"
+                      onClick={onOpenAiAssistant}
+                      className="strata-pill-btn micro-press"
+                      id="btn-settings-open-ai-hub"
+                    >
+                      <Sparkles size={14} color="var(--accent-primary)" />
+                      <span>{t('ai_settings_open_btn')}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <div className="strata-setting-row">
                 <div className="strata-setting-info">

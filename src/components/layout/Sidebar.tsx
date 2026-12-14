@@ -34,6 +34,7 @@ interface SidebarProps {
   hasUpdateAvailable?: boolean;
   onOpenWhatsNew?: () => void;
   onQuickSetup?: () => void;
+  onOpenAiAssistant?: () => void;
   onImportBackup?: () => void;
   onOpenWiki?: () => void;
   isCollapsed?: boolean;
@@ -60,6 +61,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   hasUpdateAvailable = false,
   onOpenWhatsNew,
   onQuickSetup,
+  onOpenAiAssistant,
   onImportBackup,
   onOpenWiki,
   isCollapsed = false,
@@ -292,6 +294,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <span className="strata-popover-item-left">
                     <Sparkles size={15} />
                     <span>{t('header_quick_setup')}</span>
+                  </span>
+                </button>
+              )}
+
+              {onOpenAiAssistant && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="strata-popover-item"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenAiAssistant();
+                  }}
+                  id="btn-more-ai-assistant"
+                >
+                  <span className="strata-popover-item-left">
+                    <Terminal size={15} color="var(--accent-primary)" />
+                    <span>{t('ai_entry_sidebar_more')}</span>
                   </span>
                 </button>
               )}

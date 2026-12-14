@@ -24,7 +24,9 @@ import { WhatsNewModal } from '../common/WhatsNewModal';
 import { UpdatePromptModal } from '../common/UpdatePromptModal';
 import { CommandPaletteModal } from '../commandPalette';
 import { RigComparisonModal } from '../comparison';
+import { AiAssistantModal, AiAssistantTab } from '../ai';
 import {
+  AiPromptScenario,
   AppSettings,
   CommandItem,
   Component,
@@ -163,6 +165,14 @@ export interface GlobalModalsHostProps {
   onCloseGlobalMaintenanceModal: () => void;
   isGlobalTuningModalOpen: boolean;
   onCloseGlobalTuningModal: () => void;
+
+  // AI Assistant & Coding Agent Hub
+  isAiAssistantOpen: boolean;
+  aiAssistantTab: AiAssistantTab;
+  aiAssistantScenario: AiPromptScenario;
+  aiPendingImport: { text: string; fileName?: string } | null;
+  onCloseAiAssistant: () => void;
+  onOpenAiAssistant: (tab?: AiAssistantTab, scenario?: AiPromptScenario) => void;
 }
 
 export const GlobalModalsHost: React.FC<GlobalModalsHostProps> = ({
@@ -261,6 +271,12 @@ export const GlobalModalsHost: React.FC<GlobalModalsHostProps> = ({
   onCloseGlobalMaintenanceModal,
   isGlobalTuningModalOpen,
   onCloseGlobalTuningModal,
+  isAiAssistantOpen,
+  aiAssistantTab,
+  aiAssistantScenario,
+  aiPendingImport,
+  onCloseAiAssistant,
+  onOpenAiAssistant,
 }) => {
   const { t } = useTranslation();
 
@@ -381,6 +397,7 @@ export const GlobalModalsHost: React.FC<GlobalModalsHostProps> = ({
         onCompleted={onQuickSetupCompleted}
         onImportBackup={onTriggerImportFlow}
         onOpenWikiGuide={onOpenWikiArticle}
+        onOpenAiAssistant={() => onOpenAiAssistant('ask', 'setup_rig')}
       />
 
       <RigExportModal
@@ -392,6 +409,7 @@ export const GlobalModalsHost: React.FC<GlobalModalsHostProps> = ({
         buildYear={settings.buildYear}
         currentRigCost={currentRigCost}
         onNotify={onNotify}
+        onOpenAiAssistant={() => onOpenAiAssistant('ask', 'update_and_upgrades')}
       />
 
       <ImportBackupModal
@@ -478,6 +496,14 @@ export const GlobalModalsHost: React.FC<GlobalModalsHostProps> = ({
       <TuningProfileModal
         isOpen={isGlobalTuningModalOpen}
         onClose={onCloseGlobalTuningModal}
+      />
+
+      <AiAssistantModal
+        isOpen={isAiAssistantOpen}
+        onClose={onCloseAiAssistant}
+        initialTab={aiAssistantTab}
+        initialScenario={aiAssistantScenario}
+        initialImportPayload={aiPendingImport}
       />
 
       <Toast />

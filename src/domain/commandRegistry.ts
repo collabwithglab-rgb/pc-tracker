@@ -248,6 +248,14 @@ export const STATIC_ACTION_COMMANDS: CommandItem[] = [
     actionId: 'compare-rigs',
   },
   {
+    id: 'action-ai-assistant',
+    label: 'AI Assistant & Coding Agents',
+    subtitle: 'Zero-API prompt, JSON patch import, Antigravity / Claude Code / Codex',
+    category: 'actions',
+    keywords: ['ai', 'assistant', 'gemini', 'chatgpt', 'claude', 'codex', 'antigravity', 'agent', 'prompt', 'patch', 'workspace'],
+    actionId: 'open-ai-assistant',
+  },
+  {
     id: 'action-open-wiki',
     label: 'Apri Guida & Wiki',
     subtitle: 'Consulta manuali, tutorial e documentazione integrata',

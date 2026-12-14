@@ -38,7 +38,7 @@ import {
   normalizeSchedulerSettings,
   normalizeReminderInteractions,
   normalizeMaintenanceRoutines,
-} from '../domain';
+} from '../domain/maintenanceSchedulerEngine';
 import { isSupportedLocale, detectSystemLocale } from '../locales/registry';
 import {
   isSupportedCurrency,

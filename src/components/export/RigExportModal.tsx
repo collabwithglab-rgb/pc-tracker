@@ -37,6 +37,7 @@ interface RigExportModalProps {
   buildYear?: number;
   currentRigCost?: number;
   onNotify?: (type: 'success' | 'error', text: string) => void;
+  onOpenAiAssistant?: () => void;
 }
 
 export const RigExportModal: React.FC<RigExportModalProps> = ({
@@ -48,6 +49,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
   buildYear,
   currentRigCost = 0,
   onNotify,
+  onOpenAiAssistant,
 }) => {
   const { t, formatCurrency } = useTranslation();
   const [detailLevel, setDetailLevel] = useState<ExportDetailLevel>('quick');
@@ -273,6 +275,23 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
                 📋 Solo Specifiche Pure
               </button>
             </div>
+            {onOpenAiAssistant && (
+              <div className="ai-rigexport-banner" style={{ marginTop: '4px' }}>
+                <span>{t('ai_entry_rigexport_hint')}</span>
+                <button
+                  type="button"
+                  className="strata-pill-btn-primary micro-press"
+                  id="btn-rigexport-open-ai-assistant"
+                  onClick={() => {
+                    onClose();
+                    onOpenAiAssistant();
+                  }}
+                >
+                  <Sparkles size={13} />
+                  <span>{t('ai_entry_rigexport_cta')}</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 

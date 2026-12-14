@@ -197,6 +197,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       case 'action-create-checkpoint':
         return <Bookmark size={16} color="var(--accent-amber)" />;
       case 'action-new-movement':
+      case 'action-ai-assistant':
         return <Sparkles size={16} color="var(--accent-primary)" />;
       case 'action-add-component':
         return <Cpu size={16} color="var(--accent-primary)" />;
