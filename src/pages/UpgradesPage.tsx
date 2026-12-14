@@ -30,7 +30,7 @@ export const UpgradesPage: React.FC<UpgradesPageProps> = ({
   onOpenWikiArticle,
 }) => {
   const { upgrades, components, events, getComponentComputed, checkpoints } = usePCStore();
-  const { t, formatCurrency, formatDate } = useI18n();
+  const { t, currentLocale, formatCurrency, formatDate } = useI18n();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -40,14 +40,14 @@ export const UpgradesPage: React.FC<UpgradesPageProps> = ({
     return upgrades
       .map((up) => {
         try {
-          return computeUpgradeSummary(up, components, events);
+          return computeUpgradeSummary(up, components, events, currentLocale);
         } catch {
           return null;
         }
       })
       .filter((u): u is NonNullable<typeof u> => u !== null)
       .sort((a, b) => b.upgrade.date.localeCompare(a.upgrade.date));
-  }, [upgrades, components, events]);
+  }, [upgrades, components, events, currentLocale]);
 
   // Metriche cumulative globali degli upgrade
   const aggregateStats = useMemo(() => {

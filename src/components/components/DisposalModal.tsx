@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
-import { Component, COMPONENT_STATUS_LABELS, DisposalEvent } from '../../types';
+import { Component, DisposalEvent } from '../../types';
 import { usePCStore } from '../../store';
-import { useI18n, getCategoryLabel } from '../../locales';
+import { useI18n, getCategoryLabel, getComponentStatusLabel } from '../../locales';
 import { Recycle, AlertCircle, Info } from 'lucide-react';
 
 export interface DisposalFormProps {
@@ -148,7 +148,7 @@ export const DisposalForm: React.FC<DisposalFormProps> = ({
           >
             {nonTerminalComponents.map((c) => {
               const computed = getComponentComputed(c.id);
-              const statusLabel = computed ? COMPONENT_STATUS_LABELS[computed.status] : '';
+              const statusLabel = computed ? getComponentStatusLabel(computed.status, t) : '';
               return (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.brand}) — [{statusLabel}]

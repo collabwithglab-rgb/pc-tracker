@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
 import { Component, UNINSTALL_REASON_LABELS, UninstallEvent } from '../../types';
 import { usePCStore } from '../../store';
-import { useTranslation } from '../../locales';
+import { useTranslation, getUninstallReasonLabel } from '../../locales';
 import { Package, AlertCircle } from 'lucide-react';
 
 interface UninstallModalProps {
@@ -124,9 +124,9 @@ export const UninstallModal: React.FC<UninstallModalProps> = ({
             onChange={(e) => setReason(e.target.value as NonNullable<UninstallEvent['reason']>)}
             className="form-select"
           >
-            {Object.entries(UNINSTALL_REASON_LABELS).map(([key, label]) => (
+            {(Object.keys(UNINSTALL_REASON_LABELS) as NonNullable<UninstallEvent['reason']>[]).map((key) => (
               <option key={key} value={key}>
-                {label}
+                {getUninstallReasonLabel(key, t)}
               </option>
             ))}
           </select>

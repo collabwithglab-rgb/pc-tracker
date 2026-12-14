@@ -2,6 +2,7 @@ import {
   ComponentCategory,
   ComponentStatus,
   ComponentEvent,
+  UninstallEvent,
   ListingCondition,
   ShippingOption,
   MaintenanceType,
@@ -23,6 +24,14 @@ const SHIPPING_OPTION_KEY_MAP: Record<ShippingOption, TranslationKey> = {
   both: 'listing_ship_both',
   hand_only: 'listing_ship_hand_only',
   shipping_only: 'listing_ship_shipping_only',
+};
+
+const UNINSTALL_REASON_KEY_MAP: Record<NonNullable<UninstallEvent['reason']>, TranslationKey> = {
+  upgrade: 'uninstall_reason_upgrade',
+  maintenance: 'uninstall_reason_maintenance',
+  storage: 'uninstall_reason_storage',
+  defect: 'uninstall_reason_defect',
+  other: 'uninstall_reason_other',
 };
 
 const CATEGORY_KEY_MAP: Record<ComponentCategory, TranslationKey> = {
@@ -137,4 +146,12 @@ export function getListingConditionLabel(condition: ListingCondition, t: Transla
 export function getShippingOptionLabel(option: ShippingOption, t: TranslateFn): string {
   const key = SHIPPING_OPTION_KEY_MAP[option];
   return key ? t(key) : option;
+}
+
+export function getUninstallReasonLabel(
+  reason: NonNullable<UninstallEvent['reason']>,
+  t: TranslateFn
+): string {
+  const key = UNINSTALL_REASON_KEY_MAP[reason];
+  return key ? t(key) : reason;
 }

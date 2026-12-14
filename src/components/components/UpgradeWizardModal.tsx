@@ -3,11 +3,10 @@ import { Modal } from '../common/Modal';
 import {
   Component,
   ComponentCategory,
-  COMPONENT_STATUS_LABELS,
   Upgrade,
 } from '../../types';
 import { usePCStore } from '../../store';
-import { useTranslation, getCategoryLabel } from '../../locales';
+import { useTranslation, getCategoryLabel, getComponentStatusLabel } from '../../locales';
 import { formatDate as formatWithSettings } from '../../utils';
 import { VALID_CATEGORIES } from '../../domain/validators';
 import {
@@ -199,7 +198,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
   const handleNextFromStep1 = () => {
     setError('');
     if (!oldComponentId) {
-      setError('Seleziona il componente da sostituire.');
+      setError(t('upg_wiz_err_select_old'));
       return;
     }
     setCurrentStep(2);
@@ -210,20 +209,20 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
     setError('');
     if (newMode === 'existing') {
       if (!existingNewComponentId) {
-        setError('Seleziona un componente esistente dal magazzino.');
+        setError(t('upg_wiz_err_select_stored'));
         return;
       }
       if (existingNewComponentId === oldComponentId) {
-        setError('Il nuovo componente non può coincidere con il componente da sostituire.');
+        setError(t('upg_wiz_err_same_component'));
         return;
       }
     } else {
       if (!newName.trim() || newName.trim().length < 2) {
-        setError('Inserisci il nome del nuovo componente (almeno 2 caratteri).');
+        setError(t('upg_wiz_err_new_name_min'));
         return;
       }
       if (newPrice.trim() !== '' && (isNaN(parseFloat(newPrice)) || parseFloat(newPrice) < 0)) {
-        setError('Il prezzo di acquisto deve essere un numero valido non negativo.');
+        setError(t('upg_wiz_err_new_price_invalid'));
         return;
       }
     }
@@ -234,23 +233,23 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
   const handleNextFromStep3 = () => {
     setError('');
     if (!upgradeDate) {
-      setError('La data dell’upgrade è obbligatoria.');
+      setError(t('upg_wiz_err_date_required'));
       return;
     }
     if (saleOldComponent) {
       const price = parseFloat(salePrice);
       if (salePrice.trim() === '' || isNaN(price) || price < 0) {
-        setError('Inserisci un prezzo di vendita valido per il vecchio componente.');
+        setError(t('upg_wiz_err_sale_price_invalid'));
         return;
       }
       const shipping = parseFloat(shippingCost);
       if (shippingCost.trim() !== '' && (isNaN(shipping) || shipping < 0)) {
-        setError('Le spese di spedizione non possono essere negative.');
+        setError(t('upg_wiz_err_shipping_neg'));
         return;
       }
       const feeVal = parseFloat(fees);
       if (fees.trim() !== '' && (isNaN(feeVal) || feeVal < 0)) {
-        setError('Le commissioni non possono essere negative.');
+        setError(t('upg_wiz_err_fees_neg'));
         return;
       }
     }
@@ -322,7 +321,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
           aria-valuenow={currentStep}
           aria-valuemin={1}
           aria-valuemax={4}
-          aria-valuetext={`Passaggio ${currentStep} di 4`}
+          aria-valuetext={t('upg_wiz_progress_valuetext', { step: currentStep })}
         >
           {[
             { num: 1, label: t('upgrade_step_1_title') },
@@ -401,7 +400,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                 >
                   {nonTerminalComponents.map((c) => {
                     const computed = getComponentComputed(c.id);
-                    const status = computed ? COMPONENT_STATUS_LABELS[computed.status] : '';
+                    const status = computed ? getComponentStatusLabel(computed.status, t) : '';
                     return (
                       <option key={c.id} value={c.id}>
                         {c.name} ({c.brand}) — [{status}]
@@ -434,7 +433,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                       className={`badge ${oldCompComputed.status === 'IN_USE' ? 'badge-in-use' : 'badge-in-storage'}`}
                       style={{ fontSize: '10px' }}
                     >
-                      {COMPONENT_STATUS_LABELS[oldCompComputed.status]}
+                      {getComponentStatusLabel(oldCompComputed.status, t)}
                     </span>
                   )}
                 </div>
@@ -448,19 +447,19 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
 
                 {oldCompComputed && (
                   <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    Costo storico d'acquisto: <span className="font-mono">{formatCurrency(oldCompComputed.totalPurchaseCost)}</span>
+                    {t('upg_wiz_old_historical_cost')} <span className="font-mono">{formatCurrency(oldCompComputed.totalPurchaseCost)}</span>
                   </div>
                 )}
 
                 {isOldInUse ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--accent-primary)', marginTop: '4px' }}>
                     <Wrench size={13} />
-                    <span>Attualmente montato nel PC. Verrà automaticamente smontato dal rig.</span>
+                    <span>{t('upg_wiz_old_in_use_hint')}</span>
                   </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--accent-amber)', marginTop: '4px' }}>
                     <Package size={13} />
-                    <span>Attualmente conservato a magazzino.</span>
+                    <span>{t('upg_wiz_old_in_storage_hint')}</span>
                   </div>
                 )}
               </div>
@@ -581,7 +580,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                     </label>
                     <input
                       type="text"
-                      placeholder="es. GeForce RTX 5070"
+                      placeholder={t('upg_wiz_ph_name')}
                       className="form-input"
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
@@ -610,7 +609,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                     <label className="form-label">{t('upgrade_field_brand')}</label>
                     <input
                       type="text"
-                      placeholder="es. MSI, ASUS, Corsair"
+                      placeholder={t('upg_wiz_ph_brand')}
                       className="form-input"
                       value={newBrand}
                       onChange={(e) => setNewBrand(e.target.value)}
@@ -621,7 +620,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                     <label className="form-label">{t('upgrade_field_model')}</label>
                     <input
                       type="text"
-                      placeholder="es. Gaming OC 16GB"
+                      placeholder={t('upg_wiz_ph_model')}
                       className="form-input"
                       value={newModel}
                       onChange={(e) => setNewModel(e.target.value)}
@@ -651,7 +650,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                       type="number"
                       step="0.01"
                       min="0"
-                      placeholder="es. 649.00"
+                      placeholder={t('upg_wiz_ph_price')}
                       className="form-input font-mono"
                       value={newPrice}
                       onChange={(e) => setNewPrice(e.target.value)}
@@ -662,7 +661,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                     <label className="form-label">{t('upgrade_field_store')}</label>
                     <input
                       type="text"
-                      placeholder="es. Amazon, LDLC, Usato"
+                      placeholder={t('upg_wiz_ph_store')}
                       className="form-input"
                       value={newStore}
                       onChange={(e) => setNewStore(e.target.value)}
@@ -705,7 +704,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                 <label className="form-label">{t('upgrade_field_slot')}</label>
                 <input
                   type="text"
-                  placeholder="es. PCIe Slot 1, Socket LGA 1700"
+                  placeholder={t('upg_wiz_ph_slot')}
                   className="form-input"
                   value={slotOrLocation}
                   onChange={(e) => setSlotOrLocation(e.target.value)}
@@ -761,7 +760,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                         type="number"
                         step="0.01"
                         min="0"
-                        placeholder="es. 300.00"
+                        placeholder={t('upg_wiz_ph_sale_price')}
                         className="form-input font-mono"
                         value={salePrice}
                         onChange={(e) => setSalePrice(e.target.value)}
@@ -790,7 +789,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                         type="number"
                         step="0.01"
                         min="0"
-                        placeholder="es. 10.00"
+                        placeholder={t('upg_wiz_ph_sale_shipping')}
                         className="form-input font-mono"
                         value={shippingCost}
                         onChange={(e) => setShippingCost(e.target.value)}
@@ -818,7 +817,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                         type="number"
                         step="0.01"
                         min="0"
-                        placeholder="es. 15.00"
+                        placeholder={t('upg_wiz_ph_sale_fees')}
                         className="form-input font-mono"
                         value={fees}
                         onChange={(e) => setFees(e.target.value)}
@@ -831,7 +830,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                       <label className="form-label">{t('upgrade_sale_platform')}</label>
                       <input
                         type="text"
-                        placeholder="es. Subito, eBay, Subito.it"
+                        placeholder={t('upg_wiz_ph_sale_platform')}
                         className="form-input"
                         value={salePlatform}
                         onChange={(e) => setSalePlatform(e.target.value)}
@@ -842,7 +841,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                       <label className="form-label">{t('upgrade_sale_buyer')}</label>
                       <input
                         type="text"
-                        placeholder="es. Marco R."
+                        placeholder={t('upg_wiz_ph_sale_buyer')}
                         className="form-input"
                         value={saleBuyer}
                         onChange={(e) => setSaleBuyer(e.target.value)}
@@ -855,10 +854,10 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
 
             {/* Note Generali sull'Upgrade */}
             <div className="form-group">
-              <label className="form-label">{t('upgrade_field_upgrade_notes')} (opzionale)</label>
+              <label className="form-label">{t('upgrade_field_upgrade_notes')} {t('upg_wiz_notes_optional_suffix')}</label>
               <textarea
                 rows={2}
-                placeholder="es. Passaggio generazionale per gaming in 4K a 144Hz..."
+                placeholder={t('upg_wiz_ph_upgrade_notes')}
                 className="form-textarea"
                 value={upgradeNotes}
                 onChange={(e) => setUpgradeNotes(e.target.value)}

@@ -10,7 +10,9 @@ import {
   CheckpointComponentEntry,
   CheckpointDiscrepancy,
   CheckpointTrigger,
+  SupportedLocale,
 } from '../types';
+import { translate } from '../locales/translator';
 import { generateId } from '../utils/id';
 import { getLocalDateISO, sortEventsChronologically } from './lifecycleEngine';
 import { isValidISODateString, VALID_CATEGORIES, ValidationErrors } from './validators';
@@ -22,21 +24,22 @@ import { isValidISODateString, VALID_CATEGORIES, ValidationErrors } from './vali
  * - Lunghezza compresa tra 2 e 100 caratteri dopo il trim.
  */
 export function validateCheckpointName(
-  name: string | undefined | null
+  name: string | undefined | null,
+  locale: SupportedLocale = 'it'
 ): { isValid: boolean; error?: string } {
   if (!name || typeof name !== 'string') {
-    return { isValid: false, error: 'Il nome del checkpoint è obbligatorio.' };
+    return { isValid: false, error: translate(locale, 'chk_err_name_required') };
   }
 
   const trimmed = name.trim();
   if (trimmed.length === 0) {
-    return { isValid: false, error: 'Il nome del checkpoint non può essere vuoto.' };
+    return { isValid: false, error: translate(locale, 'chk_err_name_empty') };
   }
   if (trimmed.length < 2) {
-    return { isValid: false, error: 'Il nome del checkpoint deve contenere almeno 2 caratteri.' };
+    return { isValid: false, error: translate(locale, 'chk_err_min_len') };
   }
   if (trimmed.length > 100) {
-    return { isValid: false, error: 'Il nome del checkpoint non può superare 100 caratteri.' };
+    return { isValid: false, error: translate(locale, 'chk_err_max_len') };
   }
 
   return { isValid: true };
@@ -49,7 +52,8 @@ export function validateCheckpointName(
 export function isAnchorEventValid(
   anchorEventId: string | null | undefined,
   events: ComponentEvent[],
-  referenceDate?: string
+  referenceDate?: string,
+  locale: SupportedLocale = 'it'
 ): { isValid: boolean; error?: string } {
   if (!anchorEventId) {
     return { isValid: true };
@@ -59,14 +63,17 @@ export function isAnchorEventValid(
   if (!foundEvent) {
     return {
       isValid: false,
-      error: 'L’evento di ancoraggio specificato non esiste nella cronologia eventi.',
+      error: translate(locale, 'chk_err_anchor_missing'),
     };
   }
 
   if (referenceDate && foundEvent.date !== referenceDate) {
     return {
       isValid: false,
-      error: `L’evento di ancoraggio appartiene al ${foundEvent.date}, data diversa rispetto alla data di riferimento del checkpoint (${referenceDate}).`,
+      error: translate(locale, 'chk_err_anchor_date_mismatch', {
+        eventDate: foundEvent.date,
+        referenceDate,
+      }),
     };
   }
 
@@ -78,7 +85,8 @@ export function isAnchorEventValid(
  */
 export function isRelatedUpgradeValid(
   relatedUpgradeId: string | null | undefined,
-  upgrades: Upgrade[]
+  upgrades: Upgrade[],
+  locale: SupportedLocale = 'it'
 ): { isValid: boolean; error?: string } {
   if (!relatedUpgradeId) {
     return { isValid: true };
@@ -88,7 +96,7 @@ export function isRelatedUpgradeValid(
   if (!foundUpgrade) {
     return {
       isValid: false,
-      error: 'L’upgrade collegato specificato non esiste nel database.',
+      error: translate(locale, 'chk_err_related_upgrade_missing'),
     };
   }
 
@@ -99,55 +107,56 @@ export function isRelatedUpgradeValid(
  * Valida la struttura formale e l'integrità di un oggetto Checkpoint.
  */
 export function validateCheckpoint(
-  checkpoint: Partial<Checkpoint>
+  checkpoint: Partial<Checkpoint>,
+  locale: SupportedLocale = 'it'
 ): { isValid: boolean; errors: ValidationErrors } {
   const errors: ValidationErrors = {};
 
   // 1. Validazione Nome
-  const nameResult = validateCheckpointName(checkpoint.name);
+  const nameResult = validateCheckpointName(checkpoint.name, locale);
   if (!nameResult.isValid && nameResult.error) {
     errors.name = nameResult.error;
   }
 
   // 2. Validazione Data di Riferimento
   if (!checkpoint.referenceDate || checkpoint.referenceDate.trim().length === 0) {
-    errors.referenceDate = 'La data di riferimento è obbligatoria.';
+    errors.referenceDate = translate(locale, 'chk_err_ref_date_required');
   } else if (!isValidISODateString(checkpoint.referenceDate)) {
-    errors.referenceDate = 'Data di riferimento non valida (formato atteso: YYYY-MM-DD).';
+    errors.referenceDate = translate(locale, 'chk_err_ref_date_invalid_format');
   }
 
   // 3. Validazione Trigger
   const validTriggers: CheckpointTrigger[] = ['manual', 'suggested_upgrade', 'suggested_major'];
   if (!checkpoint.trigger || !validTriggers.includes(checkpoint.trigger)) {
-    errors.trigger = 'Motivazione di creazione (trigger) non valida.';
+    errors.trigger = translate(locale, 'chk_err_trigger_invalid');
   }
 
   // 4. Validazione Snapshot Componenti
   if (!Array.isArray(checkpoint.componentsSnapshot)) {
-    errors.componentsSnapshot = 'Lo snapshot dei componenti deve essere un array.';
+    errors.componentsSnapshot = translate(locale, 'chk_err_snapshot_not_array');
   } else {
     checkpoint.componentsSnapshot.forEach((entry, idx) => {
       if (!entry.name || entry.name.trim().length === 0) {
-        errors[`componentsSnapshot[${idx}].name`] = 'Nome componente mancante nello snapshot.';
+        errors[`componentsSnapshot[${idx}].name`] = translate(locale, 'chk_err_snapshot_name_missing');
       }
       if (!entry.category || !VALID_CATEGORIES.includes(entry.category)) {
-        errors[`componentsSnapshot[${idx}].category`] = 'Categoria non valida nello snapshot.';
+        errors[`componentsSnapshot[${idx}].category`] = translate(locale, 'chk_err_snapshot_cat_invalid');
       }
       if (entry.purchasePrice !== undefined && (isNaN(entry.purchasePrice) || entry.purchasePrice < 0)) {
-        errors[`componentsSnapshot[${idx}].purchasePrice`] = 'Il prezzo di acquisto non può essere negativo.';
+        errors[`componentsSnapshot[${idx}].purchasePrice`] = translate(locale, 'chk_err_snapshot_price_neg');
       }
     });
   }
 
   // 5. Validazione Summary
   if (!checkpoint.summary) {
-    errors.summary = 'Il riepilogo (summary) del checkpoint è obbligatorio.';
+    errors.summary = translate(locale, 'chk_err_summary_required');
   } else {
     if (typeof checkpoint.summary.componentCount !== 'number' || checkpoint.summary.componentCount < 0) {
-      errors['summary.componentCount'] = 'Il numero di componenti deve essere un numero non negativo.';
+      errors['summary.componentCount'] = translate(locale, 'chk_err_summary_count_neg');
     }
     if (typeof checkpoint.summary.rigPurchaseCost !== 'number' || checkpoint.summary.rigPurchaseCost < 0) {
-      errors['summary.rigPurchaseCost'] = 'Il costo della configurazione deve essere un numero non negativo.';
+      errors['summary.rigPurchaseCost'] = translate(locale, 'chk_err_summary_cost_neg');
     }
   }
 
@@ -172,15 +181,17 @@ export function createCheckpointFromRig(params: {
   events: ComponentEvent[];
   id?: string;
   createdAt?: string;
+  locale?: SupportedLocale;
 }): Checkpoint {
-  const nameValidation = validateCheckpointName(params.name);
+  const locale = params.locale ?? 'it';
+  const nameValidation = validateCheckpointName(params.name, locale);
   if (!nameValidation.isValid) {
     throw new Error(nameValidation.error);
   }
 
   const refDate = params.referenceDate || getLocalDateISO();
   if (!isValidISODateString(refDate)) {
-    throw new Error(`Data di riferimento non valida: ${refDate}`);
+    throw new Error(translate(locale, 'chk_err_ref_date_invalid_value', { date: refDate }));
   }
 
   const categoryCounts: Partial<Record<ComponentCategory, number>> = {};
@@ -383,6 +394,7 @@ export function createCheckpointFromCurrentRig(params: {
   installedComponents?: Component[];
   relatedUpgradeId?: string | null;
   referenceDate?: string;
+  locale?: SupportedLocale;
 }): Checkpoint {
   const refDate = params.referenceDate || getLocalDateISO();
 
@@ -416,6 +428,7 @@ export function createCheckpointFromCurrentRig(params: {
     relatedUpgradeId: params.relatedUpgradeId,
     installedComponents: installed,
     events: params.events,
+    locale: params.locale,
   });
 }
 
@@ -431,6 +444,7 @@ export function createCheckpointFromTemporalPosition(params: {
   installedComponents: Component[];
   events: ComponentEvent[];
   relatedUpgradeId?: string | null;
+  locale?: SupportedLocale;
 }): Checkpoint {
   return createCheckpointFromRig({
     name: params.name,
@@ -441,6 +455,7 @@ export function createCheckpointFromTemporalPosition(params: {
     relatedUpgradeId: params.relatedUpgradeId,
     installedComponents: params.installedComponents,
     events: params.events,
+    locale: params.locale,
   });
 }
 
@@ -450,10 +465,11 @@ export function createCheckpointFromTemporalPosition(params: {
  */
 export function updateCheckpointMetadata(
   checkpoint: Checkpoint,
-  updates: { name?: string; notes?: string }
+  updates: { name?: string; notes?: string },
+  locale: SupportedLocale = 'it'
 ): Checkpoint {
   if (updates.name !== undefined) {
-    const val = validateCheckpointName(updates.name);
+    const val = validateCheckpointName(updates.name, locale);
     if (!val.isValid) {
       throw new Error(val.error);
     }

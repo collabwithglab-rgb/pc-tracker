@@ -40,6 +40,7 @@ import {
   normalizeMaintenanceRoutines,
 } from '../domain/maintenanceSchedulerEngine';
 import { isSupportedLocale, detectSystemLocale } from '../locales/registry';
+import { translate } from '../locales/translator';
 import {
   isSupportedCurrency,
   getCurrencySymbol,
@@ -274,11 +275,14 @@ export async function saveComponent(component: Component): Promise<void> {
 /**
  * Salva o aggiorna un evento su IndexedDB con verifica di integrità referenziale.
  */
-export async function saveEvent(event: ComponentEvent): Promise<void> {
+export async function saveEvent(
+  event: ComponentEvent,
+  locale: SupportedLocale = 'it'
+): Promise<void> {
   const existingComponent = await getByIdFromStore<Component>(STORES.COMPONENTS, event.componentId);
   if (!existingComponent) {
     throw new Error(
-      `Integrità referenziale violata: componente non trovato (ID: ${event.componentId})`
+      translate(locale, 'storage_err_ref_integrity_comp', { id: event.componentId })
     );
   }
   await putItem(STORES.EVENTS, event);

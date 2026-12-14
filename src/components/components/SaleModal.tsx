@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
-import { Component, COMPONENT_STATUS_LABELS } from '../../types';
+import { Component } from '../../types';
 import { usePCStore } from '../../store';
-import { useI18n, getCategoryLabel } from '../../locales';
+import { useI18n, getCategoryLabel, getComponentStatusLabel } from '../../locales';
 import { DollarSign, AlertCircle, Info, TrendingUp } from 'lucide-react';
 
 export interface SaleFormProps {
@@ -180,7 +180,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
           >
             {sellableComponents.map((c) => {
               const computed = getComponentComputed(c.id);
-              const statusLabel = computed ? COMPONENT_STATUS_LABELS[computed.status] : '';
+              const statusLabel = computed ? getComponentStatusLabel(computed.status, t) : '';
               return (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.brand}) — [{statusLabel}]
@@ -252,7 +252,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
             type="number"
             step="0.01"
             min="0"
-            placeholder="es. 350.00"
+            placeholder={t('modal_sale_price_ph')}
             className="form-input font-mono"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
@@ -287,7 +287,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
             type="number"
             step="0.01"
             min="0"
-            placeholder="es. 10.00"
+            placeholder={t('modal_sale_shipping_ph')}
             className="form-input font-mono"
             value={shippingCost}
             onChange={(e) => setShippingCost(e.target.value)}
@@ -318,7 +318,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
             type="number"
             step="0.01"
             min="0"
-            placeholder="es. 15.50"
+            placeholder={t('modal_sale_fees_ph')}
             className="form-input font-mono"
             value={fees}
             onChange={(e) => setFees(e.target.value)}
@@ -381,7 +381,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
           <label className="form-label">{t('modal_sale_platform_label')}</label>
           <input
             type="text"
-            placeholder="es. Subito.it, eBay, Forum, A mano"
+            placeholder={t('modal_sale_platform_ph')}
             className="form-input"
             value={platform}
             onChange={(e) => setPlatform(e.target.value)}
@@ -393,7 +393,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
           <label className="form-label">{t('modal_sale_buyer_label')}</label>
           <input
             type="text"
-            placeholder="es. Marco R., Nickname"
+            placeholder={t('modal_sale_buyer_ph')}
             className="form-input"
             value={buyer}
             onChange={(e) => setBuyer(e.target.value)}
@@ -407,7 +407,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
         <label className="form-label">{t('modal_sale_notes_label')}</label>
         <textarea
           rows={2}
-          placeholder="Dettagli aggiuntivi, tracking spedizione, condizioni al momento della vendita..."
+          placeholder={t('modal_sale_notes_ph')}
           className="form-textarea"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}

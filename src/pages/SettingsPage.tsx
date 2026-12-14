@@ -96,6 +96,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     updateSchedulerSettings,
   } = usePCStore();
   const {
+    currentLocale,
     setLocale,
     t,
     setCurrency,
@@ -292,7 +293,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   // Elabora testo JSON di backup per validazione e apertura preview
   const processImportText = (text: string, fileName: string) => {
     try {
-      const result = validateImportJSON(text);
+      const result = validateImportJSON(text, currentLocale);
 
       if (!result.isValid) {
         showNotification('error', t('settings_notify_backup_invalid', { fileName, error: result.error || '' }));
@@ -374,7 +375,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   // Handler esportazione CSV Componenti
   const handleExportComponentsCSV = async () => {
     try {
-      const csv = exportComponentsToCSV(components, events);
+      const csv = exportComponentsToCSV(components, events, currentLocale);
       const today = new Date().toISOString().split('T')[0];
       const filename = `pc-tracker-components-${today}.csv`;
       await saveBackupFileWithDialog(filename, csv);
@@ -387,7 +388,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   // Handler esportazione CSV Eventi
   const handleExportEventsCSV = async () => {
     try {
-      const csv = exportEventsToCSV(events, components, currentCurrencySymbol);
+      const csv = exportEventsToCSV(events, components, currentCurrencySymbol, currentLocale);
       const today = new Date().toISOString().split('T')[0];
       const filename = `pc-tracker-events-${today}.csv`;
       await saveBackupFileWithDialog(filename, csv);

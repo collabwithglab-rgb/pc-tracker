@@ -1,4 +1,5 @@
-import { Component, ComponentEvent, Upgrade, UpgradeComputedSummary } from '../types';
+import { Component, ComponentEvent, SupportedLocale, Upgrade, UpgradeComputedSummary } from '../types';
+import { translate } from '../locales/translator';
 
 /**
  * Calcola il riepilogo economico di un upgrade specifico.
@@ -6,11 +7,12 @@ import { Component, ComponentEvent, Upgrade, UpgradeComputedSummary } from '../t
 export function computeUpgradeSummary(
   upgrade: Upgrade,
   components: Component[],
-  events: ComponentEvent[]
+  events: ComponentEvent[],
+  locale: SupportedLocale = 'it'
 ): UpgradeComputedSummary {
   const newComponent = components.find((c) => c.id === upgrade.newComponentId);
   if (!newComponent) {
-    throw new Error(`Nuovo componente non trovato per l'upgrade: ${upgrade.id}`);
+    throw new Error(translate(locale, 'upg_err_new_component_not_found', { id: upgrade.id }));
   }
 
   const oldComponent = upgrade.oldComponentId

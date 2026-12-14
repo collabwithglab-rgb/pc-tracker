@@ -9,9 +9,9 @@ export type CheckpointTrigger =
   | 'suggested_major';
 
 export const CHECKPOINT_TRIGGER_LABELS: Record<CheckpointTrigger, string> = {
-  manual: 'Manuale',
+  manual: 'Manual',
   suggested_upgrade: 'Post-Upgrade',
-  suggested_major: 'Modifica Strutturale',
+  suggested_major: 'Major Change',
 };
 
 /**

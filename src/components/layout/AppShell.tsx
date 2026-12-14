@@ -70,7 +70,7 @@ export const AppShell: React.FC = () => {
     getComponentWarranty,
     getComponentReceipts,
   } = usePCStore();
-  const { t } = useTranslation();
+  const { t, currentLocale } = useTranslation();
   const [currentSection, setCurrentSection] = useState<NavSection>('dashboard');
   const [hasInitializedStartSection, setHasInitializedStartSection] = useState(false);
 
@@ -249,7 +249,7 @@ export const AppShell: React.FC = () => {
 
   const processImportText = (text: string, fileName: string) => {
     try {
-      const result = validateImportJSON(text);
+      const result = validateImportJSON(text, currentLocale);
       if (!result.isValid) {
         showNotification('error', t('appshell_import_invalid_file', { fileName, error: String(result.error) }));
         return;

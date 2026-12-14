@@ -135,12 +135,12 @@ export const CheckpointModal: React.FC<CheckpointModalProps> = ({
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div style={styles.bannerTitle}>
-              {position ? 'Istantanea Storica Congelata' : 'Fotografia Configurazione Attuale'}
+              {position ? t('chk_banner_historical_title') : t('chk_banner_current_title')}
             </div>
             <div style={styles.bannerText}>
               {position
-                ? `Il checkpoint congelerà la macchina esattamente come configurata al ${previewSummary.dateLabel}.`
-                : 'Il checkpoint salverà una fotografia immutabile dei componenti e dei costi attualmente montati.'}
+                ? t('chk_banner_historical_desc', { date: previewSummary.dateLabel })
+                : t('chk_banner_current_desc')}
             </div>
           </div>
         </div>

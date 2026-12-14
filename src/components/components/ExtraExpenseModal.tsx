@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
-import { Component, COMPONENT_STATUS_LABELS } from '../../types';
+import { Component } from '../../types';
 import { usePCStore } from '../../store';
-import { useI18n, getCategoryLabel } from '../../locales';
+import { useI18n, getCategoryLabel, getComponentStatusLabel } from '../../locales';
 import { AlertCircle, Receipt } from 'lucide-react';
 
 export interface ExtraExpenseFormProps {
@@ -159,7 +159,7 @@ export const ExtraExpenseForm: React.FC<ExtraExpenseFormProps> = ({
           >
             {nonTerminalComponents.map((c) => {
               const computed = getComponentComputed(c.id);
-              const statusLabel = computed ? COMPONENT_STATUS_LABELS[computed.status] : '';
+              const statusLabel = computed ? getComponentStatusLabel(computed.status, t) : '';
               return (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.brand}) — [{statusLabel}]

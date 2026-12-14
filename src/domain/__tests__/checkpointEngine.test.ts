@@ -524,4 +524,15 @@ describe('Checkpoint Engine (Tranche 10.1)', () => {
       expect(discrepancy.costDifference).toBe(0);
     });
   });
+
+  describe('7. Localizzazione 6-Lingue (i18n)', () => {
+    it('emette errori di validazione localizzati su tutte e 6 le lingue', () => {
+      const locales = ['it', 'en', 'es', 'fr', 'de', 'zh'] as const;
+      const results = locales.map((loc) => validateCheckpointName('', loc).error);
+      expect(results.every((m) => typeof m === 'string' && m.length > 0)).toBe(true);
+      expect(new Set(results).size).toBe(6);
+      expect(validateCheckpointName('A', 'en').error).toContain('at least 2');
+      expect(validateCheckpointName('A', 'zh').error).toContain('2');
+    });
+  });
 });

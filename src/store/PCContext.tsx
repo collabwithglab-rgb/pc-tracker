@@ -579,7 +579,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       createdAt: new Date().toISOString(),
     };
 
-    await saveEvent(installEvent);
+    await saveEvent(installEvent, lang);
     await reloadFromDB();
     setNotification({
       type: 'success',
@@ -622,7 +622,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       createdAt: new Date().toISOString(),
     };
 
-    await saveEvent(uninstallEvent);
+    await saveEvent(uninstallEvent, lang);
     await reloadFromDB();
     setNotification({
       type: 'success',
@@ -705,7 +705,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   };
 
   const handleAddEvent = async (event: ComponentEvent) => {
-    await saveEvent(event);
+    await saveEvent(event, lang);
     await reloadFromDB();
   };
 
@@ -742,7 +742,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       throw new Error(msg);
     }
 
-    await saveEvent(updatedEvent);
+    await saveEvent(updatedEvent, lang);
     await reloadFromDB();
     showNotification('success', tr('store_event_updated'));
   };
@@ -922,7 +922,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       createdAt: now,
     };
 
-    await saveEvent(expenseEvent);
+    await saveEvent(expenseEvent, lang);
     await reloadFromDB();
 
     showNotification(
@@ -1251,9 +1251,10 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         trigger: 'manual',
         components: data.components,
         events: data.events,
+        locale: lang,
       });
 
-      await saveCheckpointAtomic(newCheckpoint);
+      await saveCheckpointAtomic(newCheckpoint, lang);
       setData((prev) => ({
         ...prev,
         checkpoints: [...(prev.checkpoints || []), newCheckpoint],
@@ -1286,9 +1287,10 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         installedComponents: installed,
         events: relevantEvents,
         relatedUpgradeId: input.relatedUpgradeId,
+        locale: lang,
       });
 
-      await saveCheckpointAtomic(newCheckpoint);
+      await saveCheckpointAtomic(newCheckpoint, lang);
       setData((prev) => ({
         ...prev,
         checkpoints: [...(prev.checkpoints || []), newCheckpoint],
@@ -1308,8 +1310,8 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       if (!target) {
         throw new Error(tr('store_checkpoint_not_found', { id }));
       }
-      const updated = updateCheckpointMetadata(target, updates);
-      await saveCheckpointAtomic(updated);
+      const updated = updateCheckpointMetadata(target, updates, lang);
+      await saveCheckpointAtomic(updated, lang);
       setData((prev) => ({
         ...prev,
         checkpoints: (prev.checkpoints || []).map((c) => (c.id === id ? updated : c)),

@@ -28,5 +28,6 @@ export {
   getWarrantyPresetLabel,
   getListingConditionLabel,
   getShippingOptionLabel,
+  getUninstallReasonLabel,
 } from './domainLabels';
 export { default as hardwareGlossary } from './glossary.json';

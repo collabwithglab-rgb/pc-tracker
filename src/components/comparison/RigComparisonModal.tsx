@@ -96,7 +96,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
   const normalizedA = useMemo(() => {
     if (sourceA === 'current') {
       return {
-        title: 'Il Mio PC Attuale',
+        title: t('cmp_source_current'),
         items: normalizeCurrentRig(getInstalledComponents(), events, getComponentComputed),
       };
     }
@@ -105,22 +105,22 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
       const chk = checkpoints.find((c) => c.id === chkId);
       if (chk) {
         return {
-          title: `Checkpoint: ${chk.name}`,
+          title: t('cmp_source_checkpoint_prefix', { name: chk.name }),
           date: chk.referenceDate,
           items: normalizeCheckpoint(chk, components),
         };
       }
     }
     return {
-      title: 'Configurazione A',
+      title: t('cmp_fallback_a'),
       items: [],
     };
-  }, [sourceA, getInstalledComponents, events, getComponentComputed, checkpoints, components]);
+  }, [sourceA, getInstalledComponents, events, getComponentComputed, checkpoints, components, t]);
 
   const normalizedB = useMemo(() => {
     if (sourceB === 'current') {
       return {
-        title: 'Il Mio PC Attuale',
+        title: t('cmp_source_current'),
         items: normalizeCurrentRig(getInstalledComponents(), events, getComponentComputed),
       };
     }
@@ -129,17 +129,17 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
       const chk = checkpoints.find((c) => c.id === chkId);
       if (chk) {
         return {
-          title: `Checkpoint: ${chk.name}`,
+          title: t('cmp_source_checkpoint_prefix', { name: chk.name }),
           date: chk.referenceDate,
           items: normalizeCheckpoint(chk, components),
         };
       }
     }
     return {
-      title: 'Configurazione B',
+      title: t('cmp_fallback_b'),
       items: [],
     };
-  }, [sourceB, getInstalledComponents, events, getComponentComputed, checkpoints, components]);
+  }, [sourceB, getInstalledComponents, events, getComponentComputed, checkpoints, components, t]);
 
   // Esecuzione calcolo puro di confronto
   const comparison = useMemo(() => {
@@ -223,7 +223,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Confronto Configurazioni Hardware"
+      aria-label={t('cmp_aria_dialog')}
     >
       <div
         className="modal-dialog animate-slide-up"
@@ -299,7 +299,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
           {/* Card Spesa Totale */}
           <div className="stat-card" style={styles.kpiCard}>
             <div style={styles.kpiHeader}>
-              <span style={styles.kpiTitle}>Costo di Acquisto Storico</span>
+              <span style={styles.kpiTitle}>{t('cmp_kpi_historical_cost')}</span>
               <DollarSign size={16} color="var(--accent-emerald)" />
             </div>
             <div style={styles.kpiValues}>
@@ -333,7 +333,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
           {/* Card Numero Componenti */}
           <div className="stat-card" style={styles.kpiCard}>
             <div style={styles.kpiHeader}>
-              <span style={styles.kpiTitle}>Componenti Montati</span>
+              <span style={styles.kpiTitle}>{t('cmp_kpi_installed_components')}</span>
               <Package size={16} color="var(--accent-primary)" />
             </div>
             <div style={styles.kpiValues}>
@@ -347,7 +347,11 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
             </div>
             <div style={styles.kpiDelta}>
               <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                {comparison.summary.deltaCount > 0 ? `+${comparison.summary.deltaCount} pezzi` : comparison.summary.deltaCount < 0 ? `${comparison.summary.deltaCount} pezzi` : 'Nessuna variazione'}
+                {comparison.summary.deltaCount > 0
+                  ? t('cmp_delta_pieces_pos', { count: comparison.summary.deltaCount })
+                  : comparison.summary.deltaCount < 0
+                  ? t('cmp_delta_pieces_neg', { count: Math.abs(comparison.summary.deltaCount) })
+                  : t('cmp_delta_no_change')}
               </span>
             </div>
           </div>
@@ -355,16 +359,16 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
           {/* Card Power Budget */}
           <div className="stat-card" style={styles.kpiCard}>
             <div style={styles.kpiHeader}>
-              <span style={styles.kpiTitle}>Assorbimento Stimato (W)</span>
+              <span style={styles.kpiTitle}>{t('cmp_kpi_estimated_power')}</span>
               <Zap size={16} color="var(--accent-amber)" />
             </div>
             <div style={styles.kpiValues}>
               <span className="font-mono" style={{ fontSize: '16px', color: 'var(--text-muted)' }}>
-                {comparison.summary.wattsA !== null ? `${comparison.summary.wattsA} W` : 'N/D'}
+                {comparison.summary.wattsA !== null ? `${comparison.summary.wattsA} W` : t('common_na')}
               </span>
               <ArrowRight size={14} color="var(--text-tertiary)" />
               <span className="font-mono" style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {comparison.summary.wattsB !== null ? `${comparison.summary.wattsB} W` : 'N/D'}
+                {comparison.summary.wattsB !== null ? `${comparison.summary.wattsB} W` : t('common_na')}
               </span>
             </div>
             <div style={styles.kpiDelta}>
@@ -386,7 +390,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
                     : comparison.summary.deltaWatts < 0
                     ? `${comparison.summary.deltaWatts} W`
                     : '0 W'
-                  : 'Dati parziali'}
+                  : t('cmp_partial_data')}
               </span>
             </div>
           </div>
@@ -472,7 +476,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
                                 opacity: entry.status === 'replaced' ? 0.75 : 1,
                                 cursor: onOpenComponentDetail ? 'pointer' : 'default',
                               }}
-                              title={onOpenComponentDetail ? 'Clicca per aprire la scheda di questo componente' : undefined}
+                              title={onOpenComponentDetail ? t('cmp_open_component_title') : undefined}
                             >
                               {entry.oldComponent.name}
                             </span>
@@ -491,7 +495,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
                           </>
                         ) : (
                           <span style={{ fontSize: '12px', color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
-                            Non presente in A
+                            {t('cmp_not_in_a')}
                           </span>
                         )}
                       </div>
@@ -518,7 +522,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
                                 color: entry.status === 'added' ? 'var(--accent-emerald)' : 'var(--text-primary)',
                                 cursor: onOpenComponentDetail ? 'pointer' : 'default',
                               }}
-                              title={onOpenComponentDetail ? 'Clicca per aprire la scheda di questo componente' : undefined}
+                              title={onOpenComponentDetail ? t('cmp_open_component_title') : undefined}
                             >
                               {entry.newComponent.name}
                             </span>
@@ -537,7 +541,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
                           </>
                         ) : (
                           <span style={{ fontSize: '12px', color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
-                            Non presente in B
+                            {t('cmp_not_in_b')}
                           </span>
                         )}
                       </div>
@@ -579,7 +583,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
         {/* Footer */}
         <div style={styles.footer}>
           <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-            Confronto deterministico calcolato in memoria • Zero scritture nel database
+            {t('cmp_footer_note')}
           </span>
           <button onClick={onClose} className="btn btn-secondary" style={{ fontSize: '13px', padding: '6px 16px' }}>
             {t('action_close')}

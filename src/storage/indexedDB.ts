@@ -1,5 +1,6 @@
-import { Component, ComponentEvent, Upgrade, Checkpoint, AppSettings, ComponentReceipt, MaintenanceEntry, TuningProfile, OptimizationExecutionRecord } from '../types';
+import { Component, ComponentEvent, Upgrade, Checkpoint, AppSettings, ComponentReceipt, MaintenanceEntry, TuningProfile, OptimizationExecutionRecord, SupportedLocale } from '../types';
 import { validateCheckpoint } from '../domain/checkpointEngine';
+import { translate } from '../locales/translator';
 
 const DB_NAME = 'pc_tracker_db';
 const DB_VERSION = 6;
@@ -42,7 +43,7 @@ export function closeDatabase(): void {
  * Apre o restituisce la connessione singleton al database IndexedDB locale,
  * inizializzando gli Object Store se il database viene creato o la versione incrementata.
  */
-export function openDatabase(): Promise<IDBDatabase> {
+export function openDatabase(locale: SupportedLocale = 'it'): Promise<IDBDatabase> {
   if (cachedDbPromise) {
     return cachedDbPromise;
   }
@@ -50,7 +51,7 @@ export function openDatabase(): Promise<IDBDatabase> {
   cachedDbPromise = new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
       cachedDbPromise = null;
-      reject(new Error('IndexedDB non è supportato in questo ambiente.'));
+      reject(new Error(translate(locale, 'idb_err_unsupported')));
       return;
     }
 
@@ -136,7 +137,7 @@ export function openDatabase(): Promise<IDBDatabase> {
 
     request.onerror = () => {
       cachedDbPromise = null;
-      reject(request.error || new Error('Errore durante l’apertura di IndexedDB.'));
+      reject(request.error || new Error(translate(locale, 'idb_err_open')));
     };
 
     request.onblocked = () => {
@@ -321,8 +322,11 @@ export interface SaveUpgradeAtomicParams {
  * Garanzia ACID: se un qualsiasi step fallisce o genera eccezione, IndexedDB esegue
  * il rollback completo: nessun componente orfano, nessun evento parziale, nessun upgrade residuo.
  */
-export async function saveUpgradeAtomic(params: SaveUpgradeAtomicParams): Promise<void> {
-  const db = await openDatabase();
+export async function saveUpgradeAtomic(
+  params: SaveUpgradeAtomicParams,
+  locale: SupportedLocale = 'it'
+): Promise<void> {
+  const db = await openDatabase(locale);
   return new Promise((resolve, reject) => {
     const tx = db.transaction([STORES.COMPONENTS, STORES.EVENTS, STORES.UPGRADES], 'readwrite');
     const compStore = tx.objectStore(STORES.COMPONENTS);
@@ -331,7 +335,7 @@ export async function saveUpgradeAtomic(params: SaveUpgradeAtomicParams): Promis
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(new Error('Transazione di upgrade annullata o fallita. Rollback eseguito.'));
+    tx.onabort = () => reject(new Error(translate(locale, 'idb_err_abort_upgrade')));
 
     try {
       if (params.newComponent) {
@@ -353,16 +357,19 @@ export async function saveUpgradeAtomic(params: SaveUpgradeAtomicParams): Promis
  * Se un qualsiasi put fallisce, IndexedDB esegue il rollback automatico e nessun evento viene persistito.
  * Usato da replaceComponent per garantire che UNINSTALL + INSTALL siano sempre entrambi presenti o assenti.
  */
-export async function saveEventsAtomic(events: ComponentEvent[]): Promise<void> {
+export async function saveEventsAtomic(
+  events: ComponentEvent[],
+  locale: SupportedLocale = 'it'
+): Promise<void> {
   if (events.length === 0) return;
-  const db = await openDatabase();
+  const db = await openDatabase(locale);
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORES.EVENTS, 'readwrite');
     const store = tx.objectStore(STORES.EVENTS);
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(new Error('Transazione atomica eventi annullata. Rollback eseguito.'));
+    tx.onabort = () => reject(new Error(translate(locale, 'idb_err_abort_events')));
 
     try {
       for (const ev of events) {
@@ -393,8 +400,11 @@ export interface ReplaceAllDataAtomicParams {
  * Se una qualsiasi scrittura o operazione fallisce, IndexedDB esegue il rollback automatico:
  * nessun dato nuovo viene persistito e il database precedente rimane intatto.
  */
-export async function replaceAllDataAtomic(params: ReplaceAllDataAtomicParams): Promise<void> {
-  const db = await openDatabase();
+export async function replaceAllDataAtomic(
+  params: ReplaceAllDataAtomicParams,
+  locale: SupportedLocale = 'it'
+): Promise<void> {
+  const db = await openDatabase(locale);
   return new Promise((resolve, reject) => {
     const storeNames: StoreName[] = [
       STORES.COMPONENTS,
@@ -429,7 +439,7 @@ export async function replaceAllDataAtomic(params: ReplaceAllDataAtomicParams): 
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(new Error('Transazione atomica di import annullata. Rollback eseguito.'));
+    tx.onabort = () => reject(new Error(translate(locale, 'idb_err_abort_import')));
 
     try {
       compStore.clear();
@@ -506,8 +516,8 @@ export async function replaceAllDataAtomic(params: ReplaceAllDataAtomicParams): 
  * Svuota in modo atomico tutti gli Object Store e imposta il flag 'initialized' a true.
  * Se la transazione fallisce, il database precedente rimane integro (rollback IDB).
  */
-export async function resetDatabaseAtomic(): Promise<void> {
-  const db = await openDatabase();
+export async function resetDatabaseAtomic(locale: SupportedLocale = 'it'): Promise<void> {
+  const db = await openDatabase(locale);
   return new Promise((resolve, reject) => {
     const storeNames: StoreName[] = [
       STORES.COMPONENTS,
@@ -538,7 +548,7 @@ export async function resetDatabaseAtomic(): Promise<void> {
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(new Error('Transazione atomica di reset annullata. Rollback eseguito.'));
+    tx.onabort = () => reject(new Error(translate(locale, 'idb_err_abort_reset')));
 
     try {
       compStore.clear();
@@ -583,11 +593,14 @@ export async function getCheckpointById(id: string): Promise<Checkpoint | undefi
  * Salva un Checkpoint su IndexedDB in una transazione atomica.
  * Valida la struttura formale tramite checkpointEngine prima di procedere alla scrittura.
  */
-export async function saveCheckpointAtomic(checkpoint: Checkpoint): Promise<void> {
-  const validation = validateCheckpoint(checkpoint);
+export async function saveCheckpointAtomic(
+  checkpoint: Checkpoint,
+  locale: SupportedLocale = 'it'
+): Promise<void> {
+  const validation = validateCheckpoint(checkpoint, locale);
   if (!validation.isValid) {
     const errorDetails = Object.values(validation.errors).join('; ');
-    throw new Error(`Impossibile salvare il checkpoint: ${errorDetails}`);
+    throw new Error(translate(locale, 'idb_err_save_checkpoint', { details: errorDetails }));
   }
   await putItem(STORES.CHECKPOINTS, checkpoint);
 }
@@ -610,9 +623,10 @@ export interface SaveComponentWithEventsAtomicParams {
  * Garantisce che componente ed evento siano persistiti insieme in modo atomico o entrambi assenti in caso di errore.
  */
 export async function saveComponentWithEventsAtomic(
-  params: SaveComponentWithEventsAtomicParams
+  params: SaveComponentWithEventsAtomicParams,
+  locale: SupportedLocale = 'it'
 ): Promise<void> {
-  const db = await openDatabase();
+  const db = await openDatabase(locale);
   return new Promise((resolve, reject) => {
     const tx = db.transaction([STORES.COMPONENTS, STORES.EVENTS], 'readwrite');
     const compStore = tx.objectStore(STORES.COMPONENTS);
@@ -620,7 +634,7 @@ export async function saveComponentWithEventsAtomic(
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(new Error('Transazione atomica componente + eventi annullata. Rollback eseguito.'));
+    tx.onabort = () => reject(new Error(translate(locale, 'idb_err_abort_comp_events')));
 
     try {
       compStore.put(params.component);
@@ -647,9 +661,10 @@ export interface BatchComponentWithEventsItem {
  */
 export async function saveBatchComponentsWithEventsAtomic(
   items: BatchComponentWithEventsItem[],
-  settingsToUpdate?: AppSettings
+  settingsToUpdate?: AppSettings,
+  locale: SupportedLocale = 'it'
 ): Promise<void> {
-  const db = await openDatabase();
+  const db = await openDatabase(locale);
   return new Promise((resolve, reject) => {
     const storeNames = settingsToUpdate
       ? [STORES.COMPONENTS, STORES.EVENTS, STORES.METADATA]
@@ -660,7 +675,7 @@ export async function saveBatchComponentsWithEventsAtomic(
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(new Error('Transazione atomica di batch salvataggio annullata. Rollback eseguito.'));
+    tx.onabort = () => reject(new Error(translate(locale, 'idb_err_abort_batch')));
 
     try {
       if (settingsToUpdate) {
@@ -890,8 +905,11 @@ export interface ApplyAiPatchAtomicParams {
  * - In 'replace_rig_data' mode: replaces components, events and upgrades while strictly
  *   preserving RECEIPTS, CHECKPOINTS and OPTIMIZATION_HISTORY.
  */
-export async function applyAiPatchAtomic(params: ApplyAiPatchAtomicParams): Promise<void> {
-  const db = await openDatabase();
+export async function applyAiPatchAtomic(
+  params: ApplyAiPatchAtomicParams,
+  locale: SupportedLocale = 'it'
+): Promise<void> {
+  const db = await openDatabase(locale);
   return new Promise((resolve, reject) => {
     const storeNames: StoreName[] = [
       STORES.COMPONENTS,
@@ -912,7 +930,7 @@ export async function applyAiPatchAtomic(params: ApplyAiPatchAtomicParams): Prom
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(new Error('AI patch atomic transaction aborted and rolled back.'));
+    tx.onabort = () => reject(new Error(translate(locale, 'idb_err_abort_ai_patch')));
 
     try {
       if (params.mode === 'replace_rig_data') {

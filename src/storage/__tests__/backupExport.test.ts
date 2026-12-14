@@ -626,5 +626,29 @@ describe('Roadmap 9: Backup / Export Definitivo', () => {
       const csvChf = exportEventsToCSV([ev], [comp], 'CHF');
       expect(csvChf).toContain('Prezzo (CHF)');
     });
+
+    it('supporta intestazioni CSV ed errori di validazione localizzati su tutte e 6 le lingue', () => {
+      const comp = createMockComponent({ id: 'c1', name: 'GPU', category: 'gpu' });
+      const ev = createMockPurchase({ id: 'e1', componentId: 'c1', date: '2024-01-01', price: 999 });
+      const locales = ['it', 'en', 'es', 'fr', 'de', 'zh'] as const;
+
+      const compCsvHeaders = locales.map((loc) => exportComponentsToCSV([comp], [ev], loc).split('\r\n')[0]);
+      expect(new Set(compCsvHeaders).size).toBe(6);
+      expect(compCsvHeaders[1]).toContain('Purchase Date,Purchase Price');
+      expect(compCsvHeaders[5]).toContain('购买日期,购买价格');
+
+      const evCsvHeaders = locales.map((loc) => exportEventsToCSV([ev], [comp], '$', loc).split('\r\n')[0]);
+      expect(new Set(evCsvHeaders).size).toBe(6);
+      expect(evCsvHeaders[1]).toContain('Event ID,Component ID,Component Name');
+      expect(evCsvHeaders[5]).toContain('事件 ID,组件 ID,组件名称');
+
+      const badJsonErrors = locales.map((loc) => {
+        const res = validateImportJSON('{"schemaVersion": 99, "components": [], "events": []}', loc);
+        return res.isValid ? '' : res.error;
+      });
+      expect(new Set(badJsonErrors).size).toBe(6);
+      expect(badJsonErrors[1]).toContain('Unsupported backup version');
+      expect(badJsonErrors[5]).toContain('不支持的备份版本');
+    });
   });
 });

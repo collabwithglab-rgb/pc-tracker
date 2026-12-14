@@ -19,7 +19,9 @@ import {
   OptimizationExecutionRecord,
   AppSettings,
   SupportedCurrency,
+  SupportedLocale,
 } from '../types';
+import { translate } from '../locales/translator';
 import {
   isSupportedCurrency,
   getCurrencySymbol,
@@ -261,7 +263,10 @@ export async function exportDatabaseToJSON(): Promise<string> {
  * Restituisce `ImportPreview` in caso di successo (con conteggi e metadati)
  * oppure `ImportError` con messaggio dettagliato del motivo di rifiuto.
  */
-export function validateImportJSON(jsonString: string): ImportValidationResult {
+export function validateImportJSON(
+  jsonString: string,
+  locale: SupportedLocale = 'it'
+): ImportValidationResult {
   try {
     // Protezione incondizionata contro Prototype Pollution (CWE-1321)
     const rawData = JSON.parse(jsonString, (key, value) => {
@@ -272,18 +277,21 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
     }) as Record<string, unknown>;
 
     if (!rawData || typeof rawData !== 'object') {
-      return { isValid: false, error: 'File non valido o non in formato JSON.' };
+      return { isValid: false, error: translate(locale, 'bkp_err_invalid_json') };
     }
 
     // 1. Version checking
     if (rawData.schemaVersion !== undefined) {
       if (typeof rawData.schemaVersion !== 'number' || isNaN(rawData.schemaVersion) || rawData.schemaVersion < 1) {
-        return { isValid: false, error: 'Versione schema del backup non valida o corrotta.' };
+        return { isValid: false, error: translate(locale, 'bkp_err_schema_invalid') };
       }
       if (rawData.schemaVersion > CURRENT_SCHEMA_VERSION) {
         return {
           isValid: false,
-          error: `Versione backup non supportata: il file usa lo schema v${rawData.schemaVersion}, mentre l'applicazione supporta fino a v${CURRENT_SCHEMA_VERSION}. Aggiorna l'applicazione prima di procedere.`,
+          error: translate(locale, 'bkp_err_schema_unsupported', {
+            fileVersion: rawData.schemaVersion,
+            supportedVersion: CURRENT_SCHEMA_VERSION,
+          }),
         };
       }
     }
@@ -292,21 +300,21 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
     if (!Array.isArray(rawData.components) || !Array.isArray(rawData.events)) {
       return {
         isValid: false,
-        error: "Il file JSON non contiene gli array obbligatori 'components' o 'events'.",
+        error: translate(locale, 'bkp_err_missing_arrays'),
       };
     }
 
     if (rawData.upgrades !== undefined && !Array.isArray(rawData.upgrades)) {
       return {
         isValid: false,
-        error: "La sezione 'upgrades' del file non è un array valido.",
+        error: translate(locale, 'bkp_err_section_not_array', { section: 'upgrades' }),
       };
     }
 
     if (rawData.checkpoints !== undefined && !Array.isArray(rawData.checkpoints)) {
       return {
         isValid: false,
-        error: "La sezione 'checkpoints' del file non è un array valido.",
+        error: translate(locale, 'bkp_err_section_not_array', { section: 'checkpoints' }),
       };
     }
 
@@ -319,10 +327,10 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
     const compIds = new Set<string>();
     for (const comp of migratedData.components) {
       if (!comp.id || typeof comp.id !== 'string' || comp.id.trim().length === 0) {
-        return { isValid: false, error: 'Rilevato un componente privo di ID univoco valido.' };
+        return { isValid: false, error: translate(locale, 'bkp_err_comp_no_id') };
       }
       if (compIds.has(comp.id)) {
-        return { isValid: false, error: `ID componente duplicato rilevato nel backup: "${comp.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_comp_dup_id', { id: comp.id }) };
       }
       compIds.add(comp.id);
     }
@@ -331,24 +339,27 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
     const eventIds = new Set<string>();
     for (const ev of migratedData.events) {
       if (!ev.id || typeof ev.id !== 'string' || ev.id.trim().length === 0) {
-        return { isValid: false, error: 'Rilevato un evento privo di ID univoco valido.' };
+        return { isValid: false, error: translate(locale, 'bkp_err_ev_no_id') };
       }
       if (eventIds.has(ev.id)) {
-        return { isValid: false, error: `ID evento duplicato rilevato nel backup: "${ev.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_ev_dup_id', { id: ev.id }) };
       }
       eventIds.add(ev.id);
 
       if (!ev.componentId || !compIds.has(ev.componentId)) {
         return {
           isValid: false,
-          error: `Integrità referenziale violata: l'evento "${ev.id}" fa riferimento a un componentId inesistente ("${ev.componentId}").`,
+          error: translate(locale, 'bkp_err_ev_ref_missing', {
+            id: ev.id,
+            componentId: ev.componentId,
+          }),
         };
       }
 
       if (!isValidISODateString(ev.date)) {
         return {
           isValid: false,
-          error: `Data non valida per l'evento "${ev.id}": "${ev.date}" (formato atteso: YYYY-MM-DD valido nel calendario gregoriano).`,
+          error: translate(locale, 'bkp_err_ev_invalid_date', { id: ev.id, date: ev.date }),
         };
       }
     }
@@ -357,30 +368,36 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
     const upgradeIds = new Set<string>();
     for (const up of migratedData.upgrades || []) {
       if (!up.id || typeof up.id !== 'string' || up.id.trim().length === 0) {
-        return { isValid: false, error: 'Rilevato un upgrade privo di ID univoco valido.' };
+        return { isValid: false, error: translate(locale, 'bkp_err_upg_no_id') };
       }
       if (upgradeIds.has(up.id)) {
-        return { isValid: false, error: `ID upgrade duplicato rilevato nel backup: "${up.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_upg_dup_id', { id: up.id }) };
       }
       upgradeIds.add(up.id);
 
       if (!up.oldComponentId || !compIds.has(up.oldComponentId)) {
         return {
           isValid: false,
-          error: `Integrità referenziale violata: l'upgrade "${up.id}" fa riferimento a un oldComponentId inesistente ("${up.oldComponentId}").`,
+          error: translate(locale, 'bkp_err_upg_old_ref_missing', {
+            id: up.id,
+            componentId: up.oldComponentId,
+          }),
         };
       }
       if (!up.newComponentId || !compIds.has(up.newComponentId)) {
         return {
           isValid: false,
-          error: `Integrità referenziale violata: l'upgrade "${up.id}" fa riferimento a un newComponentId inesistente ("${up.newComponentId}").`,
+          error: translate(locale, 'bkp_err_upg_new_ref_missing', {
+            id: up.id,
+            componentId: up.newComponentId,
+          }),
         };
       }
 
       if (!isValidISODateString(up.date)) {
         return {
           isValid: false,
-          error: `Data non valida per l'upgrade "${up.id}": "${up.date}" (formato atteso: YYYY-MM-DD).`,
+          error: translate(locale, 'bkp_err_upg_invalid_date', { id: up.id, date: up.date }),
         };
       }
     }
@@ -390,41 +407,51 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
 
     for (const cp of migratedData.checkpoints || []) {
       if (!cp.id || typeof cp.id !== 'string' || cp.id.trim().length === 0) {
-        return { isValid: false, error: 'Rilevato un checkpoint privo di ID univoco valido.' };
+        return { isValid: false, error: translate(locale, 'bkp_err_chk_no_id') };
       }
       if (checkpointIds.has(cp.id)) {
-        return { isValid: false, error: `ID checkpoint duplicato rilevato nel backup: "${cp.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_chk_dup_id', { id: cp.id }) };
       }
       checkpointIds.add(cp.id);
 
       // Validazione formale del checkpoint tramite checkpointEngine
-      const cpValidation = validateCheckpoint(cp);
+      const cpValidation = validateCheckpoint(cp, locale);
       if (!cpValidation.isValid) {
         const firstError = Object.values(cpValidation.errors)[0];
         return {
           isValid: false,
-          error: `Checkpoint "${cp.id}" (${cp.name || 'Senza nome'}) non valido: ${firstError}`,
+          error: translate(locale, 'bkp_err_chk_invalid', {
+            id: cp.id,
+            name: cp.name || translate(locale, 'bkp_unnamed'),
+            error: firstError,
+          }),
         };
       }
 
       // Validazione anchorEventId (se specificato)
       if (cp.anchorEventId) {
-        const anchorCheck = isAnchorEventValid(cp.anchorEventId, migratedData.events, cp.referenceDate);
+        const anchorCheck = isAnchorEventValid(cp.anchorEventId, migratedData.events, cp.referenceDate, locale);
         if (!anchorCheck.isValid) {
           return {
             isValid: false,
-            error: `Integrità referenziale violata: nel checkpoint "${cp.id}", ${anchorCheck.error}`,
+            error: translate(locale, 'bkp_err_chk_ref_violation', {
+              id: cp.id,
+              error: anchorCheck.error || '',
+            }),
           };
         }
       }
 
       // Validazione relatedUpgradeId (se specificato)
       if (cp.relatedUpgradeId) {
-        const upgradeCheck = isRelatedUpgradeValid(cp.relatedUpgradeId, migratedData.upgrades || []);
+        const upgradeCheck = isRelatedUpgradeValid(cp.relatedUpgradeId, migratedData.upgrades || [], locale);
         if (!upgradeCheck.isValid) {
           return {
             isValid: false,
-            error: `Integrità referenziale violata: nel checkpoint "${cp.id}", ${upgradeCheck.error}`,
+            error: translate(locale, 'bkp_err_chk_ref_violation', {
+              id: cp.id,
+              error: upgradeCheck.error || '',
+            }),
           };
         }
       }
@@ -444,11 +471,14 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
     }
 
     for (const [cId, compEvents] of eventsByComp.entries()) {
-      const lifecycleCheck = validateLifecycleSequence(compEvents);
+      const lifecycleCheck = validateLifecycleSequence(compEvents, locale);
       if (!lifecycleCheck.isValid) {
         return {
           isValid: false,
-          error: `Coerenza ciclo di vita violata per il componente "${cId}": ${lifecycleCheck.error}`,
+          error: translate(locale, 'bkp_err_lifecycle_violation', {
+            id: cId,
+            error: lifecycleCheck.error || '',
+          }),
         };
       }
     }
@@ -457,7 +487,7 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
     if (rawData.receipts !== undefined && !Array.isArray(rawData.receipts)) {
       return {
         isValid: false,
-        error: "La sezione 'receipts' del file non è un array valido.",
+        error: translate(locale, 'bkp_err_section_not_array', { section: 'receipts' }),
       };
     }
 
@@ -467,39 +497,48 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
 
     for (const r of migratedData.receipts || []) {
       if (!r.id || typeof r.id !== 'string' || r.id.trim().length === 0) {
-        return { isValid: false, error: 'Rilevata una ricevuta priva di ID univoco valido.' };
+        return { isValid: false, error: translate(locale, 'bkp_err_rec_no_id') };
       }
       if (receiptIds.has(r.id)) {
-        return { isValid: false, error: `ID ricevuta duplicato rilevato nel backup: "${r.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_rec_dup_id', { id: r.id }) };
       }
       receiptIds.add(r.id);
 
       if (!r.componentId || !compIds.has(r.componentId)) {
         return {
           isValid: false,
-          error: `Integrità referenziale violata: la ricevuta "${r.id}" fa riferimento a un componentId inesistente ("${r.componentId}").`,
+          error: translate(locale, 'bkp_err_rec_ref_missing', {
+            id: r.id,
+            componentId: r.componentId,
+          }),
         };
       }
 
       if (!r.fileName || typeof r.fileName !== 'string' || r.fileName.trim().length === 0) {
-        return { isValid: false, error: `La ricevuta "${r.id}" non ha un nome file valido.` };
+        return { isValid: false, error: translate(locale, 'bkp_err_rec_no_filename', { id: r.id }) };
       }
 
       if (!r.fileType || !ALLOWED_RECEIPT_MIME_TYPES.includes(r.fileType as AllowedReceiptMimeType)) {
         return {
           isValid: false,
-          error: `Tipo file non supportato per la ricevuta "${r.fileName}" (${r.fileType}). Formati ammessi: PDF, PNG, JPEG, WebP.`,
+          error: translate(locale, 'bkp_err_rec_unsupported_type', {
+            fileName: r.fileName,
+            fileType: r.fileType,
+          }),
         };
       }
 
       if (typeof r.fileSize !== 'number' || isNaN(r.fileSize) || r.fileSize <= 0) {
-        return { isValid: false, error: `Dimensione non valida per la ricevuta "${r.fileName}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_rec_invalid_size', { fileName: r.fileName }) };
       }
 
       if (r.fileSize > MAX_RECEIPT_FILE_SIZE_BYTES) {
         return {
           isValid: false,
-          error: `La ricevuta "${r.fileName}" supera il limite massimo consentito di 10MB (${(r.fileSize / (1024 * 1024)).toFixed(1)}MB).`,
+          error: translate(locale, 'bkp_err_rec_too_large', {
+            fileName: r.fileName,
+            sizeMb: (r.fileSize / (1024 * 1024)).toFixed(1),
+          }),
         };
       }
 
@@ -507,14 +546,14 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
       if (totalReceiptsBytes > MAX_TOTAL_RECEIPTS_BACKUP_BYTES) {
         return {
           isValid: false,
-          error: `Il totale degli allegati ricevute supera il limite di sicurezza di 50MB per il backup.`,
+          error: translate(locale, 'bkp_err_rec_total_too_large'),
         };
       }
 
       if (!r.dataUrl || typeof r.dataUrl !== 'string' || !r.dataUrl.startsWith('data:')) {
         return {
           isValid: false,
-          error: `Contenuto Data URL non valido o corrotto per la ricevuta "${r.fileName}".`,
+          error: translate(locale, 'bkp_err_rec_invalid_dataurl', { fileName: r.fileName }),
         };
       }
 
@@ -523,7 +562,7 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
       if (r.dataUrl.length > maxSingleReceiptDataUrlChars) {
         return {
           isValid: false,
-          error: `Il payload Data URL per la ricevuta "${r.fileName}" supera la dimensione massima di 10MB.`,
+          error: translate(locale, 'bkp_err_rec_dataurl_too_large', { fileName: r.fileName }),
         };
       }
       totalReceiptsDataUrlChars += r.dataUrl.length;
@@ -531,7 +570,7 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
       if (totalReceiptsDataUrlChars > maxTotalReceiptsDataUrlChars) {
         return {
           isValid: false,
-          error: `Il totale dei dati delle ricevute allegate supera il limite di sicurezza di 50MB per il backup.`,
+          error: translate(locale, 'bkp_err_rec_total_dataurl_too_large'),
         };
       }
 
@@ -548,7 +587,7 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
       if (!hasAllowedMime) {
         return {
           isValid: false,
-          error: `Data URL non conforme o MIME type non autorizzato per la ricevuta "${r.fileName}". Formati ammessi: PDF, PNG, JPEG, WebP.`,
+          error: translate(locale, 'bkp_err_rec_mime_unauthorized', { fileName: r.fileName }),
         };
       }
     }
@@ -557,23 +596,23 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
     if (rawData.maintenance !== undefined && !Array.isArray(rawData.maintenance)) {
       return {
         isValid: false,
-        error: "La sezione 'maintenance' del file non è un array valido.",
+        error: translate(locale, 'bkp_err_section_not_array', { section: 'maintenance' }),
       };
     }
     const maintIds = new Set<string>();
     for (const m of migratedData.maintenance || []) {
       if (!m.id || typeof m.id !== 'string' || m.id.trim().length === 0) {
-        return { isValid: false, error: 'Rilevato un intervento di manutenzione privo di ID univoco valido.' };
+        return { isValid: false, error: translate(locale, 'bkp_err_maint_no_id') };
       }
       if (maintIds.has(m.id)) {
-        return { isValid: false, error: `ID manutenzione duplicato rilevato nel backup: "${m.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_maint_dup_id', { id: m.id }) };
       }
       maintIds.add(m.id);
       if (!isValidISODateString(m.date)) {
-        return { isValid: false, error: `Data non valida per l'intervento di manutenzione "${m.id}": "${m.date}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_maint_invalid_date', { id: m.id, date: m.date }) };
       }
       if (!m.title || typeof m.title !== 'string' || m.title.trim().length === 0) {
-        return { isValid: false, error: `Titolo mancante per l'intervento di manutenzione "${m.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_maint_no_title', { id: m.id }) };
       }
     }
 
@@ -581,23 +620,23 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
     if (rawData.tuningProfiles !== undefined && !Array.isArray(rawData.tuningProfiles)) {
       return {
         isValid: false,
-        error: "La sezione 'tuningProfiles' del file non è un array valido.",
+        error: translate(locale, 'bkp_err_section_not_array', { section: 'tuningProfiles' }),
       };
     }
     const tuningIds = new Set<string>();
     for (const t of migratedData.tuningProfiles || []) {
       if (!t.id || typeof t.id !== 'string' || t.id.trim().length === 0) {
-        return { isValid: false, error: 'Rilevato un profilo di tuning privo di ID univoco valido.' };
+        return { isValid: false, error: translate(locale, 'bkp_err_tuning_no_id') };
       }
       if (tuningIds.has(t.id)) {
-        return { isValid: false, error: `ID profilo di tuning duplicato rilevato nel backup: "${t.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_tuning_dup_id', { id: t.id }) };
       }
       tuningIds.add(t.id);
       if (!isValidISODateString(t.date)) {
-        return { isValid: false, error: `Data non valida per il profilo di tuning "${t.id}": "${t.date}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_tuning_invalid_date', { id: t.id, date: t.date }) };
       }
       if (!t.name || typeof t.name !== 'string' || t.name.trim().length === 0) {
-        return { isValid: false, error: `Nome mancante per il profilo di tuning "${t.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_tuning_no_name', { id: t.id }) };
       }
     }
 
@@ -605,20 +644,20 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
     if (rawData.optimizationHistory !== undefined && !Array.isArray(rawData.optimizationHistory)) {
       return {
         isValid: false,
-        error: "La sezione 'optimizationHistory' del file non è un array valido.",
+        error: translate(locale, 'bkp_err_section_not_array', { section: 'optimizationHistory' }),
       };
     }
     const optIds = new Set<string>();
     for (const opt of migratedData.optimizationHistory || []) {
       if (!opt.id || typeof opt.id !== 'string' || opt.id.trim().length === 0) {
-        return { isValid: false, error: 'Rilevato un record di ottimizzazione privo di ID univoco valido.' };
+        return { isValid: false, error: translate(locale, 'bkp_err_opt_no_id') };
       }
       if (optIds.has(opt.id)) {
-        return { isValid: false, error: `ID ottimizzazione duplicato rilevato nel backup: "${opt.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_opt_dup_id', { id: opt.id }) };
       }
       optIds.add(opt.id);
       if (!opt.timestampStarted || typeof opt.timestampStarted !== 'string' || isNaN(Date.parse(opt.timestampStarted))) {
-        return { isValid: false, error: `Timestamp ISO di inizio non valido per il record di ottimizzazione "${opt.id}".` };
+        return { isValid: false, error: translate(locale, 'bkp_err_opt_invalid_ts', { id: opt.id }) };
       }
     }
 
@@ -666,7 +705,7 @@ export function validateImportJSON(jsonString: string): ImportValidationResult {
   } catch (err) {
     return {
       isValid: false,
-      error: `Errore durante la validazione del file JSON: ${(err as Error).message}`,
+      error: translate(locale, 'bkp_err_validation_exception', { error: (err as Error).message }),
     };
   }
 }
@@ -703,8 +742,11 @@ export async function executeImport(data: DatabaseSchema): Promise<void> {
 /**
  * Esegue validazione e import in un'unica operazione (API retrocompatibile).
  */
-export async function importDatabaseFromJSON(jsonString: string): Promise<ValidationResult> {
-  const validation = validateImportJSON(jsonString);
+export async function importDatabaseFromJSON(
+  jsonString: string,
+  locale: SupportedLocale = 'it'
+): Promise<ValidationResult> {
+  const validation = validateImportJSON(jsonString, locale);
   if (!validation.isValid) {
     return { isValid: false, error: validation.error };
   }
@@ -718,7 +760,7 @@ export async function importDatabaseFromJSON(jsonString: string): Promise<Valida
   } catch (err) {
     return {
       isValid: false,
-      error: `Errore durante l'importazione: ${(err as Error).message}`,
+      error: translate(locale, 'bkp_err_import_exception', { error: (err as Error).message }),
     };
   }
 }
@@ -751,7 +793,8 @@ export function escapeCSVCell(value: unknown): string {
  */
 export function exportComponentsToCSV(
   components: Component[],
-  events: ComponentEvent[]
+  events: ComponentEvent[],
+  locale: SupportedLocale = 'it'
 ): string {
   // Mappatura eventi per componente per calcolare lo stato e le metriche chiave
   const eventsByComp = new Map<string, ComponentEvent[]>();
@@ -762,21 +805,21 @@ export function exportComponentsToCSV(
   }
 
   const headers = [
-    'ID',
-    'Nome',
-    'Marca',
-    'Modello',
-    'Categoria',
-    'Numero Serie',
-    'Stato',
-    'Data Acquisto',
-    'Prezzo Acquisto',
-    'Spese Extra',
-    'Ricavo Vendita',
-    'Costo Netto',
-    'Giorni Utilizzo',
-    'Note',
-    'Data Creazione',
+    translate(locale, 'csv_comp_h_id'),
+    translate(locale, 'csv_comp_h_name'),
+    translate(locale, 'csv_comp_h_brand'),
+    translate(locale, 'csv_comp_h_model'),
+    translate(locale, 'csv_comp_h_category'),
+    translate(locale, 'csv_comp_h_serial'),
+    translate(locale, 'csv_comp_h_status'),
+    translate(locale, 'csv_comp_h_purchase_date'),
+    translate(locale, 'csv_comp_h_purchase_price'),
+    translate(locale, 'csv_comp_h_extra_expenses'),
+    translate(locale, 'csv_comp_h_sale_revenue'),
+    translate(locale, 'csv_comp_h_net_cost'),
+    translate(locale, 'csv_comp_h_days_in_use'),
+    translate(locale, 'csv_comp_h_notes'),
+    translate(locale, 'csv_comp_h_created_at'),
   ];
 
   // Ordinamento alfabetico/deterministico per nome e ID
@@ -836,7 +879,8 @@ export function exportComponentsToCSV(
 export function exportEventsToCSV(
   events: ComponentEvent[],
   components: Component[],
-  currencySymbol: string = '€'
+  currencySymbol: string = '€',
+  locale: SupportedLocale = 'it'
 ): string {
   const compMap = new Map<string, Component>();
   for (const c of components) {
@@ -844,30 +888,30 @@ export function exportEventsToCSV(
   }
 
   const headers = [
-    'ID Evento',
-    'ID Componente',
-    'Nome Componente',
-    'Categoria',
-    'Tipo Evento',
-    'Data',
-    `Prezzo (${currencySymbol})`,
-    'Negozio',
-    'Numero Ordine',
-    'Link',
-    'Condizione',
-    'Scadenza Garanzia',
-    'Slot / Posizione',
-    'Motivo Smontaggio',
-    'Piattaforma Vendita',
-    'Acquirente',
-    `Spese Spedizione (${currencySymbol})`,
-    `Commissioni (${currencySymbol})`,
-    `Importo Spesa Extra (${currencySymbol})`,
-    'Descrizione Spesa',
-    'Destinatario Regalo',
-    'Metodo Smaltimento',
-    'Note',
-    'Data Registrazione',
+    translate(locale, 'csv_ev_h_id'),
+    translate(locale, 'csv_ev_h_comp_id'),
+    translate(locale, 'csv_ev_h_comp_name'),
+    translate(locale, 'csv_ev_h_category'),
+    translate(locale, 'csv_ev_h_type'),
+    translate(locale, 'csv_ev_h_date'),
+    translate(locale, 'csv_ev_h_price', { symbol: currencySymbol }),
+    translate(locale, 'csv_ev_h_store'),
+    translate(locale, 'csv_ev_h_order_num'),
+    translate(locale, 'csv_ev_h_link'),
+    translate(locale, 'csv_ev_h_condition'),
+    translate(locale, 'csv_ev_h_warranty'),
+    translate(locale, 'csv_ev_h_slot'),
+    translate(locale, 'csv_ev_h_uninstall_reason'),
+    translate(locale, 'csv_ev_h_sale_platform'),
+    translate(locale, 'csv_ev_h_buyer'),
+    translate(locale, 'csv_ev_h_shipping', { symbol: currencySymbol }),
+    translate(locale, 'csv_ev_h_fees', { symbol: currencySymbol }),
+    translate(locale, 'csv_ev_h_extra_amount', { symbol: currencySymbol }),
+    translate(locale, 'csv_ev_h_expense_desc'),
+    translate(locale, 'csv_ev_h_gift_recipient'),
+    translate(locale, 'csv_ev_h_disposal_method'),
+    translate(locale, 'csv_ev_h_notes'),
+    translate(locale, 'csv_ev_h_recorded_at'),
   ];
 
   // Ordinamento cronologico decrescente (eventi più recenti in cima) per analisi analitica
@@ -880,6 +924,8 @@ export function exportEventsToCSV(
   const rows: string[] = [];
   rows.push(headers.map(escapeCSVCell).join(','));
 
+  const removedComponentLabel = translate(locale, 'csv_ev_removed_component');
+
   for (const ev of sortedEvents) {
     const comp = compMap.get(ev.componentId);
     const p = ev as unknown as Record<string, unknown>;
@@ -887,7 +933,7 @@ export function exportEventsToCSV(
     const row = [
       ev.id,
       ev.componentId,
-      comp ? comp.name : 'Componente Rimosso',
+      comp ? comp.name : removedComponentLabel,
       comp ? comp.category : '',
       ev.type,
       ev.date,

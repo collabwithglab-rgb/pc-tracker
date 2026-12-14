@@ -9,13 +9,12 @@ import {
   ExtraExpenseEvent,
   GiftEvent,
   DisposalEvent,
-  EVENT_TYPE_LABELS,
   UNINSTALL_REASON_LABELS,
 } from '../../types';
 import { WARRANTY_PRESETS, calculateExpiryDateFromPreset } from '../../domain';
 import { usePCStore } from '../../store';
 import { AlertCircle, ShieldCheck, Edit2 } from 'lucide-react';
-import { useTranslation } from '../../locales';
+import { useTranslation, getEventTypeLabel, getUninstallReasonLabel } from '../../locales';
 
 interface EventEditModalProps {
   isOpen: boolean;
@@ -109,7 +108,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
     setError('');
 
     if (!date || date.trim().length === 0) {
-      setError('La data dell’evento è obbligatoria.');
+      setError(t('event_edit_err_no_date'));
       return;
     }
 
@@ -119,7 +118,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
       case 'PURCHASE': {
         const priceNum = parseFloat(purchasePrice);
         if (isNaN(priceNum) || priceNum < 0) {
-          setError('Inserisci un prezzo di acquisto valido e non negativo.');
+          setError(t('event_edit_err_invalid_price'));
           return;
         }
         updated = {
@@ -155,7 +154,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
       case 'SALE': {
         const priceNum = parseFloat(salePrice);
         if (isNaN(priceNum) || priceNum < 0) {
-          setError('Inserisci un prezzo lordo di vendita valido.');
+          setError(t('event_edit_err_invalid_sale_price'));
           return;
         }
         updated = {
@@ -173,11 +172,11 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
       case 'EXTRA_EXPENSE': {
         const amountNum = parseFloat(expenseAmount);
         if (isNaN(amountNum) || amountNum < 0) {
-          setError('Inserisci un importo valido per la spesa accessoria.');
+          setError(t('event_edit_err_invalid_expense'));
           return;
         }
         if (!expenseDescription.trim()) {
-          setError('La descrizione della spesa è obbligatoria.');
+          setError(t('event_edit_err_expense_desc_req'));
           return;
         }
         updated = {
@@ -222,7 +221,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
     }
   };
 
-  const typeLabel = EVENT_TYPE_LABELS[event.type] || event.type;
+  const typeLabel = getEventTypeLabel(event.type, t);
 
   return (
     <Modal
@@ -259,7 +258,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div className="form-group">
                 <label className="form-label" htmlFor="edit-purchase-price">
-                  Prezzo ({currentCurrencySymbol}) *
+                  {t('event_edit_price_label', { symbol: currentCurrencySymbol })} *
                 </label>
                 <input
                   id="edit-purchase-price"
@@ -274,7 +273,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="edit-purchase-condition">
-                  Condizione
+                  {t('event_edit_condition_label')}
                 </label>
                 <select
                   id="edit-purchase-condition"
@@ -282,15 +281,15 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
                   value={purchaseCondition}
                   onChange={(e) => setPurchaseCondition(e.target.value as 'new' | 'used')}
                 >
-                  <option value="new">Nuovo</option>
-                  <option value="used">Usato</option>
+                  <option value="new">{t('upgrade_condition_new')}</option>
+                  <option value="used">{t('upgrade_condition_used')}</option>
                 </select>
               </div>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div className="form-group">
                 <label className="form-label" htmlFor="edit-purchase-store">
-                  Negozio / Venditore
+                  {t('event_edit_store_label')}
                 </label>
                 <input
                   id="edit-purchase-store"
@@ -302,7 +301,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="edit-purchase-order">
-                  Numero Ordine
+                  {t('event_edit_order_label')}
                 </label>
                 <input
                   id="edit-purchase-order"
@@ -317,7 +316,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
                 <label className="form-label" htmlFor="edit-purchase-warranty" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: 0 }}>
                   <ShieldCheck size={14} color="var(--accent-primary)" />
-                  <span>Scadenza Garanzia (RMA)</span>
+                  <span>{t('event_edit_warranty_label')}</span>
                 </label>
                 <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
                   {WARRANTY_PRESETS.slice(0, 3).map((p) => (
@@ -330,9 +329,9 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
                         const exp = calculateExpiryDateFromPreset(date, p.months);
                         setPurchaseWarrantyExpiryDate(exp);
                       }}
-                      title={`Imposta scadenza a +${p.months / 12} anni da data evento`}
+                      title={t('event_edit_warranty_preset_title', { years: p.months / 12 })}
                     >
-                      +{p.months / 12} anni
+                      {t('event_edit_warranty_preset_btn', { years: p.months / 12 })}
                     </button>
                   ))}
                   {purchaseWarrantyExpiryDate && (
@@ -341,9 +340,9 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
                       className="btn btn-ghost"
                       style={{ padding: '1px 6px', fontSize: '11px', height: '22px', color: 'var(--text-muted)' }}
                       onClick={() => setPurchaseWarrantyExpiryDate('')}
-                      title="Rimuovi scadenza garanzia"
+                      title={t('event_edit_warranty_clear_title')}
                     >
-                      Azzera
+                      {t('event_edit_warranty_clear_btn')}
                     </button>
                   )}
                 </div>
@@ -363,7 +362,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
         {event.type === 'INSTALL' && (
           <div className="form-group">
             <label className="form-label" htmlFor="edit-install-slot">
-              Slot o Posizione nel PC
+              {t('event_edit_install_slot_label')}
             </label>
             <input
               id="edit-install-slot"
@@ -371,7 +370,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
               className="form-input"
               value={installSlot}
               onChange={(e) => setInstallSlot(e.target.value)}
-              placeholder="es. PCIe 1, Slot M.2 1, Case Front"
+              placeholder={t('event_edit_install_slot_ph')}
             />
           </div>
         )}
@@ -380,7 +379,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
         {event.type === 'UNINSTALL' && (
           <div className="form-group">
             <label className="form-label" htmlFor="edit-uninstall-reason">
-              Motivo della Rimozione
+              {t('event_edit_uninstall_reason_label')}
             </label>
             <select
               id="edit-uninstall-reason"
@@ -388,9 +387,9 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
               value={uninstallReason}
               onChange={(e) => setUninstallReason(e.target.value as NonNullable<UninstallEvent['reason']>)}
             >
-              {Object.entries(UNINSTALL_REASON_LABELS).map(([val, lbl]) => (
+              {(Object.keys(UNINSTALL_REASON_LABELS) as NonNullable<UninstallEvent['reason']>[]).map((val) => (
                 <option key={val} value={val}>
-                  {lbl}
+                  {getUninstallReasonLabel(val, t)}
                 </option>
               ))}
             </select>
@@ -403,7 +402,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div className="form-group">
                 <label className="form-label" htmlFor="edit-sale-price">
-                  Prezzo Vendita Lordo ({currentCurrencySymbol}) *
+                  {t('event_edit_sale_gross_label', { symbol: currentCurrencySymbol })} *
                 </label>
                 <input
                   id="edit-sale-price"
@@ -418,7 +417,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="edit-sale-platform">
-                  Piattaforma
+                  {t('event_edit_sale_platform_label')}
                 </label>
                 <input
                   id="edit-sale-platform"
@@ -426,14 +425,14 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
                   className="form-input"
                   value={salePlatform}
                   onChange={(e) => setSalePlatform(e.target.value)}
-                  placeholder="es. Subito, eBay, Privato"
+                  placeholder={t('event_edit_sale_platform_ph')}
                 />
               </div>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div className="form-group">
                 <label className="form-label" htmlFor="edit-sale-shipping">
-                  Spedizione a carico tuo ({currentCurrencySymbol})
+                  {t('event_edit_sale_shipping_label', { symbol: currentCurrencySymbol })}
                 </label>
                 <input
                   id="edit-sale-shipping"
@@ -447,7 +446,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
               </div>
               <div className="form-group">
                 <label className="form-label" htmlFor="edit-sale-fees">
-                  Commissioni ({currentCurrencySymbol})
+                  {t('event_edit_sale_fees_label', { symbol: currentCurrencySymbol })}
                 </label>
                 <input
                   id="edit-sale-fees"
@@ -468,7 +467,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
           <>
             <div className="form-group">
               <label className="form-label" htmlFor="edit-expense-amount">
-                Importo Spesa ({currentCurrencySymbol}) *
+                {t('event_edit_expense_amount_label', { symbol: currentCurrencySymbol })} *
               </label>
               <input
                 id="edit-expense-amount"
@@ -483,7 +482,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="edit-expense-desc">
-                Descrizione *
+                {t('event_edit_expense_desc_label')} *
               </label>
               <input
                 id="edit-expense-desc"
@@ -491,7 +490,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
                 className="form-input"
                 value={expenseDescription}
                 onChange={(e) => setExpenseDescription(e.target.value)}
-                placeholder="es. Cavi custom, Pad termici"
+                placeholder={t('event_edit_expense_desc_ph')}
                 required
               />
             </div>
@@ -502,7 +501,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
         {event.type === 'GIFT' && (
           <div className="form-group">
             <label className="form-label" htmlFor="edit-gift-recipient">
-              Destinatario del Regalo
+              {t('event_edit_gift_recipient_label')}
             </label>
             <input
               id="edit-gift-recipient"
@@ -510,7 +509,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
               className="form-input"
               value={giftRecipient}
               onChange={(e) => setGiftRecipient(e.target.value)}
-              placeholder="Nome persona o ente"
+              placeholder={t('event_edit_gift_recipient_ph')}
             />
           </div>
         )}
@@ -519,7 +518,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
         {event.type === 'DISPOSAL' && (
           <div className="form-group">
             <label className="form-label" htmlFor="edit-disposal-method">
-              Metodo di Smaltimento
+              {t('event_edit_disposal_method_label')}
             </label>
             <select
               id="edit-disposal-method"
@@ -529,9 +528,9 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
                 setDisposalMethod(e.target.value as 'recycled' | 'broken_discarded' | 'eco_center')
               }
             >
-              <option value="recycled">Riciclato / RAEE</option>
-              <option value="eco_center">Isola Ecologica</option>
-              <option value="broken_discarded">Rotto / Dismesso</option>
+              <option value="recycled">{t('modal_disposal_method_recycled')}</option>
+              <option value="eco_center">{t('modal_disposal_method_eco_center')}</option>
+              <option value="broken_discarded">{t('modal_disposal_method_broken_discarded')}</option>
             </select>
           </div>
         )}
@@ -546,7 +545,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Eventuali annotazioni su questo evento..."
+            placeholder={t('event_edit_notes_ph')}
           />
         </div>
 

@@ -712,7 +712,7 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
                         }}
-                        title={`Garanzia: ${wInfo.humanLabel}`}
+                        title={t('archive_warranty_tooltip', { label: wInfo.humanLabel })}
                       >
                         • {wInfo.humanLabel}
                       </span>
