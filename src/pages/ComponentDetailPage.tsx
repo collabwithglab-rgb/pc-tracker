@@ -640,61 +640,38 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
           </div>
         ) : (
         <div className="detail-top-actions">
-          {(computed.status === 'IN_USE' || computed.status === 'IN_STORAGE') && onUpgrade && (
+          {computed.status === 'IN_STORAGE' && onInstall && (
             <button
+              type="button"
+              onClick={() => onInstall(component)}
+              className="calm-pill-btn-primary micro-press"
+            >
+              <Wrench size={14} />
+              <span>{t('detail_action_install')}</span>
+            </button>
+          )}
+
+          {computed.status === 'IN_USE' && onUpgrade && (
+            <button
+              type="button"
               onClick={() => onUpgrade(component)}
-              className="btn btn-secondary micro-press"
+              className="calm-pill-btn-primary micro-press"
               title={t('detail_action_upgrade_tooltip')}
-              style={{
-                color: 'var(--accent-primary)',
-                borderColor: 'var(--accent-primary-border)',
-                backgroundColor: 'var(--accent-primary-subtle)',
-                fontSize: '13px',
-                padding: '6px 12px',
-              }}
             >
               <ArrowUpRight size={14} />
               <span>{t('detail_action_upgrade')}</span>
             </button>
           )}
 
-          {computed.status === 'IN_STORAGE' && onInstall && (
-            <button onClick={() => onInstall(component)} className="btn btn-primary" style={{ fontSize: '13px', padding: '6px 12px' }}>
-              <Wrench size={14} />
-              <span>{t('detail_action_install')}</span>
-            </button>
-          )}
-
-          {computed.status === 'IN_USE' && (
-            <>
-              {onReplace && (
-                <button onClick={() => onReplace(component)} className="btn btn-secondary" style={{ fontSize: '13px', padding: '6px 12px' }}>
-                  <ArrowRightLeft size={14} />
-                  <span>{t('detail_action_replace')}</span>
-                </button>
-              )}
-              {onUninstall && (
-                <button
-                  onClick={() => onUninstall(component)}
-                  className="btn btn-secondary"
-                  style={{ color: 'var(--accent-amber)', borderColor: 'var(--accent-amber-border)', fontSize: '13px', padding: '6px 12px' }}
-                >
-                  <Package size={14} />
-                  <span>{t('detail_action_uninstall')}</span>
-                </button>
-              )}
-            </>
-          )}
-
-          {/* Azioni di Movimentazione ed Economia (se non già dismesso) */}
-          {computed.status !== 'SOLD' && computed.status !== 'GIFTED' && computed.status !== 'DISPOSED' && (
+          {computed.status !== 'SOLD' && computed.status !== 'GIFTED' && computed.status !== 'DISPOSED' ? (
             <>
               {onSale && (
                 <button
+                  type="button"
                   onClick={() => onSale(component)}
-                  className="btn btn-secondary"
+                  className="calm-pill-btn micro-press"
                   title={t('detail_action_sale_tooltip')}
-                  style={{ color: 'var(--accent-emerald)', borderColor: 'var(--accent-emerald-border)', fontSize: '13px', padding: '6px 12px' }}
+                  style={{ color: 'var(--accent-emerald)', borderColor: 'var(--accent-emerald-border)' }}
                 >
                   <DollarSign size={14} />
                   <span>{t('detail_action_sale')}</span>
@@ -702,96 +679,213 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
               )}
               {onExtraExpense && (
                 <button
+                  type="button"
                   onClick={() => onExtraExpense(component)}
-                  className="btn btn-secondary"
+                  className="calm-pill-btn micro-press"
                   title={t('detail_action_extra_expense_tooltip')}
-                  style={{ color: 'var(--accent-ruby)', borderColor: 'var(--accent-ruby-border)', fontSize: '13px', padding: '6px 12px' }}
                 >
-                  <Receipt size={14} />
+                  <Receipt size={14} color="var(--accent-ruby)" />
                   <span>{t('detail_action_extra_expense')}</span>
                 </button>
               )}
-              {computed.status === 'IN_STORAGE' && (
-                <>
-                  {onOpenListingModal && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenListingModal(component)}
-                      className="btn btn-secondary micro-press"
-                      title={t('detail_action_generate_listing_tooltip')}
-                      style={{
-                        color: 'var(--accent-primary)',
-                        borderColor: 'var(--accent-primary-border)',
-                        backgroundColor: 'var(--accent-primary-subtle)',
-                        fontSize: '13px',
-                        padding: '6px 12px',
-                      }}
-                    >
-                      <Tag size={14} />
-                      <span>{t('detail_action_generate_listing')}</span>
-                    </button>
-                  )}
-                  {onGift && (
-                    <button
-                      onClick={() => onGift(component)}
-                      className="btn btn-secondary"
-                      title={t('detail_action_gift_tooltip')}
-                      style={{ color: 'var(--accent-indigo)', borderColor: 'var(--accent-indigo-border)', fontSize: '13px', padding: '6px 12px' }}
-                    >
-                      <Gift size={14} />
-                      <span>{t('detail_action_gift')}</span>
-                    </button>
-                  )}
-                  {onDisposal && (
-                    <button
-                      onClick={() => onDisposal(component)}
-                      className="btn btn-secondary"
-                      title={t('detail_action_disposal_tooltip')}
-                      style={{ color: 'var(--text-muted)', borderColor: 'var(--border-subtle)', fontSize: '13px', padding: '6px 12px' }}
-                    >
-                      <Recycle size={14} />
-                      <span>{t('detail_action_disposal')}</span>
-                    </button>
-                  )}
-                </>
-              )}
             </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onEdit(component)}
+              className="calm-pill-btn micro-press"
+            >
+              <Edit2 size={14} />
+              <span>{t('detail_action_edit')}</span>
+            </button>
           )}
 
-          {/* Azioni Rapide Cura & Tuning per questo pezzo */}
-          <button
-            type="button"
-            onClick={handleOpenNewMaintenance}
-            className="btn btn-secondary micro-press"
-            title={t('detail_action_care_tooltip')}
-            style={{ color: 'var(--accent-cyan)', borderColor: 'rgba(56, 189, 248, 0.25)', fontSize: '13px', padding: '6px 12px' }}
-          >
-            <Wrench size={14} />
-            <span>{t('detail_action_care')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleOpenNewTuning}
-            className="btn btn-secondary micro-press"
-            title={t('detail_action_tuning_tooltip')}
-            style={{ color: 'var(--accent-amber)', borderColor: 'rgba(245, 158, 11, 0.25)', fontSize: '13px', padding: '6px 12px' }}
-          >
-            <Sliders size={14} />
-            <span>{t('detail_action_tuning')}</span>
-          </button>
+          <div className="calm-dropdown-wrap" ref={actionsMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsActionsMenuOpen((prev) => !prev)}
+              className="calm-pill-btn micro-press"
+              aria-expanded={isActionsMenuOpen}
+              aria-haspopup="menu"
+              id="btn-detail-more-actions-detailed"
+            >
+              <MoreHorizontal size={15} />
+              <span>{t('detail_more_actions')}</span>
+            </button>
 
-          <button onClick={() => onEdit(component)} className="btn btn-secondary" style={{ fontSize: '13px', padding: '6px 12px' }}>
-            <Edit2 size={14} />
-            <span>{t('detail_action_edit')}</span>
-          </button>
-          <button
-            onClick={() => onDelete(component)}
-            className="btn btn-ghost"
-            style={{ color: 'var(--accent-ruby)', padding: '6px 10px', fontSize: '13px' }}
-          >
-            <Trash2 size={14} />
-            <span>{t('detail_action_delete')}</span>
-          </button>
+            {isActionsMenuOpen && (
+              <div className="calm-dropdown-menu" role="menu" id="detail-actions-menu-detailed">
+                {computed.status === 'IN_STORAGE' && onUpgrade && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="calm-popover-item"
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      onUpgrade(component);
+                    }}
+                  >
+                    <span className="calm-popover-item-left">
+                      <ArrowUpRight size={14} color="var(--accent-primary)" />
+                      <span>{t('detail_action_upgrade')}</span>
+                    </span>
+                  </button>
+                )}
+
+                {computed.status === 'IN_USE' && onReplace && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="calm-popover-item"
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      onReplace(component);
+                    }}
+                  >
+                    <span className="calm-popover-item-left">
+                      <ArrowRightLeft size={14} />
+                      <span>{t('detail_action_replace')}</span>
+                    </span>
+                  </button>
+                )}
+
+                {computed.status === 'IN_USE' && onUninstall && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="calm-popover-item"
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      onUninstall(component);
+                    }}
+                  >
+                    <span className="calm-popover-item-left">
+                      <Package size={14} color="var(--accent-amber)" />
+                      <span>{t('detail_action_uninstall')}</span>
+                    </span>
+                  </button>
+                )}
+
+                {computed.status === 'IN_STORAGE' && (
+                  <>
+                    {onOpenListingModal && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="calm-popover-item"
+                        onClick={() => {
+                          setIsActionsMenuOpen(false);
+                          onOpenListingModal(component);
+                        }}
+                      >
+                        <span className="calm-popover-item-left">
+                          <Tag size={14} color="var(--accent-primary)" />
+                          <span>{t('detail_action_generate_listing')}</span>
+                        </span>
+                      </button>
+                    )}
+                    {onGift && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="calm-popover-item"
+                        onClick={() => {
+                          setIsActionsMenuOpen(false);
+                          onGift(component);
+                        }}
+                      >
+                        <span className="calm-popover-item-left">
+                          <Gift size={14} color="var(--accent-indigo)" />
+                          <span>{t('detail_action_gift')}</span>
+                        </span>
+                      </button>
+                    )}
+                    {onDisposal && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="calm-popover-item"
+                        onClick={() => {
+                          setIsActionsMenuOpen(false);
+                          onDisposal(component);
+                        }}
+                      >
+                        <span className="calm-popover-item-left">
+                          <Recycle size={14} color="var(--text-muted)" />
+                          <span>{t('detail_action_disposal')}</span>
+                        </span>
+                      </button>
+                    )}
+                  </>
+                )}
+
+                <div className="calm-popover-divider" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="calm-popover-item"
+                  onClick={() => {
+                    setIsActionsMenuOpen(false);
+                    handleOpenNewMaintenance();
+                  }}
+                >
+                  <span className="calm-popover-item-left">
+                    <Wrench size={14} color="var(--accent-primary)" />
+                    <span>{t('detail_action_care')}</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="calm-popover-item"
+                  onClick={() => {
+                    setIsActionsMenuOpen(false);
+                    handleOpenNewTuning();
+                  }}
+                >
+                  <span className="calm-popover-item-left">
+                    <Sliders size={14} color="var(--accent-amber)" />
+                    <span>{t('detail_action_tuning')}</span>
+                  </span>
+                </button>
+
+                <div className="calm-popover-divider" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="calm-popover-item"
+                  onClick={() => {
+                    setIsActionsMenuOpen(false);
+                    onEdit(component);
+                  }}
+                >
+                  <span className="calm-popover-item-left">
+                    <Edit2 size={14} />
+                    <span>{t('detail_action_edit')}</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="calm-popover-item"
+                  style={{ color: 'var(--accent-ruby)' }}
+                  onClick={() => {
+                    setIsActionsMenuOpen(false);
+                    onDelete(component);
+                  }}
+                >
+                  <span className="calm-popover-item-left">
+                    <Trash2 size={14} color="var(--accent-ruby)" />
+                    <span>{t('detail_action_delete')}</span>
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         )}
       </div>
@@ -861,7 +955,13 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
           </div>
         </div>
       ) : (
-      <div className="detail-metrics-grid">
+      <div
+        className={
+          computed.totalSaleRevenue > 0 || computed.status === 'SOLD'
+            ? 'detail-metrics-grid detail-metrics-grid-5'
+            : 'detail-metrics-grid detail-metrics-grid-4'
+        }
+      >
         <div className="stat-card stat-card-ruby animate-slide-up stagger-2">
           <span className="stat-label">{t('detail_metric_total_purchase')}</span>
           <span className="stat-value" style={{ color: 'var(--accent-ruby)' }}>
@@ -870,13 +970,18 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
           <span className="stat-subtext">{t('detail_metric_total_purchase_sub')}</span>
         </div>
 
-        <div className="stat-card stat-card-emerald animate-slide-up stagger-2">
-          <span className="stat-label">{t('detail_metric_total_revenue')}</span>
-          <span className="stat-value" style={{ color: 'var(--accent-emerald)' }}>
-            {formatCurrency(computed.totalSaleRevenue)}
-          </span>
-          <span className="stat-subtext">{t('detail_metric_total_revenue_sub')}</span>
-        </div>
+        {(computed.totalSaleRevenue > 0 || computed.status === 'SOLD') && (
+          <div className="stat-card stat-card-emerald animate-slide-up stagger-2">
+            <span className="stat-label">{t('detail_metric_total_revenue')}</span>
+            <span
+              className="stat-value"
+              style={{ color: computed.totalSaleRevenue > 0 ? 'var(--accent-emerald)' : 'var(--text-muted)' }}
+            >
+              {formatCurrency(computed.totalSaleRevenue)}
+            </span>
+            <span className="stat-subtext">{t('detail_metric_total_revenue_sub')}</span>
+          </div>
+        )}
 
         <div className="stat-card stat-card-primary animate-slide-up stagger-3">
           <span className="stat-label">{t('detail_metric_net_cost')}</span>
@@ -894,7 +999,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
 
         <div className="stat-card animate-slide-up stagger-4">
           <span className="stat-label">{t('detail_metric_cost_per_day')}</span>
-          <span className="stat-value font-mono">
+          <span className="stat-value font-mono" style={{ color: computed.costPerDayInUse !== null ? 'var(--accent-primary)' : 'var(--text-muted)' }}>
             {computed.costPerDayInUse !== null
               ? t('detail_metric_cost_per_day_val', { amount: formatCurrency(computed.costPerDayInUse) })
               : '—'}

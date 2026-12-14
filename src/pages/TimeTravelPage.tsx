@@ -43,16 +43,44 @@ interface TimeTravelPageProps {
   onOpenComparison?: (sourceA?: string, sourceB?: string) => void;
 }
 
+const HARDWARE_PRIORITY: Record<ComponentCategory, number> = {
+  cpu: 1,
+  gpu: 2,
+  motherboard: 3,
+  ram: 4,
+  storage: 5,
+  cooling: 6,
+  psu: 7,
+  case: 8,
+  monitor: 9,
+  peripherals: 10,
+  accessories: 11,
+  other: 12,
+};
+
+const CATEGORY_COLOR_VAR: Record<ComponentCategory, string> = {
+  cpu: 'var(--cat-cpu)',
+  gpu: 'var(--cat-gpu)',
+  motherboard: 'var(--cat-motherboard)',
+  ram: 'var(--cat-ram)',
+  storage: 'var(--cat-storage)',
+  psu: 'var(--cat-psu)',
+  cooling: 'var(--cat-cooling)',
+  case: 'var(--cat-case)',
+  monitor: 'var(--cat-monitor)',
+  peripherals: 'var(--cat-peripherals)',
+  accessories: 'var(--cat-accessories)',
+  other: 'var(--cat-other)',
+};
+
 export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticle, onOpenComparison }) => {
   const { components, events, checkpoints, deleteCheckpoint, settings } = usePCStore();
   const { t, formatCurrency } = useTranslation();
   const fmtDate = (value: string | undefined | null) => formatDate(value, settings.dateFormat);
 
-  // Calcola estremi ed eventi della timeline
   const bounds = useMemo(() => getTimelineBounds(events), [events]);
   const sortedEvents = useMemo(() => getTimelineEvents(events), [events]);
 
-  // Date discrete che contengono almeno un evento storico o un Checkpoint (Milestones)
   const milestoneDates = useMemo(() => {
     const set = new Set<string>();
     sortedEvents.forEach((e) => set.add(e.date));
@@ -60,22 +88,18 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
     return Array.from(set).sort();
   }, [sortedEvents, checkpoints]);
 
-  // Posizione temporale attiva
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [anchorEventId, setAnchorEventId] = useState<string | null>(null);
   const [boundary, setBoundary] = useState<TemporalBoundary>('end_of_day');
 
-  // Checkpoint attivo selezionato e modalità vista (Fotografia vs Ricostruzione)
   const [activeCheckpoint, setActiveCheckpoint] = useState<Checkpoint | null>(null);
   const [viewMode, setViewMode] = useState<'reconstruction' | 'checkpoint_snapshot'>('reconstruction');
 
-  // Modali
   const [isSaveModalOpen, setIsSaveModalOpen] = useState<boolean>(false);
   const [checkpointToEdit, setCheckpointToEdit] = useState<Checkpoint | null>(null);
   const [checkpointToDelete, setCheckpointToDelete] = useState<Checkpoint | null>(null);
   const [isCheckpointListOpen, setIsCheckpointListOpen] = useState<boolean>(false);
 
-  // Inizializza la data alla più recente disponibile (o a oggi se non ci sono eventi)
   useEffect(() => {
     if (milestoneDates.length > 0 && !selectedDate) {
       const latest = milestoneDates[milestoneDates.length - 1];
@@ -87,76 +111,72 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
     }
   }, [milestoneDates, selectedDate]);
 
-  // Posizione temporale corrente passata al motore
   const currentPosition: TemporalPosition = useMemo(() => {
     return {
       date: selectedDate || new Date().toISOString().split('T')[0],
       anchorEventId: anchorEventId || null,
-      boundary: boundary,
+      boundary,
     };
   }, [selectedDate, anchorEventId, boundary]);
 
-  // Eventi occorsi nella data selezionata (ordine ordinale deterministico, NESSUN orario inventato)
   const dayEvents = useMemo(() => {
     if (!selectedDate) return [];
     return sortedEvents.filter((e) => e.date === selectedDate);
   }, [sortedEvents, selectedDate]);
 
-  // Configurazione dinamica ricostruita dagli eventi tramite historyEngine
   const reconstructedRig = useMemo(() => {
     return getConfigurationAtPosition(components, events, currentPosition);
   }, [components, events, currentPosition]);
 
-  // Riepilogo economico e statistico della configurazione al punto temporale
   const rigSummary = useMemo(() => {
     return getRigSummaryAtPosition(components, events, currentPosition);
   }, [components, events, currentPosition]);
 
-  // Se c'è un checkpoint attivo, calcola la discrepanza informativa (senza mutare il checkpoint)
   const checkpointDiscrepancy = useMemo(() => {
     if (!activeCheckpoint) return null;
     return compareCheckpointToReconstruction(activeCheckpoint, components, events);
   }, [activeCheckpoint, components, events]);
 
-  // Componenti da visualizzare (Fotografia congelata vs Ricostruzione)
+  // Sorted deterministically by hardware priority (CPU -> GPU -> Mobo -> RAM -> ...)
   const displayedComponents = useMemo(() => {
-    if (activeCheckpoint && viewMode === 'checkpoint_snapshot') {
-      const state = getStateAtCheckpoint(activeCheckpoint);
-      return state.components;
-    }
-    return reconstructedRig.map((c) => {
-      // Ricava l'ultimo alloggiamento noto
-      const compEvents = sortedEvents.filter((e) => e.componentId === c.id && e.date <= currentPosition.date);
-      const latestInstall = [...compEvents].reverse().find((e) => e.type === 'INSTALL');
-      const purchase = compEvents.find((e) => e.type === 'PURCHASE');
-      return {
-        id: c.id,
-        name: c.name,
-        brand: c.brand || '',
-        model: c.model || '',
-        category: c.category,
-        slotOrLocation: latestInstall && 'slotOrLocation' in latestInstall ? latestInstall.slotOrLocation : undefined,
-        purchasePrice: purchase && 'price' in purchase ? purchase.price : undefined,
-      };
+    const raw =
+      activeCheckpoint && viewMode === 'checkpoint_snapshot'
+        ? getStateAtCheckpoint(activeCheckpoint).components
+        : reconstructedRig.map((c) => {
+            const compEvents = sortedEvents.filter((e) => e.componentId === c.id && e.date <= currentPosition.date);
+            const latestInstall = [...compEvents].reverse().find((e) => e.type === 'INSTALL');
+            const purchase = compEvents.find((e) => e.type === 'PURCHASE');
+            return {
+              id: c.id,
+              name: c.name,
+              brand: c.brand || '',
+              model: c.model || '',
+              category: c.category,
+              slotOrLocation: latestInstall && 'slotOrLocation' in latestInstall ? latestInstall.slotOrLocation : undefined,
+              purchasePrice: purchase && 'price' in purchase ? purchase.price : undefined,
+            };
+          });
+
+    return [...raw].sort((a, b) => {
+      const pA = HARDWARE_PRIORITY[a.category] ?? 99;
+      const pB = HARDWARE_PRIORITY[b.category] ?? 99;
+      if (pA !== pB) return pA - pB;
+      return a.name.localeCompare(b.name);
     });
   }, [activeCheckpoint, viewMode, reconstructedRig, sortedEvents, currentPosition]);
 
-  // Checkpoint ordinati per la sezione di gestione
   const sortedCheckpoints = useMemo(() => {
     return sortCheckpointsChronologically(checkpoints, events);
   }, [checkpoints, events]);
 
-  // Checkpoint che appartengono alla data attualmente visualizzata
   const checkpointsOnSelectedDate = useMemo(() => {
     return checkpoints.filter((cp) => cp.referenceDate === selectedDate);
   }, [checkpoints, selectedDate]);
 
-  // Indice corrente tra le milestones
   const currentMilestoneIndex = useMemo(() => {
     return milestoneDates.indexOf(selectedDate);
   }, [milestoneDates, selectedDate]);
 
-  // Navigazione tra le date
   const handleSelectDate = (date: string) => {
     setSelectedDate(date);
     setBoundary('end_of_day');
@@ -189,7 +209,6 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
     }
   };
 
-  // Navigazione infra-giornaliera deterministica
   const handleSelectStartOfDay = () => {
     setBoundary('start_of_day');
     setAnchorEventId(null);
@@ -214,18 +233,12 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
     setViewMode('reconstruction');
   };
 
-  // Apertura di un Checkpoint
   const handleOpenCheckpoint = (cp: Checkpoint) => {
     setSelectedDate(cp.referenceDate);
     setAnchorEventId(cp.anchorEventId || null);
     setBoundary(cp.anchorEventId ? 'after_event' : 'end_of_day');
     setActiveCheckpoint(cp);
     setViewMode('checkpoint_snapshot');
-  };
-
-  // Eliminazione checkpoint (con ConfirmModal — UX-06)
-  const handleDeleteCheckpointClick = (cp: Checkpoint) => {
-    setCheckpointToDelete(cp);
   };
 
   const handleConfirmDeleteCheckpoint = async () => {
@@ -239,24 +252,11 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
     await deleteCheckpoint(cp.id);
   };
 
-  // Categoria -> Icona
-  const getCategoryIcon = (category: ComponentCategory, name?: string) => {
-    return <ComponentIcon category={category} name={name} size={15} />;
-  };
+  const getEventLabel = (type: ComponentEvent['type']) => getEventTypeLabel(type, t).toUpperCase();
 
-  // Helper etichetta tipo evento localizzato
-  const getEventLabel = (type: ComponentEvent['type']) => {
-    return getEventTypeLabel(type, t).toUpperCase();
-  };
-
-  // Descrizione posizione temporale
   const getPositionDescription = () => {
-    if (boundary === 'start_of_day') {
-      return t('timetravel_boundary_bod');
-    }
-    if (boundary === 'end_of_day') {
-      return t('timetravel_boundary_eod');
-    }
+    if (boundary === 'start_of_day') return t('timetravel_boundary_bod');
+    if (boundary === 'end_of_day') return t('timetravel_boundary_eod');
     if (anchorEventId) {
       const idx = dayEvents.findIndex((e) => e.id === anchorEventId);
       const ev = dayEvents[idx];
@@ -269,15 +269,16 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
     return t('timetravel_boundary_eod');
   };
 
-  // Empty State Assoluto (0 componenti e 0 eventi)
   if (components.length === 0 && events.length === 0) {
     return (
-      <div className="animate-slide-up" style={styles.emptyStateCard}>
-        <div style={styles.emptyStateIcon}>
-          <History size={36} color="var(--text-muted)" />
+      <div className="calm-card tt-empty-state animate-slide-up">
+        <div className="tt-empty-icon">
+          <History size={32} color="var(--text-muted)" />
         </div>
-        <h2 style={styles.emptyStateTitle}>{t('timetravel_no_milestones')}</h2>
-        <p style={styles.emptyStateText}>
+        <h2 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
+          {t('timetravel_no_milestones')}
+        </h2>
+        <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', maxWidth: '420px', lineHeight: 1.5 }}>
           {t('stats_empty_desc')}
         </p>
       </div>
@@ -286,235 +287,285 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
 
   return (
     <div className="time-travel-container animate-fade-in">
-      {/* 1. Barra Controlli Contestuali Time Travel (titolo già nell'Header globale — UX-04) */}
-      <div className="time-travel-header-bar" style={{ justifyContent: 'flex-end' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {onOpenWikiArticle && (
+      {/* 1. Unified Frosted-Glass Time Console (Date Headline + Live Context + Scrubber + Milestones) */}
+      <section className="time-travel-console-card" aria-label={t('nav_time_travel')}>
+        <div className="tt-console-head">
+          <div className="tt-console-summary">
+            <h2 className="tt-console-date font-mono">
+              {selectedDate ? fmtDate(selectedDate) : t('timetravel_config_heading_fallback')}
+            </h2>
+            <span className="calm-status-pill">
+              <span className="calm-status-dot" />
+              <span>{t('stats_components_count', { count: rigSummary.componentCount })}</span>
+            </span>
+            <span className="calm-status-pill font-mono" style={{ color: 'var(--accent-emerald)', fontWeight: 600 }}>
+              {formatCurrency(rigSummary.rigPurchaseCost)}
+            </span>
+            <span className="calm-status-pill" style={{ color: 'var(--text-muted)' }}>
+              {getPositionDescription()}
+            </span>
+            {checkpointsOnSelectedDate.map((cp) => {
+              const isThisActive = activeCheckpoint?.id === cp.id;
+              return (
+                <button
+                  key={cp.id}
+                  type="button"
+                  onClick={() => handleOpenCheckpoint(cp)}
+                  className={`tt-cp-inline-pill ${isThisActive ? 'active' : ''}`}
+                  title={t('timetravel_checkpoint_open_title', { name: cp.name, count: cp.summary.componentCount })}
+                >
+                  <span style={{ color: 'var(--accent-amber)' }}>★</span>
+                  <span>{cp.name}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="tt-console-actions">
             <button
               type="button"
-              className="contextual-help-pill micro-press"
-              onClick={() => onOpenWikiArticle('checkpoints-immutability')}
-              title={t('timetravel_wiki_tooltip')}
+              onClick={() => setIsCheckpointListOpen((prev) => !prev)}
+              className="calm-pill-btn micro-press"
+              title={t('timetravel_modal_checkpoints_sub')}
             >
-              <BookOpen size={13} color="var(--accent-primary)" />
-              <span>{t('timetravel_wiki_btn')}</span>
+              <Bookmark size={14} color="var(--accent-amber)" />
+              <span>{t('timetravel_btn_checkpoint_list', { count: checkpoints.length })}</span>
             </button>
-          )}
 
-          <button
-            onClick={() => setIsCheckpointListOpen(!isCheckpointListOpen)}
-            className="btn btn-secondary"
-            style={{ fontSize: '13px', padding: '7px 14px' }}
-            title={t('timetravel_modal_checkpoints_sub')}
-          >
-            <Bookmark size={15} color="var(--accent-amber)" />
-            <span>{t('timetravel_btn_checkpoint_list', { count: checkpoints.length })}</span>
-          </button>
-
-          <button
-            onClick={() => setIsSaveModalOpen(true)}
-            className="btn btn-primary"
-            style={{ fontSize: '13px', padding: '7px 14px' }}
-            title={t('timetravel_btn_save_checkpoint')}
-          >
-            <Sparkles size={15} />
-            <span>{t('timetravel_btn_save_checkpoint')}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Barra di Controllo Temporale & Navigazione Milestones */}
-      <div className="time-travel-controls-bar">
-        <div className="time-travel-nav-row">
-          {/* Pulsanti Salto Rapido ed Indietro */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <button
+              type="button"
+              onClick={() => setIsSaveModalOpen(true)}
+              className="calm-pill-btn-primary micro-press"
+              title={t('timetravel_btn_save_checkpoint')}
+            >
+              <Sparkles size={14} />
+              <span>{t('timetravel_btn_save_checkpoint')}</span>
+            </button>
+
+            {onOpenWikiArticle && (
+              <button
+                type="button"
+                className="calm-pill-btn micro-press"
+                onClick={() => onOpenWikiArticle('checkpoints-immutability')}
+                title={t('timetravel_wiki_tooltip')}
+              >
+                <BookOpen size={13} color="var(--accent-primary)" />
+                <span>{t('timetravel_wiki_btn')}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Navigation & Date Picker Strip */}
+        <div className="tt-console-nav">
+          <div className="tt-nav-group">
+            <button
+              type="button"
               onClick={handleJumpToEarliest}
-              className="btn btn-secondary"
+              className="rig-mini-action-btn rig-mini-action-text micro-press"
               disabled={currentMilestoneIndex === 0}
               title={t('timetravel_first_date_tooltip')}
-              style={styles.navBtn}
             >
-              <ChevronsLeft size={16} />
+              <ChevronsLeft size={14} />
               <span className="hide-mobile">{t('timetravel_first_date_tooltip')}</span>
             </button>
             <button
+              type="button"
               onClick={handlePrevDate}
-              className="btn btn-secondary"
+              className="rig-mini-action-btn rig-mini-action-text micro-press"
               disabled={currentMilestoneIndex <= 0}
               title={t('timetravel_prev_date_tooltip')}
-              style={styles.navBtn}
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={14} />
               <span>{t('timetravel_prev_date_tooltip')}</span>
             </button>
           </div>
 
-          {/* Selettore Diretto di Data & Data Picker Nativo */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Calendar size={16} color="var(--accent-primary)" />
-            <span style={styles.datePickerLabel}>{t('timetravel_date_label')}</span>
+          <div className="tt-date-picker-group">
+            <Calendar size={15} color="var(--accent-primary)" />
             <input
               type="date"
-              className="form-input font-mono"
+              className="form-input font-mono tt-date-input"
               value={selectedDate}
               min={bounds.minDate || undefined}
               max={bounds.maxDate || new Date().toISOString().split('T')[0]}
               onChange={(e) => handleSelectDate(e.target.value)}
-              style={styles.dateInput}
               aria-label={t('timetravel_date_label')}
             />
+            {dayEvents.length > 0 && (
+              <div className="mode-segmented-control">
+                <button
+                  type="button"
+                  onClick={handleSelectStartOfDay}
+                  className={`mode-segment-btn ${boundary === 'start_of_day' ? 'active' : ''}`}
+                  title={t('timetravel_bod_button_title')}
+                >
+                  {t('timetravel_bod_button')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSelectEndOfDay}
+                  className={`mode-segment-btn ${boundary === 'end_of_day' && !anchorEventId ? 'active' : ''}`}
+                  title={t('timetravel_eod_button_title')}
+                >
+                  {t('timetravel_eod_button')}
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Pulsanti Successivo e Più Recente */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div className="tt-nav-group">
             <button
+              type="button"
               onClick={handleNextDate}
-              className="btn btn-secondary"
+              className="rig-mini-action-btn rig-mini-action-text micro-press"
               disabled={currentMilestoneIndex === -1 || currentMilestoneIndex >= milestoneDates.length - 1}
               title={t('timetravel_next_date_tooltip')}
-              style={styles.navBtn}
             >
               <span>{t('timetravel_next_date_tooltip')}</span>
-              <ChevronRight size={16} />
+              <ChevronRight size={14} />
             </button>
             <button
+              type="button"
               onClick={handleJumpToLatest}
-              className="btn btn-secondary"
+              className="rig-mini-action-btn rig-mini-action-text micro-press"
               disabled={currentMilestoneIndex === milestoneDates.length - 1}
               title={t('timetravel_last_date_tooltip')}
-              style={styles.navBtn}
             >
               <span className="hide-mobile">{t('timetravel_last_date_tooltip')}</span>
-              <ChevronsRight size={16} />
+              <ChevronsRight size={14} />
             </button>
           </div>
         </div>
 
-        {/* Traccia Orizzontale delle Date Milestone & Checkpoints */}
+        {/* Sleek Fade-Masked Milestone Date Rail */}
         {milestoneDates.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <div style={styles.milestoneHeader}>
-              <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {t('timetravel_summary_day_events')} ({milestoneDates.length})
-              </span>
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                {t('timetravel_subtitle')}
-              </span>
-            </div>
-
-            <div className="time-travel-milestone-track" role="tablist">
-              {milestoneDates.map((mDate) => {
-                const isActive = mDate === selectedDate;
-                const cps = checkpoints.filter((c) => c.referenceDate === mDate);
-                const hasCp = cps.length > 0;
-                return (
-                  <button
-                    key={mDate}
-                    onClick={() => handleSelectDate(mDate)}
-                    className={`time-travel-milestone-chip ${isActive ? 'active' : ''} ${hasCp ? 'has-checkpoint' : ''}`}
-                    title={hasCp ? t('timetravel_milestone_checkpoint_title', { date: fmtDate(mDate), names: cps.map((c) => c.name).join(', ') }) : t('timetravel_milestone_date_title', { date: fmtDate(mDate) })}
-                    role="tab"
-                    aria-selected={isActive}
-                  >
-                    {hasCp && <span style={{ color: 'var(--accent-amber)', fontSize: '13px' }}>★</span>}
-                    <span className="font-mono">{fmtDate(mDate)}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="time-travel-milestone-track" role="tablist">
+            {milestoneDates.map((mDate) => {
+              const isActive = mDate === selectedDate;
+              const cps = checkpoints.filter((c) => c.referenceDate === mDate);
+              const hasCp = cps.length > 0;
+              return (
+                <button
+                  key={mDate}
+                  type="button"
+                  onClick={() => handleSelectDate(mDate)}
+                  className={`time-travel-milestone-chip ${isActive ? 'active' : ''} ${hasCp ? 'has-checkpoint' : ''}`}
+                  title={
+                    hasCp
+                      ? t('timetravel_milestone_checkpoint_title', {
+                          date: fmtDate(mDate),
+                          names: cps.map((c) => c.name).join(', '),
+                        })
+                      : t('timetravel_milestone_date_title', { date: fmtDate(mDate) })
+                  }
+                  role="tab"
+                  aria-selected={isActive}
+                >
+                  {hasCp && <span style={{ color: 'var(--accent-amber)', fontSize: '12px' }}>★</span>}
+                  <span className="font-mono">{fmtDate(mDate)}</span>
+                </button>
+              );
+            })}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* 3. Context Bar Compatta (Area Informativa Sintetica) */}
-      <div className="time-travel-context-strip">
-        <div style={styles.contextItem}>
-          <span style={styles.contextLabel}>{t('timetravel_mode_label')}</span>
-          <span style={styles.contextValue}>{getPositionDescription()}</span>
-        </div>
-
-        <div style={styles.contextDivider} />
-
-        <div style={styles.contextItem}>
-          <span style={styles.contextLabel}>{t('timetravel_summary_mounted_count')}:</span>
-          <span className="font-mono" style={styles.contextValueNum}>{rigSummary.componentCount}</span>
-        </div>
-
-        <div style={styles.contextDivider} />
-
-        <div style={styles.contextItem}>
-          <span style={styles.contextLabel}>{t('timetravel_summary_rig_value')}:</span>
-          <span className="font-mono" style={{ ...styles.contextValueNum, color: 'var(--accent-emerald)' }}>
-            {formatCurrency(rigSummary.rigPurchaseCost)}
-          </span>
-        </div>
-
-        {checkpointsOnSelectedDate.length > 0 && (
-          <>
-            <div style={styles.contextDivider} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-              <span style={styles.contextLabel}>
-                {t('timetravel_checkpoints_on_date', { count: checkpointsOnSelectedDate.length })}
-              </span>
-              {checkpointsOnSelectedDate.map((cp) => {
-                const isThisActive = activeCheckpoint?.id === cp.id;
-                return (
-                  <button
-                    key={cp.id}
-                    onClick={() => handleOpenCheckpoint(cp)}
-                    className={`btn btn-secondary ${isThisActive ? 'active' : ''}`}
-                    style={{
-                      fontSize: '11px',
-                      padding: '3px 8px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      borderColor: isThisActive ? 'var(--accent-amber)' : undefined,
-                    }}
-                    title={t('timetravel_checkpoint_open_title', { name: cp.name, count: cp.summary.componentCount })}
-                  >
-                    <span style={{ color: 'var(--accent-amber)' }}>★</span>
-                    <span>{cp.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* 4. Eventi della Giornata (Intra-Day Event Picker - Nessun Orario Fittizio!) */}
-      {dayEvents.length > 0 && (
-        <div className="card" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+      {/* 2. Saved Checkpoints Manager Drawer (Opens Immediately Below Console!) */}
+      {isCheckpointListOpen && (
+        <div className="calm-card animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                {t('timetravel_day_movements_title', { date: fmtDate(selectedDate) })}
-              </span>
-              <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                {t('timetravel_day_sequence_hint')}
-              </span>
+              <Bookmark size={16} color="var(--accent-amber)" />
+              <h4 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                {t('timetravel_modal_checkpoints_title')} ({sortedCheckpoints.length})
+              </h4>
             </div>
+            <button
+              type="button"
+              onClick={() => setIsCheckpointListOpen(false)}
+              className="calm-pill-btn micro-press"
+              style={{ fontSize: '12px', padding: '4px 11px' }}
+            >
+              {t('action_close')}
+            </button>
+          </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                onClick={handleSelectStartOfDay}
-                className={`btn btn-secondary ${boundary === 'start_of_day' ? 'active' : ''}`}
-                style={{ fontSize: '11.5px', padding: '4px 10px' }}
-                title={t('timetravel_bod_button_title')}
-              >
-                {t('timetravel_bod_button')}
-              </button>
-              <button
-                onClick={handleSelectEndOfDay}
-                className={`btn btn-secondary ${boundary === 'end_of_day' && !anchorEventId ? 'active' : ''}`}
-                style={{ fontSize: '11.5px', padding: '4px 10px' }}
-                title={t('timetravel_eod_button_title')}
-              >
-                {t('timetravel_eod_button')}
-              </button>
+          {sortedCheckpoints.length === 0 ? (
+            <div className="tt-empty-inline">
+              <Bookmark size={18} color="var(--text-muted)" />
+              <span>{t('timetravel_empty_checkpoints')}</span>
             </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {sortedCheckpoints.map((cp) => (
+                <div key={cp.id} className="tt-checkpoint-row">
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0, flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ color: 'var(--accent-amber)', fontSize: '13px' }}>★</span>
+                      <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                        {cp.name}
+                      </span>
+                      <span className="font-mono" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                        {fmtDate(cp.referenceDate)}
+                      </span>
+                    </div>
+                    {cp.notes && (
+                      <span style={{ fontSize: '12px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {cp.notes}
+                      </span>
+                    )}
+                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', display: 'flex', gap: '8px' }}>
+                      <span>{t('stats_components_count', { count: cp.summary.componentCount })}</span>
+                      <span>•</span>
+                      <span className="font-mono">{formatCurrency(cp.summary.rigPurchaseCost)}</span>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCheckpoint(cp)}
+                      className="calm-pill-btn-primary micro-press"
+                      style={{ fontSize: '11.5px', padding: '5px 11px' }}
+                    >
+                      {t('timetravel_btn_load_checkpoint')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCheckpointToEdit(cp)}
+                      className="rig-mini-action-btn micro-press"
+                      title={t('timetravel_btn_edit_checkpoint')}
+                    >
+                      <Edit3 size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCheckpointToDelete(cp)}
+                      className="rig-mini-action-btn micro-press"
+                      style={{ color: 'var(--accent-ruby)' }}
+                      title={t('timetravel_btn_delete_checkpoint')}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. Intra-Day Movements Card */}
+      {dayEvents.length > 0 && (
+        <div className="calm-card" style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+              {t('timetravel_day_movements_title', { date: fmtDate(selectedDate) })}
+            </span>
+            <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+              {t('timetravel_day_sequence_hint')}
+            </span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -533,37 +584,35 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
                     <span className="time-travel-event-step-badge">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <span style={styles.eventBadge}>
-                      {getEventLabel(ev.type)}
-                    </span>
+                    <span className="tt-event-type-tag">{getEventLabel(ev.type)}</span>
                     <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {comp ? comp.name : t('timetravel_component_fallback')}
                     </span>
                     {'price' in ev && ev.price !== undefined && (
                       <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        ({formatCurrency(ev.price)})
+                        {formatCurrency(ev.price)}
                       </span>
                     )}
                     {'amount' in ev && ev.amount !== undefined && (
                       <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        ({formatCurrency(ev.amount)})
+                        {formatCurrency(ev.amount)}
                       </span>
                     )}
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <button
+                      type="button"
                       onClick={() => handleSelectBeforeEvent(ev.id)}
-                      className={`btn btn-secondary ${isBefore ? 'active' : ''}`}
-                      style={{ fontSize: '11px', padding: '4px 8px' }}
+                      className={`rig-mini-action-btn rig-mini-action-text micro-press ${isBefore ? 'tt-btn-selected' : ''}`}
                       title={t('timetravel_tooltip_before')}
                     >
                       {t('timetravel_btn_before_this')}
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleSelectAfterEvent(ev.id)}
-                      className={`btn btn-secondary ${isAfter ? 'active' : ''}`}
-                      style={{ fontSize: '11px', padding: '4px 8px' }}
+                      className={`rig-mini-action-btn rig-mini-action-text micro-press ${isAfter ? 'tt-btn-selected' : ''}`}
                       title={t('timetravel_tooltip_after')}
                     >
                       {t('timetravel_btn_after_this')}
@@ -576,15 +625,15 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
         </div>
       )}
 
-      {/* 5. Banner e Controllo Checkpoint Attivo (Fotografia vs Ricostruzione) */}
+      {/* 4. Active Checkpoint Banner (Frozen Snapshot vs Dynamic Reconstruction) */}
       {activeCheckpoint && (
-        <div style={styles.checkpointBannerBox}>
+        <div className="tt-checkpoint-banner animate-slide-up">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Bookmark size={18} color="var(--accent-amber)" />
+              <Bookmark size={17} color="var(--accent-amber)" />
               <div>
                 <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                  Checkpoint: {activeCheckpoint.name}
+                  {activeCheckpoint.name}
                 </span>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)', marginLeft: '8px' }}>
                   ({fmtDate(activeCheckpoint.referenceDate)} • {activeCheckpoint.summary.componentCount} • {formatCurrency(activeCheckpoint.summary.rigPurchaseCost)})
@@ -592,28 +641,29 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
               </div>
             </div>
 
-            {/* Toggle Switcher tra Fotografia Congelata e Ricostruzione Dinamica */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                onClick={() => setViewMode('checkpoint_snapshot')}
-                className={`btn btn-secondary ${viewMode === 'checkpoint_snapshot' ? 'active' : ''}`}
-                style={{ fontSize: '12px', padding: '5px 12px' }}
-              >
-                {t('timetravel_view_snapshot')}
-              </button>
-              <button
-                onClick={() => setViewMode('reconstruction')}
-                className={`btn btn-secondary ${viewMode === 'reconstruction' ? 'active' : ''}`}
-                style={{ fontSize: '12px', padding: '5px 12px' }}
-              >
-                {t('timetravel_view_reconstruction')}
-              </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div className="mode-segmented-control">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('checkpoint_snapshot')}
+                  className={`mode-segment-btn ${viewMode === 'checkpoint_snapshot' ? 'active' : ''}`}
+                >
+                  {t('timetravel_view_snapshot')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('reconstruction')}
+                  className={`mode-segment-btn ${viewMode === 'reconstruction' ? 'active' : ''}`}
+                >
+                  {t('timetravel_view_reconstruction')}
+                </button>
+              </div>
 
               {onOpenComparison && (
                 <button
+                  type="button"
                   onClick={() => onOpenComparison(`checkpoint-${activeCheckpoint.id}`, 'current')}
-                  className="btn btn-secondary"
-                  style={{ fontSize: '12px', padding: '5px 12px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                  className="calm-pill-btn micro-press"
                   title={t('timetravel_compare_with_current')}
                 >
                   <GitCompare size={13} color="var(--accent-primary)" />
@@ -623,16 +673,17 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
             </div>
           </div>
 
-          {/* Banner Discrepanza Informativa (se presente) */}
           {checkpointDiscrepancy && (checkpointDiscrepancy.hasDiscrepancies || checkpointDiscrepancy.costDifference !== 0) && (
             <div className="checkpoint-discrepancy-banner animate-fade-in" style={{ marginTop: '12px' }}>
               <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12.5px' }}>
-                <span style={{ fontWeight: 600 }}>
-                  {t('timetravel_discrepancy_title')}
-                </span>
+                <span style={{ fontWeight: 600 }}>{t('timetravel_discrepancy_title')}</span>
                 <span>
-                  {t('timetravel_discrepancy_desc', { diffCount: (checkpointDiscrepancy.missingInReconstruction.length + checkpointDiscrepancy.addedInReconstruction.length) || 1 })}
+                  {t('timetravel_discrepancy_desc', {
+                    diffCount:
+                      checkpointDiscrepancy.missingInReconstruction.length +
+                        checkpointDiscrepancy.addedInReconstruction.length || 1,
+                  })}
                 </span>
               </div>
             </div>
@@ -640,11 +691,13 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
         </div>
       )}
 
-      {/* 6. Configurazione Hardware Storica */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
-          <h3 style={styles.rigSectionHeading}>
-            {t('timetravel_config_heading', { date: selectedDate ? fmtDate(selectedDate).toUpperCase() : t('timetravel_config_heading_fallback') })}
+      {/* 5. Historical Hardware Rig Grid (Priority Ordered: CPU -> GPU -> Mobo -> ...) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className="tt-rig-section-head">
+          <h3 className="calm-section-title">
+            {t('timetravel_config_heading', {
+              date: selectedDate ? fmtDate(selectedDate) : t('timetravel_config_heading_fallback'),
+            })}
           </h3>
           <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
             {t('stats_components_count', { count: displayedComponents.length })}
@@ -653,42 +706,39 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
         </div>
 
         {displayedComponents.length === 0 ? (
-          <div style={styles.emptyRigBox}>
-            <Package size={24} color="var(--text-muted)" />
+          <div className="calm-card tt-empty-inline" style={{ padding: '32px' }}>
+            <Package size={22} color="var(--text-muted)" />
             <span style={{ fontSize: '13.5px', color: 'var(--text-secondary)' }}>
               {t('timetravel_rig_empty')}
             </span>
           </div>
         ) : (
-          <div style={styles.componentsGrid}>
+          <div className="tt-rig-grid">
             {displayedComponents.map((comp) => (
-              <div key={comp.id} className="card" style={styles.compCard}>
-                <div style={styles.compCardTop}>
-                  <div style={styles.compCategoryBadge} data-category={comp.category}>
-                    {getCategoryIcon(comp.category, comp.name)}
+              <div key={comp.id} className="calm-card tt-comp-card">
+                <div className="tt-comp-card-top">
+                  <div className="tt-comp-cat" style={{ color: CATEGORY_COLOR_VAR[comp.category] }}>
+                    <ComponentIcon category={comp.category} name={comp.name} size={14} />
                     <span>{getCategoryLabel(comp.category, t)}</span>
                   </div>
-                  <span style={styles.statusInstalledBadge}>{t('status_installed')}</span>
+                  {comp.purchasePrice !== undefined && (
+                    <span className="font-mono tt-comp-price">
+                      {formatCurrency(comp.purchasePrice)}
+                    </span>
+                  )}
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <div style={styles.compName}>{comp.name}</div>
-                  <div style={styles.compBrandModel}>
+                <div className="tt-comp-body">
+                  <div className="tt-comp-name">{comp.name}</div>
+                  <div className="tt-comp-model">
                     {[comp.brand, comp.model].filter(Boolean).join(' • ')}
                   </div>
                 </div>
 
-                <div style={styles.compCardFooter}>
-                  {comp.slotOrLocation ? (
-                    <span style={styles.slotText}>{t('timetravel_slot_label', { slot: comp.slotOrLocation })}</span>
-                  ) : (
-                    <span style={styles.slotText}>{t('timetravel_mounted_in_pc')}</span>
-                  )}
-                  {comp.purchasePrice !== undefined && (
-                    <span className="font-mono" style={styles.priceText}>
-                      {formatCurrency(comp.purchasePrice)}
-                    </span>
-                  )}
+                <div className="tt-comp-foot">
+                  {comp.slotOrLocation
+                    ? t('timetravel_slot_label', { slot: comp.slotOrLocation })
+                    : t('timetravel_mounted_in_pc')}
                 </div>
               </div>
             ))}
@@ -696,93 +746,6 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
         )}
       </div>
 
-      {/* 7. Pannello Gestione Checkpoints (Drawer / Sezione Secondaria) */}
-      {isCheckpointListOpen && (
-        <div className="card animate-slide-up" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Bookmark size={17} color="var(--accent-amber)" />
-              <h4 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {t('timetravel_modal_checkpoints_title')} ({sortedCheckpoints.length})
-              </h4>
-            </div>
-            <button
-              onClick={() => setIsCheckpointListOpen(false)}
-              className="btn btn-secondary"
-              style={{ fontSize: '12px', padding: '4px 10px' }}
-            >
-              {t('action_close')}
-            </button>
-          </div>
-
-          {sortedCheckpoints.length === 0 ? (
-            <div style={styles.emptyCheckpointsBox}>
-              <Bookmark size={20} color="var(--text-muted)" />
-              <span>{t('timetravel_empty_checkpoints')}</span>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {sortedCheckpoints.map((cp) => (
-                <div
-                  key={cp.id}
-                  style={styles.checkpointManageRow}
-                >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0, flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ color: 'var(--accent-amber)', fontSize: '14px' }}>★</span>
-                      <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {cp.name}
-                      </span>
-                      <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        ({fmtDate(cp.referenceDate)})
-                      </span>
-                    </div>
-                    {cp.notes && (
-                      <span style={{ fontSize: '12px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {cp.notes}
-                      </span>
-                    )}
-                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', display: 'flex', gap: '10px' }}>
-                      <span>{t('stats_components_count', { count: cp.summary.componentCount })}</span>
-                      <span>•</span>
-                      <span className="font-mono">{formatCurrency(cp.summary.rigPurchaseCost)}</span>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <button
-                      onClick={() => handleOpenCheckpoint(cp)}
-                      className="btn btn-primary"
-                      style={{ fontSize: '11.5px', padding: '5px 10px' }}
-                      title={t('timetravel_btn_load_checkpoint')}
-                    >
-                      {t('timetravel_btn_load_checkpoint')}
-                    </button>
-                    <button
-                      onClick={() => setCheckpointToEdit(cp)}
-                      className="btn btn-secondary"
-                      style={{ fontSize: '11.5px', padding: '5px 8px' }}
-                      title={t('timetravel_btn_edit_checkpoint')}
-                    >
-                      <Edit3 size={13} />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteCheckpointClick(cp)}
-                      className="btn btn-secondary"
-                      style={{ fontSize: '11.5px', padding: '5px 8px', color: 'var(--accent-ruby)' }}
-                      title={t('timetravel_btn_delete_checkpoint')}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Modale Salva Checkpoint (da Time Travel) */}
       <CheckpointModal
         isOpen={isSaveModalOpen}
         onClose={() => setIsSaveModalOpen(false)}
@@ -794,14 +757,12 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
         }}
       />
 
-      {/* Modale Modifica Dettagli Checkpoint */}
       <CheckpointEditModal
         isOpen={Boolean(checkpointToEdit)}
         onClose={() => setCheckpointToEdit(null)}
         checkpoint={checkpointToEdit}
       />
 
-      {/* Modale Conferma Eliminazione Checkpoint (UX-06) */}
       <ConfirmModal
         isOpen={Boolean(checkpointToDelete)}
         message={t('timetravel_confirm_delete_checkpoint')}
@@ -811,235 +772,4 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
       />
     </div>
   );
-};
-
-const styles: Record<string, React.CSSProperties> = {
-  headerTitle: {
-    fontFamily: 'var(--font-heading)',
-    fontSize: '20px',
-    fontWeight: 700,
-    color: 'var(--text-primary)',
-    letterSpacing: '-0.01em',
-  },
-  historicalBadge: {
-    fontSize: '10px',
-    fontWeight: 700,
-    padding: '3px 7px',
-    borderRadius: 'var(--radius-sm)',
-    backgroundColor: 'var(--accent-primary-subtle)',
-    color: 'var(--accent-primary)',
-    letterSpacing: '0.06em',
-  },
-  headerSubtitle: {
-    fontSize: '12.5px',
-    color: 'var(--text-muted)',
-    lineHeight: 1.4,
-  },
-  navBtn: {
-    fontSize: '12px',
-    padding: '6px 12px',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-  },
-  datePickerLabel: {
-    fontSize: '12.5px',
-    color: 'var(--text-muted)',
-    fontWeight: 500,
-  },
-  dateInput: {
-    padding: '5px 10px',
-    fontSize: '13px',
-    width: '145px',
-  },
-  milestoneHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '0 2px',
-  },
-  contextItem: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '6px',
-    fontSize: '12.5px',
-  },
-  contextLabel: {
-    color: 'var(--text-muted)',
-    fontWeight: 500,
-  },
-  contextValue: {
-    color: 'var(--text-primary)',
-    fontWeight: 600,
-  },
-  contextValueNum: {
-    color: 'var(--text-primary)',
-    fontWeight: 700,
-  },
-  contextDivider: {
-    width: '1px',
-    height: '14px',
-    backgroundColor: 'var(--border-subtle)',
-  },
-  checkpointActiveBadge: {
-    color: 'var(--accent-amber)',
-    fontWeight: 700,
-    fontSize: '12.5px',
-  },
-  eventBadge: {
-    fontSize: '10px',
-    fontWeight: 700,
-    padding: '2px 6px',
-    borderRadius: 'var(--radius-sm)',
-    backgroundColor: 'var(--bg-surface-elevated)',
-    border: '1px solid var(--border-subtle)',
-    color: 'var(--text-secondary)',
-    letterSpacing: '0.04em',
-  },
-  checkpointBannerBox: {
-    padding: '14px 18px',
-    borderRadius: 'var(--radius-lg)',
-    backgroundColor: 'rgba(245, 158, 11, 0.05)',
-    border: '1px solid rgba(245, 158, 11, 0.25)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '10px',
-  },
-  rigSectionHeading: {
-    fontFamily: 'var(--font-heading)',
-    fontSize: '14px',
-    fontWeight: 700,
-    color: 'var(--text-primary)',
-    letterSpacing: '0.05em',
-  },
-  componentsGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-    gap: '14px',
-  },
-  compCard: {
-    padding: '14px 16px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '10px',
-  },
-  compCardTop: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  compCategoryBadge: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    fontSize: '11.5px',
-    fontWeight: 600,
-    color: 'var(--text-secondary)',
-    textTransform: 'uppercase',
-    letterSpacing: '0.04em',
-  },
-  statusInstalledBadge: {
-    fontSize: '10px',
-    fontWeight: 700,
-    padding: '2px 6px',
-    borderRadius: 'var(--radius-sm)',
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-    border: '1px solid rgba(16, 185, 129, 0.25)',
-    color: 'var(--accent-emerald)',
-    letterSpacing: '0.04em',
-  },
-  compName: {
-    fontSize: '14px',
-    fontWeight: 600,
-    color: 'var(--text-primary)',
-    lineHeight: 1.3,
-  },
-  compBrandModel: {
-    fontSize: '12px',
-    color: 'var(--text-muted)',
-  },
-  compCardFooter: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: '8px',
-    borderTop: '1px solid var(--border-subtle)',
-    fontSize: '11.5px',
-  },
-  slotText: {
-    color: 'var(--text-muted)',
-  },
-  priceText: {
-    color: 'var(--text-primary)',
-    fontWeight: 600,
-  },
-  emptyRigBox: {
-    padding: '32px',
-    borderRadius: 'var(--radius-lg)',
-    backgroundColor: 'var(--bg-surface)',
-    border: '1px solid var(--border-subtle)',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '10px',
-    textAlign: 'center',
-  },
-  emptyCheckpointsBox: {
-    padding: '20px',
-    borderRadius: 'var(--radius-md)',
-    backgroundColor: 'var(--bg-surface-elevated)',
-    border: '1px solid var(--border-subtle)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-    fontSize: '12.5px',
-    color: 'var(--text-muted)',
-  },
-  checkpointManageRow: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '10px 14px',
-    borderRadius: 'var(--radius-md)',
-    backgroundColor: 'var(--bg-surface-elevated)',
-    border: '1px solid var(--border-subtle)',
-    gap: '12px',
-    flexWrap: 'wrap',
-  },
-  emptyStateCard: {
-    padding: '48px 24px',
-    borderRadius: 'var(--radius-lg)',
-    backgroundColor: 'var(--bg-surface)',
-    border: '1px solid var(--border-subtle)',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    textAlign: 'center',
-    gap: '14px',
-    maxWidth: '560px',
-    margin: '40px auto',
-  },
-  emptyStateIcon: {
-    width: '64px',
-    height: '64px',
-    borderRadius: 'var(--radius-full)',
-    backgroundColor: 'var(--bg-surface-elevated)',
-    border: '1px solid var(--border-subtle)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyStateTitle: {
-    fontFamily: 'var(--font-heading)',
-    fontSize: '18px',
-    fontWeight: 700,
-    color: 'var(--text-primary)',
-  },
-  emptyStateText: {
-    fontSize: '13.5px',
-    color: 'var(--text-secondary)',
-    lineHeight: 1.5,
-  },
 };
