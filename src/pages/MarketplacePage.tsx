@@ -50,7 +50,7 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
     getComponentWarranty,
     settings,
   } = usePCStore();
-  const { t, formatCurrency } = useTranslation();
+  const { t, currentLocale, formatCurrency } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<MarketplaceTab>(
     requestedTab && VALID_MARKETPLACE_TABS.includes(requestedTab) ? requestedTab : 'storage'
@@ -215,7 +215,7 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
               {storageComponents.map((comp) => {
                 const computed = getComponentComputed(comp.id);
                 const warranty = getComponentWarranty(comp.id);
-                const usageText = formatUsageDuration(computed?.daysInUse || 0);
+                const usageText = formatUsageDuration(computed?.daysInUse || 0, currentLocale);
 
                 return (
                   <div key={comp.id} className="card card-interactive" style={styles.itemCard}>

@@ -26,5 +26,7 @@ export {
   getTuningTypeLabel,
   getTuningStabilityLabel,
   getWarrantyPresetLabel,
+  getListingConditionLabel,
+  getShippingOptionLabel,
 } from './domainLabels';
 export { default as hardwareGlossary } from './glossary.json';

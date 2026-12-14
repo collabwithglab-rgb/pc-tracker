@@ -2,10 +2,8 @@
   "src/components/checkpoint/CheckpointModal.tsx": 3,
   "src/components/comparison/RigComparisonModal.tsx": 8,
   "src/components/components/EventEditModal.tsx": 8,
-  "src/components/components/ListingGeneratorModal.tsx": 3,
   "src/components/components/SaleModal.tsx": 1,
   "src/components/components/UpgradeWizardModal.tsx": 11,
-  "src/components/export/RigExportModal.tsx": 9,
   "src/components/maintenance/BiosParameterCardModal.tsx": 5,
   "src/components/maintenance/EventLogInspectionModal.tsx": 16,
   "src/components/maintenance/MaintenanceEntryModal.tsx": 6,
@@ -16,10 +14,8 @@
   "src/components/maintenance/WindowsServicesInspectionModal.tsx": 12,
   "src/domain/checkpointEngine.ts": 17,
   "src/domain/healthEngine.ts": 4,
-  "src/domain/listingEngine.ts": 54,
   "src/domain/maintenanceEngine.ts": 13,
   "src/domain/optimizationHistoryEngine.ts": 9,
-  "src/domain/rigExportEngine.ts": 13,
   "src/domain/tuningEngine.ts": 17,
   "src/domain/upgradeEngine.ts": 1,
   "src/domain/wikiEngine.ts": 21,
@@ -31,6 +27,5 @@
   "src/storage/storageService.ts": 1,
   "src/types/checkpoint.ts": 1,
   "src/types/diagnostics.ts": 30,
-  "src/types/listing.ts": 1,
   "src/types/tuning.ts": 1
 }

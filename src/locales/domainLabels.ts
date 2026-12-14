@@ -2,6 +2,8 @@ import {
   ComponentCategory,
   ComponentStatus,
   ComponentEvent,
+  ListingCondition,
+  ShippingOption,
   MaintenanceType,
   TuningType,
   TuningStability,
@@ -9,6 +11,19 @@ import {
 import { TranslationKey, TranslationParams } from './types';
 
 type TranslateFn = (key: TranslationKey, params?: TranslationParams) => string;
+
+const LISTING_CONDITION_KEY_MAP: Record<ListingCondition, TranslationKey> = {
+  like_new: 'listing_cond_like_new',
+  excellent: 'listing_cond_excellent',
+  good: 'listing_cond_good',
+  fair: 'listing_cond_fair',
+};
+
+const SHIPPING_OPTION_KEY_MAP: Record<ShippingOption, TranslationKey> = {
+  both: 'listing_ship_both',
+  hand_only: 'listing_ship_hand_only',
+  shipping_only: 'listing_ship_shipping_only',
+};
 
 const CATEGORY_KEY_MAP: Record<ComponentCategory, TranslationKey> = {
   cpu: 'category_cpu',
@@ -112,4 +127,14 @@ export function getTuningStabilityLabel(stability: TuningStability, t: Translate
 export function getWarrantyPresetLabel(months: number, t: TranslateFn): string {
   const key = WARRANTY_PRESET_KEY_MAP[months];
   return key ? t(key) : `${months}m`;
+}
+
+export function getListingConditionLabel(condition: ListingCondition, t: TranslateFn): string {
+  const key = LISTING_CONDITION_KEY_MAP[condition];
+  return key ? t(key) : condition;
+}
+
+export function getShippingOptionLabel(option: ShippingOption, t: TranslateFn): string {
+  const key = SHIPPING_OPTION_KEY_MAP[option];
+  return key ? t(key) : option;
 }

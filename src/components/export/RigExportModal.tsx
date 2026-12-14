@@ -51,7 +51,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
   onNotify,
   onOpenAiAssistant,
 }) => {
-  const { t, formatCurrency } = useTranslation();
+  const { t, currentLocale, currentCurrencySymbol, formatCurrency } = useTranslation();
   const [detailLevel, setDetailLevel] = useState<ExportDetailLevel>('quick');
   const [channel, setChannel] = useState<ExportChannel>('gemini');
   const [geminiPreset, setGeminiPreset] = useState<GeminiPromptPreset>('upgrade');
@@ -74,17 +74,17 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
   const previewText = useMemo(() => {
     switch (channel) {
       case 'gemini':
-        return generateGeminiPrompt(installedComponents, exportOptions);
+        return generateGeminiPrompt(installedComponents, exportOptions, currentLocale, currentCurrencySymbol);
       case 'discord':
-        return generateDiscordMarkdown(installedComponents, exportOptions);
+        return generateDiscordMarkdown(installedComponents, exportOptions, currentLocale, currentCurrencySymbol);
       case 'whatsapp':
-        return generateWhatsAppText(installedComponents, exportOptions);
+        return generateWhatsAppText(installedComponents, exportOptions, currentLocale, currentCurrencySymbol);
       case 'markdown':
       case 'print':
       default:
-        return generatePlainMarkdown(installedComponents, exportOptions);
+        return generatePlainMarkdown(installedComponents, exportOptions, currentLocale, currentCurrencySymbol);
     }
-  }, [channel, installedComponents, exportOptions]);
+  }, [channel, installedComponents, exportOptions, currentLocale, currentCurrencySymbol]);
 
   // Gestione Copia negli Appunti con feedback
   const handleCopy = async () => {
@@ -93,25 +93,25 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
       setHasCopied(true);
       setTimeout(() => setHasCopied(false), 2200);
       if (onNotify) {
-        onNotify('success', 'Testo copiato negli appunti con successo!');
+        onNotify('success', t('exp_copy_success'));
       }
     } catch {
       if (onNotify) {
-        onNotify('error', 'Impossibile accedere agli appunti del sistema.');
+        onNotify('error', t('exp_copy_error'));
       }
     }
   };
 
   // Condivisione diretta su WhatsApp
   const handleOpenWhatsApp = () => {
-    const text = generateWhatsAppText(installedComponents, exportOptions);
+    const text = generateWhatsAppText(installedComponents, exportOptions, currentLocale, currentCurrencySymbol);
     const url = getWhatsAppShareUrl(text);
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   // Download file Markdown (.md)
   const handleDownloadFile = async () => {
-    const mdContent = generatePlainMarkdown(installedComponents, exportOptions);
+    const mdContent = generatePlainMarkdown(installedComponents, exportOptions, currentLocale, currentCurrencySymbol);
     const safeRigName = rigName.toLowerCase().replace(/[^a-z0-9_-]/g, '-');
     const filename = `scheda-pc-${safeRigName || 'build'}.md`;
 
@@ -130,7 +130,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
     }
 
     if (onNotify) {
-      onNotify('success', `File ${filename} salvato!`);
+      onNotify('success', t('exp_file_saved', { filename }));
     }
   };
 
@@ -146,7 +146,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={t('exp_modal_title')}
-      subtitle={`${rigName} • ${installedComponents.length} componenti`}
+      subtitle={t('exp_subtitle', { rigName, count: installedComponents.length })}
       maxWidth="720px"
     >
       <div style={styles.container}>
@@ -156,7 +156,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
             <div style={styles.labelGroup}>
               <SlidersHorizontal size={15} color="var(--accent-primary)" />
               <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                Livello di Dettaglio
+                {t('exp_detail_level_label')}
               </span>
             </div>
 
@@ -167,7 +167,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
                 onClick={() => setDetailLevel('quick')}
                 style={styles.segmentedBtn(detailLevel === 'quick')}
               >
-                🚀 Sintetica / Veloce (Clean)
+                {t('exp_detail_quick_btn')}
               </button>
               <button
                 type="button"
@@ -175,7 +175,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
                 onClick={() => setDetailLevel('detailed')}
                 style={styles.segmentedBtn(detailLevel === 'detailed')}
               >
-                📋 Completa / Dettagliata
+                {t('exp_detail_detailed_btn')}
               </button>
             </div>
           </div>
@@ -199,7 +199,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
             type="button"
             style={styles.tabBtn(channel === 'gemini')}
             onClick={() => setChannel('gemini')}
-            title="Prompt ottimizzato per Gemini, ChatGPT e Claude"
+            title={t('exp_tab_gemini_tooltip')}
           >
             <Sparkles size={15} color={channel === 'gemini' ? 'var(--accent-primary)' : 'var(--text-muted)'} />
             <span>Gemini / AI</span>
@@ -209,17 +209,17 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
             type="button"
             style={styles.tabBtn(channel === 'discord')}
             onClick={() => setChannel('discord')}
-            title="Formattazione con emoji per Discord, Reddit e Forum"
+            title={t('exp_tab_discord_tooltip')}
           >
             <MessageSquare size={15} color={channel === 'discord' ? 'var(--accent-primary)' : 'var(--text-muted)'} />
-            <span>Discord / Forum</span>
+            <span>{t('exp_tab_discord')}</span>
           </button>
 
           <button
             type="button"
             style={styles.tabBtn(channel === 'whatsapp')}
             onClick={() => setChannel('whatsapp')}
-            title="Formato WhatsApp con testo pronto e link rapido"
+            title={t('exp_tab_whatsapp_tooltip')}
           >
             <Send size={15} color={channel === 'whatsapp' ? 'var(--accent-primary)' : 'var(--text-muted)'} />
             <span>WhatsApp</span>
@@ -229,7 +229,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
             type="button"
             style={styles.tabBtn(channel === 'markdown')}
             onClick={() => setChannel('markdown')}
-            title="Documento Markdown completo"
+            title={t('exp_tab_markdown_tooltip')}
           >
             <FileText size={15} color={channel === 'markdown' ? 'var(--accent-primary)' : 'var(--text-muted)'} />
             <span>Markdown</span>
@@ -239,10 +239,10 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
             type="button"
             style={styles.tabBtn(channel === 'print')}
             onClick={() => setChannel('print')}
-            title="Scheda per stampa cartacea o salvataggio in PDF"
+            title={t('exp_tab_print_tooltip')}
           >
             <Printer size={15} color={channel === 'print' ? 'var(--accent-primary)' : 'var(--text-muted)'} />
-            <span>Stampa / PDF</span>
+            <span>{t('exp_tab_print')}</span>
           </button>
         </div>
 
@@ -250,7 +250,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
         {channel === 'gemini' && (
           <div style={styles.presetBox}>
             <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
-              Obiettivo della richiesta a Gemini:
+              {t('exp_gemini_goal_label')}
             </span>
             <div style={styles.presetPills}>
               <button
@@ -258,21 +258,21 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
                 style={styles.presetPill(geminiPreset === 'upgrade')}
                 onClick={() => setGeminiPreset('upgrade')}
               >
-                💡 Consulenza Upgrade
+                {t('exp_preset_upgrade')}
               </button>
               <button
                 type="button"
                 style={styles.presetPill(geminiPreset === 'bottleneck')}
                 onClick={() => setGeminiPreset('bottleneck')}
               >
-                ⚡ Verifica Bottleneck & PSU
+                {t('exp_preset_bottleneck')}
               </button>
               <button
                 type="button"
                 style={styles.presetPill(geminiPreset === 'specs_only')}
                 onClick={() => setGeminiPreset('specs_only')}
               >
-                📋 Solo Specifiche Pure
+                {t('exp_preset_specs_only')}
               </button>
             </div>
             {onOpenAiAssistant && (
@@ -299,10 +299,10 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
         <div style={styles.previewContainer}>
           <div style={styles.previewHeader}>
             <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Anteprima Generata
+              {t('exp_preview_title')}
             </span>
             <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-              {previewText.length} caratteri
+              {t('listing_modal_chars_count', { count: previewText.length })}
             </span>
           </div>
           <pre style={styles.codeBlock}>{previewText}</pre>
@@ -336,10 +336,10 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
                 type="button"
                 onClick={handleOpenWhatsApp}
                 className="btn btn-secondary micro-press"
-                title="Apri WhatsApp con il testo precaricato"
+                title={t('exp_whatsapp_send_tooltip')}
               >
                 <Share2 size={15} color="var(--accent-emerald)" />
-                <span>Invia su WhatsApp</span>
+                <span>{t('exp_whatsapp_send_btn')}</span>
               </button>
             )}
 
@@ -347,20 +347,20 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
               type="button"
               onClick={handleDownloadFile}
               className="btn btn-secondary micro-press"
-              title="Salva come file .md"
+              title={t('exp_download_md_tooltip')}
             >
               <Download size={15} />
-              <span>Scarica .md</span>
+              <span>{t('exp_download_md_btn')}</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrint}
               className="btn btn-secondary micro-press"
-              title="Stampa o esporta in PDF tramite la finestra di sistema"
+              title={t('exp_print_pdf_tooltip')}
             >
               <Printer size={15} />
-              <span>Stampa / PDF</span>
+              <span>{t('exp_tab_print')}</span>
             </button>
           </div>
 
@@ -369,7 +369,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
             onClick={onClose}
             className="btn btn-secondary micro-press"
           >
-            Chiudi
+            {t('action_close')}
           </button>
         </div>
       </div>

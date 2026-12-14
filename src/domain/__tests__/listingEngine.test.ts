@@ -350,5 +350,42 @@ describe('Listing Engine (Generatore Annunci Vendita e Prompt IA)', () => {
       expect(all.aiPrompt).toBeDefined();
       expect(all.aiPrompt.platform).toBe('ai_prompt');
     });
+
+    it('genera annunci e durata utilizzo localizzati su tutte le 6 lingue senza residui italiani', () => {
+      const englishAll = generateMarketplaceListings(
+        mockComponent,
+        mockComputed,
+        mockEvents,
+        mockWarrantyActive,
+        1,
+        defaultOptions,
+        'en',
+        '$'
+      );
+      expect(englishAll.subito.description).toContain('CONDITION & ACTUAL USAGE');
+      expect(englishAll.subito.description).toContain('$850.00');
+      expect(englishAll.subito.description).not.toContain('STATO E UTILIZZO');
+      expect(englishAll.vinted.description).not.toContain('#schedavideo');
+      expect(englishAll.aiPrompt.title).toContain('AI Prompt for');
+
+      const zhAll = generateMarketplaceListings(
+        mockComponent,
+        mockComputed,
+        mockEvents,
+        mockWarrantyActive,
+        1,
+        defaultOptions,
+        'zh',
+        '¥'
+      );
+      expect(zhAll.ebay.description).toContain('¥850.00');
+      expect(zhAll.ebay.description).not.toContain('SPECIFICHE');
+      expect(zhAll.aiPrompt.title).toContain('AI');
+      expect(zhAll.aiPrompt.description).toContain('--- 经核实的硬件信息 ---');
+
+      expect(formatUsageDuration(335, 'fr')).toContain('utilisation réelle');
+      expect(formatUsageDuration(335, 'de')).toContain('tatsächliche Nutzung');
+      expect(formatUsageDuration(335, 'es')).toContain('uso real');
+    });
   });
 });

@@ -1,19 +1,19 @@
 export type ListingCondition = 'like_new' | 'excellent' | 'good' | 'fair';
 
-export const LISTING_CONDITION_LABELS: Record<ListingCondition, string> = {
-  like_new: 'Come nuovo / Impeccabile',
-  excellent: 'Ottime condizioni (perfettamente funzionante)',
-  good: 'Buone condizioni (normali segni di utilizzo)',
-  fair: 'Condizioni discrete (usura estetica visibile)',
-};
+export const LISTING_CONDITIONS: readonly ListingCondition[] = [
+  'like_new',
+  'excellent',
+  'good',
+  'fair',
+];
 
 export type ShippingOption = 'both' | 'hand_only' | 'shipping_only';
 
-export const SHIPPING_OPTION_LABELS: Record<ShippingOption, string> = {
-  both: 'Ritiro a mano o spedizione tracciata',
-  hand_only: 'Solo ritiro a mano',
-  shipping_only: 'Solo spedizione tracciata',
-};
+export const SHIPPING_OPTIONS: readonly ShippingOption[] = [
+  'both',
+  'hand_only',
+  'shipping_only',
+];
 
 export type MarketplacePlatform = 'subito' | 'ebay' | 'vinted' | 'ai_prompt';
 

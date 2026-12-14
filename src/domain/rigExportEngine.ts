@@ -1,5 +1,10 @@
-import { ComponentCategory, COMPONENT_CATEGORY_LABELS } from '../types/component';
+import { ComponentCategory } from '../types/component';
+import { SupportedLocale } from '../types';
 import { InstalledComponentItem } from '../store/PCContext';
+import { translate } from '../locales/translator';
+import { getCategoryLabel } from '../locales/domainLabels';
+import { getBcp47 } from '../locales/registry';
+import { TranslationKey, TranslationParams } from '../locales/types';
 
 export type ExportDetailLevel = 'quick' | 'detailed';
 export type GeminiPromptPreset = 'upgrade' | 'bottleneck' | 'specs_only';
@@ -89,8 +94,12 @@ function formatQuickItem(item: InstalledComponentItem): string {
  */
 export function generateGeminiPrompt(
   items: InstalledComponentItem[],
-  options: RigExportOptions
+  options: RigExportOptions,
+  locale: SupportedLocale = 'it',
+  currencySymbol = '€'
 ): string {
+  const t = (key: TranslationKey, params?: TranslationParams): string =>
+    translate(locale, key, params);
   const sorted = sortInstalledComponents(items);
   const rigTitle = options.rigName || 'PC Desktop';
   const detail = options.detailLevel;
@@ -99,27 +108,32 @@ export function generateGeminiPrompt(
   const lines: string[] = [];
 
   // Intestazione prompt
-  lines.push(`Ecco la configurazione hardware attuale del mio ${rigTitle}:`);
+  lines.push(t('exp_gemini_intro', { rigTitle }));
   lines.push('');
 
   if (sorted.length === 0) {
-    lines.push('(Nessun componente attualmente montato nel database)');
+    lines.push(t('exp_gemini_empty'));
   } else {
     for (const item of sorted) {
-      const catLabel = COMPONENT_CATEGORY_LABELS[item.component.category];
+      const catLabel = getCategoryLabel(item.component.category, t);
       if (detail === 'quick') {
         lines.push(`- **${catLabel}**: ${formatQuickItem(item)}`);
       } else {
         const parts: string[] = [`- **${catLabel}**: ${formatQuickItem(item)}`];
         const extras: string[] = [];
         if (item.lastInstallEvent?.slotOrLocation) {
-          extras.push(`Slot: ${item.lastInstallEvent.slotOrLocation}`);
+          extras.push(t('exp_gemini_slot', { slot: item.lastInstallEvent.slotOrLocation }));
         }
         if (options.includeCost && item.computed.totalPurchaseCost > 0) {
-          extras.push(`Costo d'acquisto: € ${item.computed.totalPurchaseCost.toFixed(2)}`);
+          extras.push(
+            t('exp_gemini_cost', {
+              currency: currencySymbol,
+              amount: item.computed.totalPurchaseCost.toFixed(2),
+            })
+          );
         }
         if (item.component.notes) {
-          extras.push(`Note: ${item.component.notes}`);
+          extras.push(t('exp_gemini_notes', { notes: item.component.notes }));
         }
         if (extras.length > 0) {
           parts.push(`  *${extras.join(' | ')}*`);
@@ -134,14 +148,10 @@ export function generateGeminiPrompt(
   // Coda del prompt a seconda del preset scelto
   switch (preset) {
     case 'upgrade':
-      lines.push(
-        'Vorrei valutare un upgrade mirato. Considerando i componenti attuali (in particolare processore, scheda video, alimentatore e scheda madre), quali modifiche o sostituzioni mi consigli di pianificare per prime, e con quali modelli compatibili?'
-      );
+      lines.push(t('exp_gemini_upgrade_q'));
       break;
     case 'bottleneck':
-      lines.push(
-        'Analizza questa configurazione: ci sono colli di bottiglia (bottleneck) evidenti, limiti di alimentazione (wattaggio PSU) o incompatibilità tra i componenti attuali?'
-      );
+      lines.push(t('exp_gemini_bottleneck_q'));
       break;
     case 'specs_only':
       // Nessuna domanda aggiuntiva
@@ -156,8 +166,12 @@ export function generateGeminiPrompt(
  */
 export function generateDiscordMarkdown(
   items: InstalledComponentItem[],
-  options: RigExportOptions
+  options: RigExportOptions,
+  locale: SupportedLocale = 'it',
+  currencySymbol = '€'
 ): string {
+  const t = (key: TranslationKey, params?: TranslationParams): string =>
+    translate(locale, key, params);
   const sorted = sortInstalledComponents(items);
   const rigTitle = (options.rigName || 'PC SPECIFICATIONS').toUpperCase();
   const detail = options.detailLevel;
@@ -165,12 +179,12 @@ export function generateDiscordMarkdown(
   const lines: string[] = [];
   lines.push(`🖥️ **${rigTitle}**`);
   if (options.buildYear) {
-    lines.push(`*Build originaria: ${options.buildYear}*`);
+    lines.push(t('exp_discord_build_year', { year: options.buildYear }));
   }
   lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 
   if (sorted.length === 0) {
-    lines.push('*(Nessun componente installato)*');
+    lines.push(t('exp_discord_empty'));
   } else {
     for (const item of sorted) {
       const emoji = CATEGORY_EMOJI[item.component.category] || '▫️';
@@ -183,10 +197,10 @@ export function generateDiscordMarkdown(
         let line = `▫️ ${emoji} **${label}:** ${mainText}`;
         const meta: string[] = [];
         if (item.lastInstallEvent?.slotOrLocation) {
-          meta.push(`Slot: ${item.lastInstallEvent.slotOrLocation}`);
+          meta.push(t('exp_gemini_slot', { slot: item.lastInstallEvent.slotOrLocation }));
         }
         if (options.includeCost && item.computed.totalPurchaseCost > 0) {
-          meta.push(`€${item.computed.totalPurchaseCost.toFixed(2)}`);
+          meta.push(`${currencySymbol}${item.computed.totalPurchaseCost.toFixed(2)}`);
         }
         if (meta.length > 0) {
           line += ` _(${meta.join(' • ')})_`;
@@ -200,7 +214,12 @@ export function generateDiscordMarkdown(
   if (options.includeCost && detail === 'detailed') {
     const totalCost = sorted.reduce((sum, i) => sum + i.computed.totalPurchaseCost, 0);
     if (totalCost > 0) {
-      lines.push(`💰 **Costo Totale Componenti Montati:** € ${totalCost.toLocaleString('it-IT', { minimumFractionDigits: 2 })}`);
+      lines.push(
+        t('exp_discord_total_cost', {
+          currency: currencySymbol,
+          amount: totalCost.toLocaleString(getBcp47(locale), { minimumFractionDigits: 2 }),
+        })
+      );
     }
   }
 
@@ -212,25 +231,29 @@ export function generateDiscordMarkdown(
  */
 export function generateWhatsAppText(
   items: InstalledComponentItem[],
-  options: RigExportOptions
+  options: RigExportOptions,
+  locale: SupportedLocale = 'it',
+  currencySymbol = '€'
 ): string {
+  const t = (key: TranslationKey, params?: TranslationParams): string =>
+    translate(locale, key, params);
   const sorted = sortInstalledComponents(items);
-  const rigTitle = options.rigName || 'Mio PC';
+  const rigTitle = options.rigName || t('exp_wa_default_title');
   const detail = options.detailLevel;
 
   const lines: string[] = [];
-  lines.push(`🖥️ *SPECIFICHE PC — ${rigTitle}*`);
+  lines.push(t('exp_wa_header', { rigTitle }));
   if (options.buildYear) {
-    lines.push(`_Assemblato nel ${options.buildYear}_`);
+    lines.push(t('exp_wa_build_year', { year: options.buildYear }));
   }
   lines.push('');
 
   if (sorted.length === 0) {
-    lines.push('_(Nessun componente installato)_');
+    lines.push(t('exp_wa_empty'));
   } else {
     for (const item of sorted) {
       const emoji = CATEGORY_EMOJI[item.component.category] || '•';
-      const label = COMPONENT_CATEGORY_LABELS[item.component.category];
+      const label = getCategoryLabel(item.component.category, t);
       const mainText = formatQuickItem(item);
 
       if (detail === 'quick') {
@@ -239,10 +262,10 @@ export function generateWhatsAppText(
         let line = `${emoji} *${label}:* ${mainText}`;
         const meta: string[] = [];
         if (item.lastInstallEvent?.slotOrLocation) {
-          meta.push(`Pos: ${item.lastInstallEvent.slotOrLocation}`);
+          meta.push(t('exp_wa_pos', { slot: item.lastInstallEvent.slotOrLocation }));
         }
         if (options.includeCost && item.computed.totalPurchaseCost > 0) {
-          meta.push(`€ ${item.computed.totalPurchaseCost.toFixed(2)}`);
+          meta.push(`${currencySymbol} ${item.computed.totalPurchaseCost.toFixed(2)}`);
         }
         if (meta.length > 0) {
           line += `\n   ↳ _${meta.join(' | ')}_`;
@@ -256,7 +279,12 @@ export function generateWhatsAppText(
     const totalCost = sorted.reduce((sum, i) => sum + i.computed.totalPurchaseCost, 0);
     if (totalCost > 0) {
       lines.push('');
-      lines.push(`💰 *Valore Hardware Montato:* € ${totalCost.toLocaleString('it-IT', { minimumFractionDigits: 2 })}`);
+      lines.push(
+        t('exp_wa_total_cost', {
+          currency: currencySymbol,
+          amount: totalCost.toLocaleString(getBcp47(locale), { minimumFractionDigits: 2 }),
+        })
+      );
     }
   }
 
@@ -268,40 +296,48 @@ export function generateWhatsAppText(
  */
 export function generatePlainMarkdown(
   items: InstalledComponentItem[],
-  options: RigExportOptions
+  options: RigExportOptions,
+  locale: SupportedLocale = 'it',
+  currencySymbol = '€'
 ): string {
+  const t = (key: TranslationKey, params?: TranslationParams): string =>
+    translate(locale, key, params);
   const sorted = sortInstalledComponents(items);
-  const rigTitle = options.rigName || 'Specifiche Tecniche PC';
+  const rigTitle = options.rigName || t('exp_md_default_title');
   const detail = options.detailLevel;
-  const dateStr = new Date().toLocaleDateString('it-IT', { year: 'numeric', month: 'long', day: 'numeric' });
+  const dateStr = new Date().toLocaleDateString(getBcp47(locale), {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
 
   const lines: string[] = [];
   lines.push(`# ${rigTitle}`);
-  lines.push(`> Generato con PC Tracker il ${dateStr}`);
+  lines.push(t('exp_md_generated', { date: dateStr }));
   if (options.rigDescription) {
     lines.push(`> ${options.rigDescription}`);
   }
   lines.push('');
 
   if (sorted.length === 0) {
-    lines.push('_Nessun componente attualmente installato._');
+    lines.push(t('exp_md_empty'));
     return lines.join('\n');
   }
 
   if (detail === 'quick') {
-    lines.push('## Specifiche Hardware');
+    lines.push(t('exp_md_quick_heading'));
     lines.push('');
     for (const item of sorted) {
-      const catLabel = COMPONENT_CATEGORY_LABELS[item.component.category];
+      const catLabel = getCategoryLabel(item.component.category, t);
       lines.push(`- **${catLabel}**: ${formatQuickItem(item)}`);
     }
   } else {
-    lines.push('## Tabella Configurazione Attuale');
+    lines.push(t('exp_md_table_heading'));
     lines.push('');
-    lines.push('| Categoria | Componente | Specifiche / Note | Slot / Posizione |');
+    lines.push(t('exp_md_table_header'));
     lines.push('| :--- | :--- | :--- | :--- |');
     for (const item of sorted) {
-      const catLabel = COMPONENT_CATEGORY_LABELS[item.component.category];
+      const catLabel = getCategoryLabel(item.component.category, t);
       const name = `${item.component.brand} ${item.component.name}`.trim();
       const notes = (item.component.notes || item.component.model || '-').replace(/\|/g, '/');
       const slot = item.lastInstallEvent?.slotOrLocation || '-';
@@ -311,7 +347,12 @@ export function generatePlainMarkdown(
     if (options.includeCost) {
       const totalCost = sorted.reduce((sum, i) => sum + i.computed.totalPurchaseCost, 0);
       lines.push('');
-      lines.push(`**Costo Totale Hardware Montato:** € ${totalCost.toLocaleString('it-IT', { minimumFractionDigits: 2 })}`);
+      lines.push(
+        t('exp_md_total_cost', {
+          currency: currencySymbol,
+          amount: totalCost.toLocaleString(getBcp47(locale), { minimumFractionDigits: 2 }),
+        })
+      );
     }
   }
 

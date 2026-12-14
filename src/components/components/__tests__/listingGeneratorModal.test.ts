@@ -8,9 +8,15 @@ import {
   ComponentEvent,
   WarrantyInfo,
   ListingOptions,
-  LISTING_CONDITION_LABELS,
-  SHIPPING_OPTION_LABELS,
+  LISTING_CONDITIONS,
+  SHIPPING_OPTIONS,
 } from '../../../types';
+import {
+  translate,
+  SUPPORTED_LOCALES,
+  getListingConditionLabel,
+  getShippingOptionLabel,
+} from '../../../locales';
 
 describe('Listing Generator Modal & UI Logic (Task 2 / Tranche 3)', () => {
   const mockComponent: Component = {
@@ -158,15 +164,31 @@ describe('Listing Generator Modal & UI Logic (Task 2 / Tranche 3)', () => {
       expect(editedDescriptions['subito'] || original).toBe(original);
     });
 
-    it('tutti i selettori di condizione e spedizione sono mappati con label italiane chiare', () => {
-      expect(LISTING_CONDITION_LABELS.like_new).toContain('Come nuovo');
-      expect(LISTING_CONDITION_LABELS.excellent).toContain('Ottime condizioni');
-      expect(LISTING_CONDITION_LABELS.good).toContain('Buone condizioni');
-      expect(LISTING_CONDITION_LABELS.fair).toContain('Condizioni discrete');
+    it('tutti i selettori di condizione e spedizione sono mappati e localizzati su tutte le 6 lingue', () => {
+      const itT = (k: Parameters<typeof translate>[1], p?: Parameters<typeof translate>[2]) =>
+        translate('it', k, p);
 
-      expect(SHIPPING_OPTION_LABELS.both).toContain('Ritiro a mano o spedizione');
-      expect(SHIPPING_OPTION_LABELS.hand_only).toContain('Solo ritiro a mano');
-      expect(SHIPPING_OPTION_LABELS.shipping_only).toContain('Solo spedizione tracciata');
+      expect(LISTING_CONDITIONS).toEqual(['like_new', 'excellent', 'good', 'fair']);
+      expect(getListingConditionLabel('like_new', itT)).toContain('Come nuovo');
+      expect(getListingConditionLabel('excellent', itT)).toContain('Ottime condizioni');
+      expect(getListingConditionLabel('good', itT)).toContain('Buone condizioni');
+      expect(getListingConditionLabel('fair', itT)).toContain('Condizioni discrete');
+
+      expect(SHIPPING_OPTIONS).toEqual(['both', 'hand_only', 'shipping_only']);
+      expect(getShippingOptionLabel('both', itT)).toContain('Ritiro a mano o spedizione');
+      expect(getShippingOptionLabel('hand_only', itT)).toContain('Solo ritiro a mano');
+      expect(getShippingOptionLabel('shipping_only', itT)).toContain('Solo spedizione tracciata');
+
+      for (const locale of SUPPORTED_LOCALES) {
+        const locT = (k: Parameters<typeof translate>[1], p?: Parameters<typeof translate>[2]) =>
+          translate(locale, k, p);
+        for (const cond of LISTING_CONDITIONS) {
+          expect(getListingConditionLabel(cond, locT).length).toBeGreaterThan(3);
+        }
+        for (const ship of SHIPPING_OPTIONS) {
+          expect(getShippingOptionLabel(ship, locT).length).toBeGreaterThan(3);
+        }
+      }
     });
   });
 });

@@ -190,5 +190,35 @@ describe('rigExportEngine', () => {
       expect(text).toContain('| Categoria | Componente | Specifiche / Note | Slot / Posizione |');
       expect(text).toContain('**Costo Totale Hardware Montato:** € 974,50');
     });
+
+    it('supporta correttamente le altre lingue (en, es, fr, de, zh) con valute dedicate', () => {
+      const opts: RigExportOptions = {
+        detailLevel: 'detailed',
+        geminiPreset: 'upgrade',
+        rigName: 'My Rig',
+        buildYear: 2025,
+        includeCost: true,
+      };
+
+      const enGemini = generateGeminiPrompt(mockItems, opts, 'en', '$');
+      expect(enGemini).toContain('Here is the current hardware configuration of my My Rig:');
+      expect(enGemini).toContain('Purchase cost: $ 245.50');
+      expect(enGemini).not.toContain('Processore');
+
+      const deMarkdown = generatePlainMarkdown(mockItems, opts, 'de', '€');
+      expect(deMarkdown).toContain('## Aktuelle Konfigurationstabelle');
+      expect(deMarkdown).toContain('| Kategorie | Komponente | Spezifikationen / Notizen | Steckplatz / Position |');
+      expect(deMarkdown).not.toContain('Generato con PC Tracker');
+
+      const esWa = generateWhatsAppText(mockItems, opts, 'es', '€');
+      expect(esWa).toContain('ESPECIFICACIONES PC');
+      expect(esWa).not.toContain('Assemblato nel');
+
+      const frDiscord = generateDiscordMarkdown(mockItems, opts, 'fr', '€');
+      expect(frDiscord).toContain('*Configuration d’origine : 2025*');
+
+      const zhGemini = generateGeminiPrompt(mockItems, opts, 'zh', '¥');
+      expect(zhGemini).toContain('购入成本：¥ 245.50');
+    });
   });
 });

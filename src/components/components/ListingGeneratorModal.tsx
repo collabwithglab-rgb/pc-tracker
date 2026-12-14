@@ -9,8 +9,8 @@ import {
   MarketplacePlatform,
   ListingCondition,
   ShippingOption,
-  LISTING_CONDITION_LABELS,
-  SHIPPING_OPTION_LABELS,
+  LISTING_CONDITIONS,
+  SHIPPING_OPTIONS,
 } from '../../types';
 import { generateMarketplaceListings } from '../../domain';
 import {
@@ -23,7 +23,12 @@ import {
   RotateCcw,
   Sliders,
 } from 'lucide-react';
-import { useTranslation, getCategoryLabel } from '../../locales';
+import {
+  useTranslation,
+  getCategoryLabel,
+  getListingConditionLabel,
+  getShippingOptionLabel,
+} from '../../locales';
 
 export interface ListingGeneratorModalProps {
   isOpen: boolean;
@@ -44,7 +49,7 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
   warranty,
   receiptCount = 0,
 }) => {
-  const { t, currentCurrencySymbol } = useTranslation();
+  const { t, currentLocale, currentCurrencySymbol } = useTranslation();
   const [activeTab, setActiveTab] = useState<MarketplacePlatform>('subito');
 
   // Opzioni configurabili dell'annuncio
@@ -103,9 +108,11 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
       events,
       warranty,
       receiptCount,
-      currentOptions
+      currentOptions,
+      currentLocale,
+      currentCurrencySymbol
     );
-  }, [component, computed, events, warranty, receiptCount, currentOptions]);
+  }, [component, computed, events, warranty, receiptCount, currentOptions, currentLocale, currentCurrencySymbol]);
 
   const activeListing = useMemo(() => {
     switch (activeTab) {
@@ -188,13 +195,13 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
         <div className="listing-options-panel">
           <div className="listing-options-title">
             <Sliders size={14} color="var(--accent-primary)" />
-            <span>Parametri Annuncio</span>
+            <span>{t('listing_modal_params_title')}</span>
           </div>
 
           {/* Condizione Oggetto */}
           <div className="form-group">
             <label className="form-label" style={{ fontSize: '12px' }}>
-              Condizione Estetica / Funzionale
+              {t('listing_modal_cond_label')}
             </label>
             <select
               className="form-select"
@@ -202,9 +209,9 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
               value={condition}
               onChange={(e) => setCondition(e.target.value as ListingCondition)}
             >
-              {(Object.keys(LISTING_CONDITION_LABELS) as ListingCondition[]).map((k) => (
+              {LISTING_CONDITIONS.map((k) => (
                 <option key={k} value={k}>
-                  {LISTING_CONDITION_LABELS[k]}
+                  {getListingConditionLabel(k, t)}
                 </option>
               ))}
             </select>
@@ -218,7 +225,7 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
                 checked={hasOriginalBox}
                 onChange={(e) => setHasOriginalBox(e.target.checked)}
               />
-              <span>📦 Scatola originale inclusa</span>
+              <span>{t('listing_modal_box_check')}</span>
             </label>
 
             <label className="listing-checkbox-label">
@@ -227,7 +234,7 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
                 checked={hasAccessories}
                 onChange={(e) => setHasAccessories(e.target.checked)}
               />
-              <span>🔌 Accessori e cavi completi</span>
+              <span>{t('listing_modal_acc_check')}</span>
             </label>
 
             <label className="listing-checkbox-label">
@@ -236,14 +243,14 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
                 checked={smokeFreeNoMining}
                 onChange={(e) => setSmokeFreeNoMining(e.target.checked)}
               />
-              <span>🚭 Non fumatori, no mining</span>
+              <span>{t('listing_modal_env_check')}</span>
             </label>
           </div>
 
           {/* Modalità Consegna / Spedizione */}
           <div className="form-group">
             <label className="form-label" style={{ fontSize: '12px' }}>
-              Modalità di Consegna
+              {t('listing_modal_delivery_label')}
             </label>
             <select
               className="form-select"
@@ -251,9 +258,9 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
               value={shippingOption}
               onChange={(e) => setShippingOption(e.target.value as ShippingOption)}
             >
-              {(Object.keys(SHIPPING_OPTION_LABELS) as ShippingOption[]).map((k) => (
+              {SHIPPING_OPTIONS.map((k) => (
                 <option key={k} value={k}>
-                  {SHIPPING_OPTION_LABELS[k]}
+                  {getShippingOptionLabel(k, t)}
                 </option>
               ))}
             </select>
@@ -263,13 +270,13 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
           {(shippingOption === 'both' || shippingOption === 'hand_only') && (
             <div className="form-group">
               <label className="form-label" style={{ fontSize: '12px' }}>
-                Città / Zona per Ritiro a Mano
+                {t('listing_modal_city_label')}
               </label>
               <input
                 type="text"
                 className="form-input"
                 style={{ fontSize: '12.5px', padding: '6px 10px' }}
-                placeholder="Es. Roma Centro, Milano, Bologna..."
+                placeholder={t('listing_modal_city_placeholder')}
                 value={handDeliveryCity}
                 onChange={(e) => setHandDeliveryCity(e.target.value)}
               />
@@ -279,7 +286,7 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
           {/* Prezzo Richiesto (opzionale) */}
           <div className="form-group">
             <label className="form-label" style={{ fontSize: '12px' }}>
-              Prezzo Richiesto ({currentCurrencySymbol}, opzionale)
+              {t('listing_modal_price_label', { currency: currentCurrencySymbol })}
             </label>
             <input
               type="number"
@@ -287,7 +294,7 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
               step="1"
               className="form-input font-mono"
               style={{ fontSize: '12.5px', padding: '6px 10px' }}
-              placeholder="Es. 450"
+              placeholder={t('listing_modal_price_placeholder')}
               value={askingPrice}
               onChange={(e) => setAskingPrice(e.target.value)}
             />
@@ -296,12 +303,12 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
           {/* Note Personali Aggiuntive */}
           <div className="form-group">
             <label className="form-label" style={{ fontSize: '12px' }}>
-              Note Aggiuntive Personali
+              {t('listing_modal_notes_label')}
             </label>
             <textarea
               className="form-textarea"
               style={{ fontSize: '12px', padding: '6px 10px', minHeight: '60px' }}
-              placeholder="Note extra, motivo vendita o dettagli aggiuntivi..."
+              placeholder={t('listing_modal_notes_placeholder')}
               value={customNotes}
               onChange={(e) => setCustomNotes(e.target.value)}
             />
@@ -351,10 +358,10 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
               aria-selected={activeTab === 'ai_prompt'}
               className={`listing-tab-btn ${activeTab === 'ai_prompt' ? 'active' : ''}`}
               onClick={() => setActiveTab('ai_prompt')}
-              title="Super-Prompt pronto per ChatGPT, Claude o Gemini"
+              title={t('listing_modal_ai_tab_tooltip')}
             >
               <Bot size={14} />
-              <span>Prompt IA</span>
+              <span>{t('listing_modal_ai_tab_label')}</span>
             </button>
           </div>
 
@@ -362,10 +369,12 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
           <div className="listing-title-box">
             <div className="listing-title-header">
               <span style={{ fontWeight: 600 }}>
-                {activeTab === 'ai_prompt' ? 'Oggetto / Scopo Prompt' : 'Titolo Ottimizzato Annuncio'}
+                {activeTab === 'ai_prompt'
+                  ? t('listing_modal_ai_subject_label')
+                  : t('listing_modal_title_label')}
               </span>
               <span className="listing-char-badge">
-                {activeListing.title.length} {activeTab === 'ebay' ? '/ 80' : '/ 100'} char
+                {activeListing.title.length} {activeTab === 'ebay' ? '/ 80' : '/ 100'} {t('listing_modal_char_unit')}
               </span>
             </div>
 
@@ -382,10 +391,10 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
                 className={`btn btn-secondary micro-press ${copiedFeedback === 'title' ? 'listing-copy-btn-success' : ''}`}
                 style={{ fontSize: '12px', padding: '7px 12px', flexShrink: 0 }}
                 onClick={() => copyToClipboard(activeListing.title, 'title')}
-                title="Copia solo il titolo"
+                title={t('listing_modal_copy_title_tooltip')}
               >
                 {copiedFeedback === 'title' ? <Check size={14} /> : <Copy size={14} />}
-                <span>{copiedFeedback === 'title' ? 'Copiato!' : 'Copia'}</span>
+                <span>{copiedFeedback === 'title' ? t('listing_gen_copied') : t('action_copy')}</span>
               </button>
             </div>
           </div>
@@ -395,8 +404,8 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
             <div className="listing-title-header">
               <span style={{ fontWeight: 600 }}>
                 {activeTab === 'ai_prompt'
-                  ? 'Testo Prompt Completo (da incollare in ChatGPT/Claude/Gemini)'
-                  : 'Testo Completo Annuncio'}
+                  ? t('listing_modal_ai_body_label')
+                  : t('listing_modal_body_label')}
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 {isCurrentDescriptionEdited && (
@@ -405,14 +414,14 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
                     className="btn btn-ghost"
                     style={{ fontSize: '11px', padding: '2px 6px', height: '22px', color: 'var(--accent-amber)' }}
                     onClick={handleResetToGenerated}
-                    title="Annulla le modifiche manuali e ripristina il testo generato automaticamente"
+                    title={t('listing_modal_restore_tooltip')}
                   >
                     <RotateCcw size={11} />
-                    <span>Ripristina</span>
+                    <span>{t('action_reset')}</span>
                   </button>
                 )}
                 <span className="listing-char-badge">
-                  {displayedDescription.length} caratteri
+                  {t('listing_modal_chars_count', { count: displayedDescription.length })}
                 </span>
               </div>
             </div>
@@ -421,7 +430,7 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
               className="listing-textarea"
               value={displayedDescription}
               onChange={handleDescriptionChange}
-              placeholder="Testo generato..."
+              placeholder={t('listing_modal_textarea_placeholder')}
             />
           </div>
 
@@ -457,8 +466,8 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
                   {copiedFeedback === 'description'
                     ? t('listing_gen_copied')
                     : activeTab === 'ai_prompt'
-                    ? 'Copia Prompt'
-                    : 'Copia Descrizione'}
+                    ? t('listing_modal_copy_prompt_btn')
+                    : t('listing_modal_copy_desc_btn')}
                 </span>
               </button>
 
