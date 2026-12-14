@@ -6,7 +6,7 @@ import { ComponentReceipt } from './receipt';
 import { MaintenanceEntry } from './maintenance';
 import { TuningProfile } from './tuning';
 import { OptimizationExecutionRecord } from './optimizationHistory';
-import { SchedulerSettings, ReminderInteraction } from './scheduler';
+import { SchedulerSettings, ReminderInteraction, MaintenanceRoutine } from './scheduler';
 
 export type UIDensity = 'comfortable' | 'compact';
 export type UIModePreference = 'overview' | 'detailed';
@@ -64,6 +64,10 @@ export interface AppSettings {
   // Smart Maintenance Scheduler (Tranche 2)
   scheduler?: SchedulerSettings;
   reminderInteractions?: Record<string, ReminderInteraction>;
+  maintenanceRoutines?: MaintenanceRoutine[];
+
+  // Local AI Workspace folder path (Coding Agent Bridge)
+  aiWorkspacePath?: string;
 
   // Retrocompatibilità
   customCategories?: string[];

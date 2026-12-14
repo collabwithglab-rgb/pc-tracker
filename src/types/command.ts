@@ -23,6 +23,7 @@ export type CommandActionId =
   | 'import-backup'
   | 'create-checkpoint'
   | 'compare-rigs'
+  | 'open-ai-assistant'
   | 'open-wiki'
   | 'open-settings';
 

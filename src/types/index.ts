@@ -21,3 +21,4 @@ export * from './optimizationHistory';
 export * from './scheduler';
 export * from './diagnostics';
 export * from './i18n';
+export * from './aiIntegration';

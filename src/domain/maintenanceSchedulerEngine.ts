@@ -17,6 +17,9 @@ import {
   MaintenanceEntry,
   SystemFactsInput,
   MaintenanceReminder,
+  MaintenanceRoutine,
+  MaintenanceType,
+  MAINTENANCE_TYPE_LABELS,
   SchedulerSettings,
   SchedulerNotificationMode,
   SchedulerLeadTimeDays,
@@ -122,6 +125,65 @@ export function normalizeReminderInteractions(raw: unknown): Record<string, Remi
   return result;
 }
 
+const VALID_MAINTENANCE_TYPES = new Set<string>(Object.keys(MAINTENANCE_TYPE_LABELS));
+
+/**
+ * Normalizza e valida le routine ricorrenti di manutenzione memorizzate in AppSettings.
+ */
+export function normalizeMaintenanceRoutines(raw: unknown): MaintenanceRoutine[] {
+  if (!Array.isArray(raw)) return [];
+
+  const seenIds = new Set<string>();
+  const normalized: MaintenanceRoutine[] = [];
+
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const r = item as Record<string, unknown>;
+    const id = typeof r.id === 'string' ? r.id.trim() : '';
+    const title = typeof r.title === 'string' ? r.title.trim() : '';
+    const type = typeof r.type === 'string' && VALID_MAINTENANCE_TYPES.has(r.type)
+      ? (r.type as MaintenanceType)
+      : 'other';
+    const intervalRaw = typeof r.intervalDays === 'number' ? Math.floor(r.intervalDays) : NaN;
+
+    if (!id || seenIds.has(id) || !title || isNaN(intervalRaw) || intervalRaw < 1 || intervalRaw > 1825) {
+      continue;
+    }
+
+    seenIds.add(id);
+    const lastCompletedDate =
+      typeof r.lastCompletedDate === 'string' && isValidISODateString(r.lastCompletedDate)
+        ? r.lastCompletedDate
+        : undefined;
+    const componentIds = Array.isArray(r.componentIds)
+      ? r.componentIds.filter((c): c is string => typeof c === 'string' && c.trim().length > 0)
+      : undefined;
+
+    normalized.push({
+      id,
+      title: title.slice(0, 120),
+      type,
+      intervalDays: intervalRaw,
+      enabled: typeof r.enabled === 'boolean' ? r.enabled : true,
+      ...(typeof r.notes === 'string' && r.notes.trim() ? { notes: r.notes.trim() } : {}),
+      ...(lastCompletedDate ? { lastCompletedDate } : {}),
+      ...(componentIds && componentIds.length > 0 ? { componentIds } : {}),
+    });
+  }
+
+  return normalized;
+}
+
+function addDaysToIsoDate(isoDate: string, days: number): string | null {
+  if (!isValidISODateString(isoDate)) return null;
+  const [y, m, d] = isoDate.split('-').map((n) => parseInt(n, 10));
+  const utc = new Date(Date.UTC(y, m - 1, d + days));
+  const yr = utc.getUTCFullYear();
+  const mo = String(utc.getUTCMonth() + 1).padStart(2, '0');
+  const da = String(utc.getUTCDate()).padStart(2, '0');
+  return `${yr}-${mo}-${da}`;
+}
+
 /**
  * Estrae la porzione di data di calendario 'YYYY-MM-DD' da un timestamp ISO o da una stringa data.
  * Garantisce confronti deterministici indipendenti da conversioni implicite di fuso orario.
@@ -209,6 +271,10 @@ export interface EvaluateMaintenanceRemindersInput {
    */
   maintenanceEntries?: MaintenanceEntry[];
   /**
+   * Routine ricorrenti configurate (manualmente o tramite AI ChangeSet)
+   */
+  routines?: MaintenanceRoutine[];
+  /**
    * Storico esecuzioni per verifiche pendenti
    */
   optimizationHistory?: OptimizationExecutionRecord[];
@@ -231,6 +297,7 @@ export function evaluateMaintenanceReminders({
   recommendations: rawRecommendations = [],
   facts,
   maintenanceEntries = [],
+  routines = [],
   optimizationHistory = [],
   settings: partialSettings,
   interactions = [],
@@ -385,6 +452,98 @@ export function evaluateMaintenanceReminders({
         isNotificationEligible: true,
         explanation: translate(locale, 'sched_maint_soon_expl', {
           date: formatDate(entry.nextDueDate, 'DD/MM/YYYY'),
+        }),
+      });
+    }
+  }
+
+  // B1b. User-configured recurring maintenance routines
+  const normalizedRoutines = normalizeMaintenanceRoutines(routines);
+  for (const routine of normalizedRoutines) {
+    if (!routine.enabled) continue;
+
+    // Find the most recent maintenance entry matching this routine's type (and overlapping componentIds if specified)
+    const matchingEntries = maintenanceEntries
+      .filter((entry) => {
+        if (entry.type !== routine.type) return false;
+        if (!isValidISODateString(entry.date)) return false;
+        if (routine.componentIds && routine.componentIds.length > 0 && entry.componentIds && entry.componentIds.length > 0) {
+          return entry.componentIds.some((cid) => routine.componentIds!.includes(cid));
+        }
+        return true;
+      })
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    const latestEntryDate = matchingEntries[0]?.date;
+    let baseDate: string | undefined = latestEntryDate;
+    if (routine.lastCompletedDate && (!baseDate || routine.lastCompletedDate > baseDate)) {
+      baseDate = routine.lastCompletedDate;
+    }
+
+    const id = `rem-routine-${routine.id}`;
+
+    if (!baseDate) {
+      remindersMap.set(id, {
+        id,
+        type: 'MAINTENANCE_REMINDER',
+        title: translate(locale, 'sched_routine_never_done', { title: routine.title }),
+        description: routine.notes || translate(locale, 'sched_routine_desc', { days: routine.intervalDays }),
+        urgency: 'action_required',
+        target: routine.title,
+        category: routine.type,
+        routineId: routine.id,
+        daysRemaining: 0,
+        isNotificationEligible: true,
+        explanation: translate(locale, 'sched_routine_expl_initial', { days: routine.intervalDays }),
+      });
+      continue;
+    }
+
+    const dueDate = addDaysToIsoDate(baseDate, routine.intervalDays);
+    if (!dueDate) continue;
+
+    const daysRemaining = computeDaysRemaining(dueDate, currentLocalDate);
+    if (daysRemaining === null) continue;
+
+    if (daysRemaining < 0) {
+      const overdueDays = Math.abs(daysRemaining);
+      remindersMap.set(id, {
+        id,
+        type: 'MAINTENANCE_REMINDER',
+        title: translate(locale, 'sched_routine_overdue', { title: routine.title, count: overdueDays }),
+        description: routine.notes || translate(locale, 'sched_routine_desc', { days: routine.intervalDays }),
+        urgency: 'overdue',
+        target: routine.title,
+        category: routine.type,
+        routineId: routine.id,
+        dueDate,
+        daysRemaining,
+        isNotificationEligible: true,
+        explanation: translate(locale, 'sched_routine_expl_due', {
+          date: formatDate(dueDate, 'DD/MM/YYYY'),
+          days: routine.intervalDays,
+        }),
+      });
+    } else if (daysRemaining <= settings.leadTimeDays) {
+      const title =
+        daysRemaining === 0
+          ? translate(locale, 'sched_routine_due_today', { title: routine.title })
+          : translate(locale, 'sched_routine_due_in', { title: routine.title, count: daysRemaining });
+      remindersMap.set(id, {
+        id,
+        type: 'MAINTENANCE_REMINDER',
+        title,
+        description: routine.notes || translate(locale, 'sched_routine_desc', { days: routine.intervalDays }),
+        urgency: daysRemaining === 0 ? 'action_required' : 'due_soon',
+        target: routine.title,
+        category: routine.type,
+        routineId: routine.id,
+        dueDate,
+        daysRemaining,
+        isNotificationEligible: true,
+        explanation: translate(locale, 'sched_routine_expl_due', {
+          date: formatDate(dueDate, 'DD/MM/YYYY'),
+          days: routine.intervalDays,
         }),
       });
     }

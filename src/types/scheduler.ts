@@ -109,6 +109,21 @@ export interface ReminderInteraction {
 }
 
 /**
+ * Routine ricorrente di manutenzione configurabile (manualmente o tramite AI ChangeSet).
+ * Viene tradotta in MaintenanceReminder derivati da evaluateMaintenanceReminders.
+ */
+export interface MaintenanceRoutine {
+  id: string;
+  title: string;
+  type: MaintenanceType;
+  intervalDays: number;
+  enabled: boolean;
+  notes?: string;
+  lastCompletedDate?: string;
+  componentIds?: string[];
+}
+
+/**
  * Entità pura e derivata del promemoria di manutenzione.
  */
 export interface MaintenanceReminder {
@@ -122,6 +137,7 @@ export interface MaintenanceReminder {
   actionId?: string;                         // Riferimento all'azione Windows se eseguibile in 1-click
   recommendationId?: string;                 // Riferimento alla raccomandazione originale
   maintenanceEntryId?: string;               // Riferimento all'intervento nel diario se applicabile
+  routineId?: string;                        // Riferimento alla routine periodica se applicabile
   executionRecordId?: string;                // Riferimento al record di esecuzione storica se applicabile
   dueDate?: string;                          // Data di scadenza ISO 'YYYY-MM-DD' se applicabile
   daysRemaining?: number;                    // Giorni rimanenti (negativi = scaduto)

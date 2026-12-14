@@ -14,6 +14,7 @@ import {
   DEFAULT_SCHEDULER_SETTINGS,
   SupportedLocale,
   SupportedCurrency,
+  AiPatchCommitPayload,
 } from '../types';
 import { APP_VERSION } from '../constants/version';
 import {
@@ -30,11 +31,13 @@ import {
   saveComponentWithEventsAtomic,
   saveBatchComponentsWithEventsAtomic,
   BatchComponentWithEventsItem,
+  applyAiPatchAtomic,
 } from './indexedDB';
 import { CURRENT_SCHEMA_VERSION } from './migrations';
 import {
   normalizeSchedulerSettings,
   normalizeReminderInteractions,
+  normalizeMaintenanceRoutines,
 } from '../domain';
 import { isSupportedLocale, detectSystemLocale } from '../locales/registry';
 import {
@@ -168,6 +171,12 @@ export function normalizeSettings(rawSettings: unknown): AppSettings {
         : DEFAULT_SETTINGS.autoCloseMovementModal,
     scheduler: normalizeSchedulerSettings(s.scheduler),
     reminderInteractions: normalizeReminderInteractions(s.reminderInteractions),
+    ...(Array.isArray(s.maintenanceRoutines) && s.maintenanceRoutines.length > 0
+      ? { maintenanceRoutines: normalizeMaintenanceRoutines(s.maintenanceRoutines) }
+      : {}),
+    ...(typeof s.aiWorkspacePath === 'string' && s.aiWorkspacePath.trim()
+      ? { aiWorkspacePath: s.aiWorkspacePath.trim() }
+      : {}),
     customCategories: Array.isArray(s.customCategories) ? s.customCategories : undefined,
   };
 }
@@ -319,6 +328,21 @@ export async function commitBatchComponentsWithEventsAtomic(
   settingsToUpdate?: AppSettings
 ): Promise<void> {
   await saveBatchComponentsWithEventsAtomic(items, settingsToUpdate);
+}
+
+/**
+ * Commits a validated AiPatchCommitPayload atomically into IndexedDB.
+ */
+export async function commitAiPatchAtomic(payload: AiPatchCommitPayload): Promise<void> {
+  await applyAiPatchAtomic({
+    mode: payload.mode,
+    componentsToPut: payload.componentsToPut,
+    eventsToPut: payload.eventsToPut,
+    upgradesToPut: payload.upgradesToPut,
+    maintenanceToPut: payload.maintenanceToPut,
+    tuningProfilesToPut: payload.tuningProfilesToPut,
+    settingsToSave: payload.settingsToSave ? normalizeSettings(payload.settingsToSave) : undefined,
+  });
 }
 
 /**

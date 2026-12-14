@@ -874,3 +874,85 @@ export async function clearOptimizationHistoryAtomic(): Promise<void> {
   });
 }
 
+export interface ApplyAiPatchAtomicParams {
+  mode: 'merge' | 'replace_rig_data';
+  componentsToPut: Component[];
+  eventsToPut: ComponentEvent[];
+  upgradesToPut: Upgrade[];
+  maintenanceToPut: MaintenanceEntry[];
+  tuningProfilesToPut: TuningProfile[];
+  settingsToSave?: AppSettings;
+}
+
+/**
+ * Applies a validated AI ChangeSet in a single multi-store ACID IndexedDB transaction.
+ * - In 'merge' mode: upserts only affected records without clearing any store.
+ * - In 'replace_rig_data' mode: replaces components, events and upgrades while strictly
+ *   preserving RECEIPTS, CHECKPOINTS and OPTIMIZATION_HISTORY.
+ */
+export async function applyAiPatchAtomic(params: ApplyAiPatchAtomicParams): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const storeNames: StoreName[] = [
+      STORES.COMPONENTS,
+      STORES.EVENTS,
+      STORES.UPGRADES,
+      STORES.METADATA,
+    ];
+    const hasMaintenanceStore = db.objectStoreNames.contains(STORES.MAINTENANCE);
+    if (hasMaintenanceStore) storeNames.push(STORES.MAINTENANCE);
+    const hasTuningStore = db.objectStoreNames.contains(STORES.TUNING);
+    if (hasTuningStore) storeNames.push(STORES.TUNING);
+
+    const tx = db.transaction(storeNames, 'readwrite');
+    const compStore = tx.objectStore(STORES.COMPONENTS);
+    const eventStore = tx.objectStore(STORES.EVENTS);
+    const upgradeStore = tx.objectStore(STORES.UPGRADES);
+    const metaStore = tx.objectStore(STORES.METADATA);
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(new Error('AI patch atomic transaction aborted and rolled back.'));
+
+    try {
+      if (params.mode === 'replace_rig_data') {
+        compStore.clear();
+        eventStore.clear();
+        upgradeStore.clear();
+      }
+
+      for (const comp of params.componentsToPut) {
+        compStore.put(comp);
+      }
+      for (const ev of params.eventsToPut) {
+        eventStore.put(ev);
+      }
+      for (const up of params.upgradesToPut) {
+        upgradeStore.put(up);
+      }
+
+      if (hasMaintenanceStore && params.maintenanceToPut.length > 0) {
+        const maintStore = tx.objectStore(STORES.MAINTENANCE);
+        for (const m of params.maintenanceToPut) {
+          maintStore.put(m);
+        }
+      }
+
+      if (hasTuningStore && params.tuningProfilesToPut.length > 0) {
+        const tuningStore = tx.objectStore(STORES.TUNING);
+        for (const tp of params.tuningProfilesToPut) {
+          tuningStore.put(tp);
+        }
+      }
+
+      if (params.settingsToSave) {
+        metaStore.put({ key: 'settings', value: params.settingsToSave });
+      }
+      metaStore.put({ key: 'initialized', value: true });
+    } catch (err) {
+      tx.abort();
+      reject(err);
+    }
+  });
+}
+

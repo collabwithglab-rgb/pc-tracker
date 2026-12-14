@@ -36,6 +36,7 @@ import {
   OptimizationRecommendation,
   SystemFactsInput,
   SupportedCurrency,
+  AiPatchCommitPayload,
 } from '../types';
 import {
   isSupportedCurrency,
@@ -54,6 +55,7 @@ import {
   commitComponentWithEventsAtomic,
   commitBatchComponentsWithEventsAtomic,
   BatchComponentWithEventsItem,
+  commitAiPatchAtomic,
   deleteComponent as dbDeleteComponent,
   deleteEvent as dbDeleteEvent,
   isDatabaseInitialized,
@@ -277,6 +279,7 @@ export interface PCStoreState {
   updateSettings: (updates: Partial<AppSettings>) => Promise<void>;
   resetSettingsToDefault: () => Promise<void>;
   importQuickSetupData: (input: QuickSetupImportInput) => Promise<void>;
+  applyAiPatch: (payload: AiPatchCommitPayload) => Promise<void>;
 
   // Checkpoint & Memoria Storica Congelata
   checkpoints: Checkpoint[];
@@ -1442,6 +1445,30 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   };
 
   /**
+   * Applies a deterministically validated AI ChangeSet atomically into IndexedDB.
+   */
+  const handleApplyAiPatch = async (payload: AiPatchCommitPayload): Promise<void> => {
+    try {
+      await commitAiPatchAtomic(payload);
+      await reloadFromDB();
+      const totalCount =
+        payload.counts.componentsCreated +
+        payload.counts.componentsUpdated +
+        payload.counts.eventsAdded +
+        payload.counts.upgradesAdded +
+        payload.counts.maintenanceAdded +
+        payload.counts.tuningAdded +
+        payload.counts.routinesUpserted +
+        (payload.counts.settingsChanged ? 1 : 0);
+      showNotification('success', tr('ai_toast_patch_applied', { count: totalCount }));
+    } catch (err) {
+      const msg = tr('ai_toast_patch_error', { error: (err as Error).message });
+      showNotification('error', msg);
+      throw err;
+    }
+  };
+
+  /**
    * Calcola lo stato di garanzia e i giorni residui per un componente.
    */
   const getComponentWarranty = (componentId: string): WarrantyInfo => {
@@ -1748,13 +1775,14 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     return evaluateMaintenanceReminders({
       recommendations: [],
       maintenanceEntries: data.maintenance || [],
+      routines: data.settings.maintenanceRoutines || [],
       optimizationHistory: data.optimizationHistory || [],
       settings: schedulerSettings,
       interactions: reminderInteractions,
       currentTimestamp: new Date().toISOString(),
       locale: lang,
     });
-  }, [data.maintenance, data.optimizationHistory, schedulerSettings, reminderInteractions, lang]);
+  }, [data.maintenance, data.settings.maintenanceRoutines, data.optimizationHistory, schedulerSettings, reminderInteractions, lang]);
 
   const computeMaintenanceReminders = (
     recommendations: OptimizationRecommendation[] = [],
@@ -1765,6 +1793,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       recommendations,
       facts,
       maintenanceEntries: data.maintenance || [],
+      routines: data.settings.maintenanceRoutines || [],
       optimizationHistory: data.optimizationHistory || [],
       settings: schedulerSettings,
       interactions: reminderInteractions,
@@ -1918,6 +1947,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       updateSettings,
       resetSettingsToDefault,
       importQuickSetupData: handleImportQuickSetupData,
+      applyAiPatch: handleApplyAiPatch,
       createCheckpointFromCurrent,
       createCheckpointFromPosition,
       updateCheckpoint: handleUpdateCheckpoint,
