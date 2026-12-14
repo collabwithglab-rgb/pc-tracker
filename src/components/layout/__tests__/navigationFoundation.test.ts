@@ -90,13 +90,13 @@ describe('Navigation Foundation Suite (Session 5 - Phase 1)', () => {
       expect(normalizeMaintenanceTab('windows')).toBe('windows');
       expect(normalizeMaintenanceTab('registro')).toBe('registro');
       expect(normalizeMaintenanceTab('tuning')).toBe('tuning');
-      expect(normalizeMaintenanceTab('invalid')).toBe('registro');
-      expect(normalizeMaintenanceTab(undefined)).toBe('registro');
+      expect(normalizeMaintenanceTab('invalid')).toBe('panoramica');
+      expect(normalizeMaintenanceTab(undefined)).toBe('panoramica');
     });
 
     it('simula la transizione di requestedTab su pagina già montata', () => {
-      // Stato iniziale della pagina Maintenance (default 'registro')
-      let activeTab: MaintenanceTab = 'registro';
+      // Stato iniziale della pagina Maintenance (default 'panoramica' — UX-01)
+      let activeTab: MaintenanceTab = 'panoramica';
 
       const simulateRequestedTabChange = (requestedTab?: MaintenanceTab) => {
         if (requestedTab && VALID_MAINTENANCE_TABS.includes(requestedTab)) {
@@ -104,7 +104,7 @@ describe('Navigation Foundation Suite (Session 5 - Phase 1)', () => {
         }
       };
 
-      expect(activeTab).toBe('registro');
+      expect(activeTab).toBe('panoramica');
 
       // Nuova navigazione profonda verso 'windows' mentre la pagina è già montata
       simulateRequestedTabChange('windows');
@@ -138,9 +138,7 @@ describe('Navigation Foundation Suite (Session 5 - Phase 1)', () => {
 
         if (dest.componentId) {
           state.selectedComponentId = dest.componentId;
-          state.componentReferrerSection = dest.referrer || (state.currentSection !== 'archive' ? state.currentSection : null);
-          state.currentSection = 'archive';
-          state.activeSubTab = null;
+          state.componentReferrerSection = dest.referrer || state.currentSection;
           return;
         }
 
@@ -152,17 +150,14 @@ describe('Navigation Foundation Suite (Session 5 - Phase 1)', () => {
 
       const selectComponent = (id: string, referrer?: NavSection) => {
         state.selectedComponentId = id;
-        state.componentReferrerSection = referrer || (state.currentSection !== 'archive' ? state.currentSection : null);
-        state.currentSection = 'archive';
-        state.activeSubTab = null;
+        state.componentReferrerSection = referrer || state.currentSection;
       };
 
       const backFromComponentDetail = () => {
-        const targetSection = state.componentReferrerSection || 'archive';
+        const targetSection = state.componentReferrerSection || state.currentSection;
         state.selectedComponentId = null;
         state.componentReferrerSection = null;
         state.currentSection = targetSection;
-        state.activeSubTab = null;
       };
 
       return {
@@ -181,9 +176,9 @@ describe('Navigation Foundation Suite (Session 5 - Phase 1)', () => {
         activeSubTab: null,
       });
 
-      // L'utente apre un componente dal feed della Dashboard
+      // L'utente apre un componente dal feed della Dashboard (UX-03: Sidebar resta su Dashboard)
       app.selectComponent('gpu-4090');
-      expect(app.getState().currentSection).toBe('archive');
+      expect(app.getState().currentSection).toBe('dashboard');
       expect(app.getState().selectedComponentId).toBe('gpu-4090');
       expect(app.getState().componentReferrerSection).toBe('dashboard');
 
@@ -203,7 +198,7 @@ describe('Navigation Foundation Suite (Session 5 - Phase 1)', () => {
       });
 
       app.selectComponent('cpu-7800x3d');
-      expect(app.getState().currentSection).toBe('archive');
+      expect(app.getState().currentSection).toBe('current-rig');
       expect(app.getState().selectedComponentId).toBe('cpu-7800x3d');
       expect(app.getState().componentReferrerSection).toBe('current-rig');
 
@@ -266,7 +261,7 @@ describe('Navigation Foundation Suite (Session 5 - Phase 1)', () => {
       });
 
       app.selectComponent('ram-64gb');
-      expect(app.getState().componentReferrerSection).toBeNull();
+      expect(app.getState().componentReferrerSection).toBe('archive');
 
       app.backFromComponentDetail();
       expect(app.getState().currentSection).toBe('archive');

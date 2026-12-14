@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   TrendingUp,
   ShoppingBag,
@@ -40,9 +40,12 @@ interface StatsPageProps {
   onOpenWikiArticle?: (articleId: string) => void;
 }
 
+export const LONGEVITY_INITIAL_LIMIT = 10;
+
 export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenWikiArticle }) => {
   const { rigStats } = usePCStore();
   const { t, formatCurrency } = useTranslation();
+  const [showAllLongevity, setShowAllLongevity] = useState(false);
 
   const {
     timeRange,
@@ -62,16 +65,6 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
   if (timeRange.totalComponentsCount === 0) {
     return (
       <div className="stats-page-container">
-        <div className="stats-header-banner">
-          <div>
-            <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
-              {t('stats_title')}
-            </h2>
-            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-              {t('stats_subtitle')}
-            </p>
-          </div>
-        </div>
         <div
           style={{
             textAlign: 'center',
@@ -96,16 +89,8 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
 
   return (
     <div className="stats-page-container">
-      {/* HEADER BANNER CON ARCO TEMPORALE */}
-      <div className="stats-header-banner">
-        <div>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>
-            {t('stats_title')}
-          </h2>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-            {t('stats_subtitle')}
-          </p>
-        </div>
+      {/* BARRA CONTROLLI CONTESTUALE CON ARCO TEMPORALE (titolo già nell'Header globale — UX-04) */}
+      <div className="stats-header-banner" style={{ justifyContent: 'flex-end' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           {onOpenWikiArticle && (
             <button
@@ -514,7 +499,10 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
               </tr>
             </thead>
             <tbody>
-              {longevity.componentDurations.map((item) => (
+              {(showAllLongevity
+                ? longevity.componentDurations
+                : longevity.componentDurations.slice(0, LONGEVITY_INITIAL_LIMIT)
+              ).map((item) => (
                 <tr
                   key={item.id}
                   style={{ cursor: onSelectComponent ? 'pointer' : 'default' }}
@@ -557,6 +545,27 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
               )}
             </tbody>
           </table>
+          {longevity.componentDurations.length > LONGEVITY_INITIAL_LIMIT && (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                padding: '12px 16px',
+                borderTop: '1px solid var(--border-subtle)',
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setShowAllLongevity((prev) => !prev)}
+                id="btn-stats-toggle-longevity"
+              >
+                {showAllLongevity
+                  ? t('stats_longevity_show_less', { limit: LONGEVITY_INITIAL_LIMIT })
+                  : t('stats_longevity_show_all', { count: longevity.componentDurations.length })}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 

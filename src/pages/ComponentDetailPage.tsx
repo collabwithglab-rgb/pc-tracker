@@ -30,6 +30,7 @@ import {
 import { EventEditModal, ReceiptVaultModal, ListingGeneratorModal } from '../components/components';
 import { MaintenanceEntryModal, TuningProfileModal, BiosParameterCardModal } from '../components/maintenance';
 import { HardwareIconBadge } from '../components/common/ComponentIcon';
+import { ConfirmModal } from '../components/common/ConfirmModal';
 import { useI18n, TranslationKey } from '../locales';
 import {
   ArrowLeft,
@@ -118,6 +119,32 @@ interface ComponentDetailPageProps {
   onDisposal?: (component: Component) => void;
 }
 
+export function getComponentDetailBackLabelKey(referrer?: NavSection | null): TranslationKey {
+  switch (referrer) {
+    case 'dashboard':
+      return 'detail_back_dashboard';
+    case 'current-rig':
+      return 'detail_back_current_rig';
+    case 'time-travel':
+      return 'detail_back_time_travel';
+    case 'upgrades':
+      return 'detail_back_upgrades';
+    case 'marketplace':
+      return 'detail_back_marketplace';
+    case 'stats':
+      return 'detail_back_stats';
+    case 'maintenance':
+      return 'detail_back_maintenance';
+    case 'wiki':
+      return 'detail_back_wiki';
+    case 'settings':
+      return 'detail_back_settings';
+    case 'archive':
+    default:
+      return 'detail_back_archive';
+  }
+}
+
 export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
   componentId,
   onBack,
@@ -148,6 +175,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
     deleteTuningProfile,
     settings,
     updateSettings,
+    showNotification,
   } = usePCStore();
 
   const { t, formatCurrency, formatDate, currentLocale } = useI18n();
@@ -183,6 +211,10 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
 
   const [isBiosCardModalOpen, setIsBiosCardModalOpen] = useState(false);
   const [biosCardProfile, setBiosCardProfile] = useState<TuningProfile | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   // Stato e caricamento asincrono per la Cassaforte Ricevute (Zero-Heap RAM)
   const [receipts, setReceipts] = useState<ComponentReceipt[]>([]);
@@ -197,21 +229,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
   const events = getComponentEvents(componentId);
 
   const getBackLabel = (referrer?: NavSection | null): string => {
-    switch (referrer) {
-      case 'dashboard':
-        return t('detail_back_dashboard');
-      case 'current-rig':
-        return t('detail_back_current_rig');
-      case 'upgrades':
-        return t('detail_back_upgrades');
-      case 'marketplace':
-        return t('detail_back_marketplace');
-      case 'stats':
-        return t('detail_back_stats');
-      case 'archive':
-      default:
-        return t('detail_back_archive');
-    }
+    return t(getComponentDetailBackLabelKey(referrer));
   };
 
   const getStatusLabel = (status: string) => {
@@ -251,14 +269,17 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
     setIsMaintenanceModalOpen(true);
   };
 
-  const handleDeleteMaintenance = async (entry: MaintenanceEntry) => {
-    if (window.confirm(t('detail_maintenance_delete_confirm', { title: entry.title }))) {
-      try {
-        await deleteMaintenanceEntry(entry.id);
-      } catch (err) {
-        alert((err as Error).message);
-      }
-    }
+  const handleDeleteMaintenance = (entry: MaintenanceEntry) => {
+    setPendingConfirm({
+      message: t('detail_maintenance_delete_confirm', { title: entry.title }),
+      onConfirm: async () => {
+        try {
+          await deleteMaintenanceEntry(entry.id);
+        } catch (err) {
+          showNotification('error', (err as Error).message);
+        }
+      },
+    });
   };
 
   const handleOpenNewTuning = () => {
@@ -271,14 +292,17 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
     setIsTuningModalOpen(true);
   };
 
-  const handleDeleteTuning = async (profile: TuningProfile) => {
-    if (window.confirm(t('detail_tuning_delete_confirm', { name: profile.name }))) {
-      try {
-        await deleteTuningProfile(profile.id);
-      } catch (err) {
-        alert((err as Error).message);
-      }
-    }
+  const handleDeleteTuning = (profile: TuningProfile) => {
+    setPendingConfirm({
+      message: t('detail_tuning_delete_confirm', { name: profile.name }),
+      onConfirm: async () => {
+        try {
+          await deleteTuningProfile(profile.id);
+        } catch (err) {
+          showNotification('error', (err as Error).message);
+        }
+      },
+    });
   };
 
   useEffect(() => {
@@ -303,11 +327,11 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
   const handleProcessFile = async (file: File) => {
     const allowedMimeTypes = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
     if (!allowedMimeTypes.includes(file.type)) {
-      alert(t('detail_receipts_error_mime'));
+      showNotification('error', t('detail_receipts_error_mime'));
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      alert(t('detail_receipts_error_size', { size: (file.size / (1024 * 1024)).toFixed(1) }));
+      showNotification('error', t('detail_receipts_error_size', { size: (file.size / (1024 * 1024)).toFixed(1) }));
       return;
     }
 
@@ -331,7 +355,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
       );
       setReceipts((prev) => [newReceipt, ...prev]);
     } catch (err) {
-      alert((err as Error).message || t('detail_receipts_error_save'));
+      showNotification('error', (err as Error).message || t('detail_receipts_error_save'));
     } finally {
       setIsUploadingReceipt(false);
       if (fileInputRef.current) {
@@ -368,26 +392,25 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
     );
   }
 
-  const handleDeleteEvent = async (ev: ComponentEvent) => {
+  const handleDeleteEvent = (ev: ComponentEvent) => {
     if (!component) return;
     const check = canDeleteEvent(ev.id, events, currentLocale);
     if (!check.canDelete) {
-      alert(check.error || t('detail_event_delete_error'));
+      showNotification('error', check.error || t('detail_event_delete_error'));
       return;
     }
     const typeLabel = (EVENT_TYPE_TITLE_KEYS[ev.type] ? t(EVENT_TYPE_TITLE_KEYS[ev.type]) : EVENT_TYPE_LABELS[ev.type]) || ev.type;
     const dateFormatted = formatDate(ev.date);
-    if (
-      window.confirm(
-        t('detail_event_delete_confirm', { type: typeLabel, date: dateFormatted })
-      )
-    ) {
-      try {
-        await deleteComponentEvent(ev.id, component.id);
-      } catch (err) {
-        alert((err as Error).message);
-      }
-    }
+    setPendingConfirm({
+      message: t('detail_event_delete_confirm', { type: typeLabel, date: dateFormatted }),
+      onConfirm: async () => {
+        try {
+          await deleteComponentEvent(ev.id, component.id);
+        } catch (err) {
+          showNotification('error', (err as Error).message);
+        }
+      },
+    });
   };
 
   const getStatusBadgeClass = (status: string) => {
@@ -1254,10 +1277,13 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={async () => {
-                          if (window.confirm(t('detail_receipts_delete_confirm', { fileName: rc.fileName }))) {
-                            await handleDeleteReceipt(rc.id);
-                          }
+                        onClick={() => {
+                          setPendingConfirm({
+                            message: t('detail_receipts_delete_confirm', { fileName: rc.fileName }),
+                            onConfirm: async () => {
+                              await handleDeleteReceipt(rc.id);
+                            },
+                          });
                         }}
                         className="btn btn-ghost micro-press"
                         style={{ padding: '4px 8px', fontSize: '12px', color: 'var(--accent-ruby)' }}
@@ -1661,6 +1687,19 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
         initialValues={{
           componentId: component.id,
           category: component.category,
+        }}
+      />
+
+      {/* Modale Conferma Eliminazione (UX-06) */}
+      <ConfirmModal
+        isOpen={Boolean(pendingConfirm)}
+        message={pendingConfirm?.message || ''}
+        variant="danger"
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={async () => {
+          const action = pendingConfirm?.onConfirm;
+          setPendingConfirm(null);
+          if (action) await action();
         }}
       />
 

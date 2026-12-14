@@ -72,13 +72,16 @@ export function normalizeMaintenanceTab(
   if (tab === 'live' || tab === 'monitoring') {
     return 'live';
   }
+  if (tab === 'registro') {
+    return 'registro';
+  }
   if (tab === 'windows' || tab === 'scan' || tab === 'tools') {
     return 'windows';
   }
   if (tab === 'tuning') {
     return 'tuning';
   }
-  return 'registro';
+  return 'panoramica';
 }
 
 export const VALID_SETTINGS_TABS: readonly SettingsTab[] = [

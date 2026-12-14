@@ -21,6 +21,7 @@ import { formatDate } from '../utils';
 import { useTranslation } from '../locales';
 import { CheckpointModal, CheckpointEditModal } from '../components/checkpoint';
 import { ComponentIcon } from '../components/common/ComponentIcon';
+import { ConfirmModal } from '../components/common/ConfirmModal';
 import {
   History,
   Bookmark,
@@ -72,6 +73,7 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
   // Modali
   const [isSaveModalOpen, setIsSaveModalOpen] = useState<boolean>(false);
   const [checkpointToEdit, setCheckpointToEdit] = useState<Checkpoint | null>(null);
+  const [checkpointToDelete, setCheckpointToDelete] = useState<Checkpoint | null>(null);
   const [isCheckpointListOpen, setIsCheckpointListOpen] = useState<boolean>(false);
 
   // Inizializza la data alla più recente disponibile (o a oggi se non ci sono eventi)
@@ -222,15 +224,20 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
     setViewMode('checkpoint_snapshot');
   };
 
-  // Eliminazione checkpoint
-  const handleDeleteCheckpointClick = async (cp: Checkpoint) => {
-    if (window.confirm(t('timetravel_confirm_delete_checkpoint'))) {
-      if (activeCheckpoint?.id === cp.id) {
-        setActiveCheckpoint(null);
-        setViewMode('reconstruction');
-      }
-      await deleteCheckpoint(cp.id);
+  // Eliminazione checkpoint (con ConfirmModal — UX-06)
+  const handleDeleteCheckpointClick = (cp: Checkpoint) => {
+    setCheckpointToDelete(cp);
+  };
+
+  const handleConfirmDeleteCheckpoint = async () => {
+    if (!checkpointToDelete) return;
+    const cp = checkpointToDelete;
+    setCheckpointToDelete(null);
+    if (activeCheckpoint?.id === cp.id) {
+      setActiveCheckpoint(null);
+      setViewMode('reconstruction');
     }
+    await deleteCheckpoint(cp.id);
   };
 
   // Categoria -> Icona
@@ -297,20 +304,9 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
 
   return (
     <div className="time-travel-container animate-fade-in">
-      {/* 1. Header Principale Time Travel */}
-      <div className="time-travel-header-bar">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <History size={19} color="var(--accent-primary)" />
-            <h2 style={styles.headerTitle}>{t('timetravel_title')}</h2>
-            <span style={styles.historicalBadge}>NAVIGAZIONE STORICA</span>
-          </div>
-          <p style={styles.headerSubtitle}>
-            {t('timetravel_subtitle')}
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      {/* 1. Barra Controlli Contestuali Time Travel (titolo già nell'Header globale — UX-04) */}
+      <div className="time-travel-header-bar" style={{ justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           {onOpenWikiArticle && (
             <button
               type="button"
@@ -821,6 +817,15 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
         isOpen={Boolean(checkpointToEdit)}
         onClose={() => setCheckpointToEdit(null)}
         checkpoint={checkpointToEdit}
+      />
+
+      {/* Modale Conferma Eliminazione Checkpoint (UX-06) */}
+      <ConfirmModal
+        isOpen={Boolean(checkpointToDelete)}
+        message={t('timetravel_confirm_delete_checkpoint')}
+        variant="danger"
+        onCancel={() => setCheckpointToDelete(null)}
+        onConfirm={handleConfirmDeleteCheckpoint}
       />
     </div>
   );

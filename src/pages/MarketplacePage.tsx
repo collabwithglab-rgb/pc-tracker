@@ -11,7 +11,6 @@ import {
 import { formatUsageDuration } from '../domain';
 import { useTranslation } from '../locales';
 import {
-  Tag,
   DollarSign,
   Package,
   ShoppingBag,
@@ -108,19 +107,9 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
 
   return (
     <div style={styles.container}>
-      {/* Header Pagina */}
+      {/* Barra Controlli Contestuali (titolo/sottotitolo già nell'Header globale — UX-04) */}
       <div className="animate-slide-up" style={styles.header}>
-        <div>
-          <h1 style={styles.title}>
-            <Tag size={22} color="var(--accent-primary)" />
-            <span>{t('marketplace_title')}</span>
-          </h1>
-          <p style={styles.subtitle}>
-            {t('marketplace_subtitle')}
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}>
           {onOpenWikiArticle && (
             <button
               type="button"

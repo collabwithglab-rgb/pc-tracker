@@ -446,12 +446,10 @@ export const AppShell: React.FC = () => {
       setWikiReferrerSection(null);
     }
 
-    // Navigazione diretta a ComponentDetail
+    // Navigazione diretta a ComponentDetail (preserva currentSection attiva in Sidebar — UX-03)
     if (dest.componentId) {
       setSelectedComponentId(dest.componentId);
-      setComponentReferrerSection(dest.referrer || (currentSection !== 'archive' ? currentSection : null));
-      setCurrentSection('archive');
-      setActiveSubTab(null);
+      setComponentReferrerSection(dest.referrer || currentSection);
       return;
     }
 
@@ -486,17 +484,14 @@ export const AppShell: React.FC = () => {
 
   const handleSelectComponent = (id: string, referrer?: NavSection) => {
     setSelectedComponentId(id);
-    setComponentReferrerSection(referrer || (currentSection !== 'archive' ? currentSection : null));
-    setCurrentSection('archive');
-    setActiveSubTab(null);
+    setComponentReferrerSection(referrer || currentSection);
   };
 
   const handleBackFromComponentDetail = () => {
-    const targetSection = componentReferrerSection || 'archive';
+    const targetSection = componentReferrerSection || currentSection;
     setSelectedComponentId(null);
     setComponentReferrerSection(null);
     setCurrentSection(targetSection);
-    setActiveSubTab(null);
   };
 
   // Reset scroll top on section/component route transitions (covers window, html and body scroll containers)
@@ -675,8 +670,8 @@ export const AppShell: React.FC = () => {
   };
 
   const renderContent = () => {
-    // Se è selezionato un componente ed è in corso la visualizzazione archivio
-    if (selectedComponentId && currentSection === 'archive') {
+    // Se è selezionato un componente, mostra il dettaglio preservando la sezione attiva nella Sidebar (UX-03)
+    if (selectedComponentId) {
       return (
         <ComponentDetailPage
           componentId={selectedComponentId}
@@ -832,8 +827,8 @@ export const AppShell: React.FC = () => {
       />
       <div style={styles.main}>
         <Header
-          title={selectedComponentId && currentSection === 'archive' ? 'Dettaglio Componente' : metadata.title}
-          subtitle={selectedComponentId && currentSection === 'archive' ? 'Scheda tecnica e cronologia' : metadata.subtitle}
+          title={selectedComponentId ? t('detail_header_title') : metadata.title}
+          subtitle={selectedComponentId ? t('detail_header_subtitle') : metadata.subtitle}
           uiMode={uiMode}
           onChangeUIMode={handleChangeUIMode}
           onNewMovement={handleOpenMovementSelector}

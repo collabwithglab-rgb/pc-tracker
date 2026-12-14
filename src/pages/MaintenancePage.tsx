@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePCStore } from '../store';
 import { useTranslation } from '../locales';
 import {
@@ -99,6 +99,7 @@ import {
   StartupAppsInspectionModal,
 } from '../components/maintenance';
 import { Modal } from '../components/common/Modal';
+import { ConfirmModal } from '../components/common/ConfirmModal';
 import {
   Wrench,
   Activity,
@@ -133,6 +134,7 @@ import {
   Monitor,
   Volume2,
   Network,
+  Copy,
 } from 'lucide-react';
 
 
@@ -142,6 +144,34 @@ import {
   normalizeMaintenanceTab,
 } from '../types';
 export type { MaintenanceTab };
+
+interface WindowsToolsSessionSnapshot {
+  volumes: VolumeDriveInfo[];
+  trimStatus: TrimConfigStatus | null;
+  recycleBin: RecycleBinInfo | null;
+  hibernate: HibernateStatus | null;
+  smartHealthList: DiskSmartHealth[];
+  securityAudit: SecurityAuditData | null;
+  monitoringSnapshot: MonitoringSnapshot | null;
+  diagnosticsSnapshot: SystemDiagnosticsSnapshot | null;
+  startupAppsSnapshot: StartupAppsSnapshot | null;
+  windowsUpdateStatus: WindowsUpdateStatus | null;
+  displayDiagnostics: DisplayDiagnosticsSnapshot | null;
+  audioDiagnostics: AudioDiagnosticsSnapshot | null;
+  networkAdapter: NetworkAdapterSnapshot | null;
+  wifiSignal: WifiSignalSnapshot | null;
+  cachedAt: string;
+}
+
+let windowsToolsSessionCache: WindowsToolsSessionSnapshot | null = null;
+
+export function clearWindowsToolsSessionCache(): void {
+  windowsToolsSessionCache = null;
+}
+
+export function getWindowsToolsSessionCache(): WindowsToolsSessionSnapshot | null {
+  return windowsToolsSessionCache;
+}
 
 interface MaintenancePageProps {
   onOpenWikiArticle?: (articleId: string) => void;
@@ -166,7 +196,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const { t, formatCurrency } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<MaintenanceTab>(
-    requestedTab ? normalizeMaintenanceTab(requestedTab) : 'registro'
+    requestedTab ? normalizeMaintenanceTab(requestedTab) : 'panoramica'
   );
 
   useEffect(() => {
@@ -190,6 +220,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
 
   const [isBiosCardModalOpen, setIsBiosCardModalOpen] = useState(false);
   const [biosCardProfile, setBiosCardProfile] = useState<TuningProfile | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   const [isRecycleBinModalOpen, setIsRecycleBinModalOpen] = useState(false);
 
@@ -212,19 +246,21 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const [scanResult, setScanResult] = useState<ScanNowResult | null>(null);
   const [isScanning, setIsScanning] = useState(false);
 
-  // Stato Strumenti Windows
-  const [volumes, setVolumes] = useState<VolumeDriveInfo[]>([]);
-  const [trimStatus, setTrimStatus] = useState<TrimConfigStatus | null>(null);
-  const [recycleBin, setRecycleBin] = useState<RecycleBinInfo | null>(null);
-  const [hibernate, setHibernate] = useState<HibernateStatus | null>(null);
-  const [selectedTrimDrive, setSelectedTrimDrive] = useState<string>('C:');
-  const [selectedChkdskDrive, setSelectedChkdskDrive] = useState<string>('C:');
+  // Stato Strumenti Windows (idratato dalla cache di sessione se disponibile)
+  const [volumes, setVolumes] = useState<VolumeDriveInfo[]>(() => windowsToolsSessionCache?.volumes ?? []);
+  const [trimStatus, setTrimStatus] = useState<TrimConfigStatus | null>(() => windowsToolsSessionCache?.trimStatus ?? null);
+  const [recycleBin, setRecycleBin] = useState<RecycleBinInfo | null>(() => windowsToolsSessionCache?.recycleBin ?? null);
+  const [hibernate, setHibernate] = useState<HibernateStatus | null>(() => windowsToolsSessionCache?.hibernate ?? null);
+  const [selectedTrimDrive, setSelectedTrimDrive] = useState<string>(() => windowsToolsSessionCache?.volumes[0]?.driveLetter ?? 'C:');
+  const [selectedChkdskDrive, setSelectedChkdskDrive] = useState<string>(() => windowsToolsSessionCache?.volumes[0]?.driveLetter ?? 'C:');
   const [runningTool, setRunningTool] = useState<string | null>(null);
+  const [isRefreshingWindowsData, setIsRefreshingWindowsData] = useState(false);
+  const [lastWindowsScanAt, setLastWindowsScanAt] = useState<string | null>(() => windowsToolsSessionCache?.cachedAt ?? null);
 
   // Nuovi stati Tranche 3: Sicurezza, S.M.A.R.T., WinGet & Modali di sicurezza
-  const [securityAudit, setSecurityAudit] = useState<SecurityAuditData | null>(null);
+  const [securityAudit, setSecurityAudit] = useState<SecurityAuditData | null>(() => windowsToolsSessionCache?.securityAudit ?? null);
   const [isLoadingSecurityAudit, setIsLoadingSecurityAudit] = useState(false);
-  const [smartHealthList, setSmartHealthList] = useState<DiskSmartHealth[]>([]);
+  const [smartHealthList, setSmartHealthList] = useState<DiskSmartHealth[]>(() => windowsToolsSessionCache?.smartHealthList ?? []);
   const [isLoadingSmartHealth, setIsLoadingSmartHealth] = useState(false);
   const [wingetUpdates, setWingetUpdates] = useState<WinGetUpdateItem[] | null>(null);
   const [isLoadingWinGet, setIsLoadingWinGet] = useState(false);
@@ -232,30 +268,35 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const [isUefiConfirmModalOpen, setIsUefiConfirmModalOpen] = useState(false);
   const [isRestorePointModalOpen, setIsRestorePointModalOpen] = useState(false);
   const [restorePointDesc, setRestorePointDesc] = useState('PC Tracker Safety Point');
-  const [monitoringSnapshot, setMonitoringSnapshot] = useState<MonitoringSnapshot | null>(null);
-  const [diagnosticsSnapshot, setDiagnosticsSnapshot] = useState<SystemDiagnosticsSnapshot | null>(null);
+  const [monitoringSnapshot, setMonitoringSnapshot] = useState<MonitoringSnapshot | null>(() => windowsToolsSessionCache?.monitoringSnapshot ?? null);
+  const [diagnosticsSnapshot, setDiagnosticsSnapshot] = useState<SystemDiagnosticsSnapshot | null>(() => windowsToolsSessionCache?.diagnosticsSnapshot ?? null);
   const [isEventLogModalOpen, setIsEventLogModalOpen] = useState(false);
   const [isServicesModalOpen, setIsServicesModalOpen] = useState(false);
 
   // Stati Tranche 10: Startup Apps, Windows Update & Network Diagnostics
-  const [startupAppsSnapshot, setStartupAppsSnapshot] = useState<StartupAppsSnapshot | null>(null);
+  const [startupAppsSnapshot, setStartupAppsSnapshot] = useState<StartupAppsSnapshot | null>(() => windowsToolsSessionCache?.startupAppsSnapshot ?? null);
   const [isStartupModalOpen, setIsStartupModalOpen] = useState(false);
-  const [windowsUpdateStatus, setWindowsUpdateStatus] = useState<WindowsUpdateStatus | null>(null);
+  const [windowsUpdateStatus, setWindowsUpdateStatus] = useState<WindowsUpdateStatus | null>(() => windowsToolsSessionCache?.windowsUpdateStatus ?? null);
   const [networkTarget, setNetworkTarget] = useState('1.1.1.1');
   const [networkResult, setNetworkResult] = useState<NetworkDiagnosticsResult | null>(null);
   const [isRunningNetworkTest, setIsRunningNetworkTest] = useState(false);
 
   // Stati Tranche 11: Display Diagnostics & Audio Latency
-  const [displayDiagnostics, setDisplayDiagnostics] = useState<DisplayDiagnosticsSnapshot | null>(null);
-  const [audioDiagnostics, setAudioDiagnostics] = useState<AudioDiagnosticsSnapshot | null>(null);
+  const [displayDiagnostics, setDisplayDiagnostics] = useState<DisplayDiagnosticsSnapshot | null>(() => windowsToolsSessionCache?.displayDiagnostics ?? null);
+  const [audioDiagnostics, setAudioDiagnostics] = useState<AudioDiagnosticsSnapshot | null>(() => windowsToolsSessionCache?.audioDiagnostics ?? null);
 
   // Stati Tranche 12: Network Adapter Link Speed & Wi-Fi Signal Intelligence
-  const [networkAdapter, setNetworkAdapter] = useState<NetworkAdapterSnapshot | null>(null);
-  const [wifiSignal, setWifiSignal] = useState<WifiSignalSnapshot | null>(null);
+  const [networkAdapter, setNetworkAdapter] = useState<NetworkAdapterSnapshot | null>(() => windowsToolsSessionCache?.networkAdapter ?? null);
+  const [wifiSignal, setWifiSignal] = useState<WifiSignalSnapshot | null>(() => windowsToolsSessionCache?.wifiSignal ?? null);
   const [isRefreshingNetworkAdapter, setIsRefreshingNetworkAdapter] = useState(false);
 
-  // Caricamento dati iniziali per la tab Strumenti e Panoramica
-  const loadWindowsToolsData = async () => {
+  // Caricamento dati per la tab Strumenti e Panoramica con cache di sessione (UX-02)
+  const loadWindowsToolsData = useCallback(async (forceRefresh = false) => {
+    if (!forceRefresh && windowsToolsSessionCache) {
+      return;
+    }
+
+    setIsRefreshingWindowsData(true);
     try {
       const [vols, trim, bin, hiber, smart, sec, snap, diag, startup, update, display, audio, netAdapter, wifi] = await Promise.all([
         scanStorageVolumes(),
@@ -274,10 +315,11 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
         queryWifiSignalMetrics(),
       ]);
 
-      if (vols.data && vols.data.length > 0) {
-        setVolumes(vols.data);
-        setSelectedTrimDrive(vols.data[0].driveLetter);
-        setSelectedChkdskDrive(vols.data[0].driveLetter);
+      const nextVolumes = vols.data && vols.data.length > 0 ? vols.data : [];
+      if (nextVolumes.length > 0) {
+        setVolumes(nextVolumes);
+        setSelectedTrimDrive(nextVolumes[0].driveLetter);
+        setSelectedChkdskDrive(nextVolumes[0].driveLetter);
       }
       if (trim.data) setTrimStatus(trim.data);
       if (bin.data) setRecycleBin(bin.data);
@@ -292,16 +334,38 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       if (audio) setAudioDiagnostics(audio);
       if (netAdapter) setNetworkAdapter(netAdapter);
       if (wifi) setWifiSignal(wifi);
+
+      const nowIso = new Date().toISOString();
+      windowsToolsSessionCache = {
+        volumes: nextVolumes,
+        trimStatus: trim.data ?? null,
+        recycleBin: bin.data ?? null,
+        hibernate: hiber.data ?? null,
+        smartHealthList: smart.data ?? [],
+        securityAudit: sec.data ?? null,
+        monitoringSnapshot: snap ?? null,
+        diagnosticsSnapshot: diag ?? null,
+        startupAppsSnapshot: startup ?? null,
+        windowsUpdateStatus: update ?? null,
+        displayDiagnostics: display ?? null,
+        audioDiagnostics: audio ?? null,
+        networkAdapter: netAdapter ?? null,
+        wifiSignal: wifi ?? null,
+        cachedAt: nowIso,
+      };
+      setLastWindowsScanAt(nowIso);
     } catch (err) {
       console.warn('Errore caricamento dati strumenti Windows:', err);
+    } finally {
+      setIsRefreshingWindowsData(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (activeTab === 'windows' || activeTab === 'panoramica') {
-      loadWindowsToolsData();
+      loadWindowsToolsData(false);
     }
-  }, [activeTab]);
+  }, [activeTab, loadWindowsToolsData]);
 
   const careFacts: SystemFactsInput = useMemo(() => {
     return {
@@ -646,12 +710,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     }
   };
 
-  // Scorciatoie Applet di Sistema
+  // Scorciatoie Applet di Sistema (copia comando Win+R)
   const handleOpenApplet = (appletCmd: string) => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(appletCmd);
     }
-    showNotification('success', `Comando "${appletCmd}" copiato negli appunti (premi Win+R e incolla).`);
+    showNotification('success', t('maintenance_applet_copied', { cmd: appletCmd }));
   };
 
   // Handler "Registra nel Registro Manutenzione" dal ToolResultModal
@@ -729,7 +793,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
       {/* Tablist orizzontale */}
-      <nav className="settings-tablist" role="tablist" aria-label="Sezioni Cura del PC">
+      <nav className="settings-tablist" role="tablist" aria-label={t('maintenance_tablist_aria')}>
         <button
           type="button"
           role="tab"
@@ -763,7 +827,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
           className={`settings-tab-btn ${activeTab === 'registro' ? 'is-active' : ''}`}
         >
           <Wrench size={15} />
-          <span>{t('nav_maintenance')}</span>
+          <span>{t('maintenance_tab_log_label')}</span>
           {maintenanceEntries.length > 0 && (
             <span
               style={{
@@ -801,7 +865,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
           className={`settings-tab-btn ${activeTab === 'tuning' ? 'is-active' : ''}`}
         >
           <Sliders size={15} />
-          <span>Tuning Journal</span>
+          <span>{t('maintenance_tab_tuning_label')}</span>
           {tuningProfiles.length > 0 && (
             <span
               style={{
@@ -838,7 +902,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       {activeTab === 'panoramica' && (
         <CareOverviewTab
           facts={careFacts}
-          onRefreshFacts={loadWindowsToolsData}
+          onRefreshFacts={() => loadWindowsToolsData(true)}
           onSwitchTab={(tab) => handleTabChange(tab)}
           onOpenWikiArticle={onOpenWikiArticle}
           onShowNotification={showNotification}
@@ -1147,10 +1211,13 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                           type="button"
                           className="btn btn-ghost"
                           style={{ padding: '4px 6px', color: 'var(--accent-ruby)' }}
-                          onClick={async () => {
-                            if (window.confirm(t('maintenance_entry_delete_confirm', { title: entry.title }))) {
-                              await deleteMaintenanceEntry(entry.id);
-                            }
+                          onClick={() => {
+                            setPendingConfirm({
+                              message: t('maintenance_entry_delete_confirm', { title: entry.title }),
+                              onConfirm: async () => {
+                                await deleteMaintenanceEntry(entry.id);
+                              },
+                            });
                           }}
                           title={t('maintenance_entry_delete_tooltip')}
                         >
@@ -1231,16 +1298,42 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleRunScanNow}
-                disabled={isScanning}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: '180px', justifyContent: 'center' }}
-              >
-                <RefreshCw size={16} className={isScanning ? 'spin' : ''} />
-                <span>{isScanning ? 'Diagnosi in corso...' : 'Avvia Diagnostica Completa'}</span>
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => loadWindowsToolsData(true)}
+                    disabled={isRefreshingWindowsData}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <RefreshCw size={15} className={isRefreshingWindowsData ? 'spin' : ''} />
+                    <span>
+                      {isRefreshingWindowsData
+                        ? t('maintenance_windows_refreshing')
+                        : t('maintenance_windows_refresh_btn')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleRunScanNow}
+                    disabled={isScanning}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: '180px', justifyContent: 'center' }}
+                  >
+                    <RefreshCw size={16} className={isScanning ? 'spin' : ''} />
+                    <span>{isScanning ? 'Diagnosi in corso...' : 'Avvia Diagnostica Completa'}</span>
+                  </button>
+                </div>
+                {lastWindowsScanAt && (
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    {t('maintenance_windows_cached_hint', {
+                      time: new Date(lastWindowsScanAt).toLocaleTimeString(),
+                    })}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -2819,54 +2912,55 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                   background: 'rgba(255, 255, 255, 0.015)',
                 }}
               >
-                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  Scorciatoie Rapide Applet Native di Sistema:
+                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Copy size={14} color="var(--accent-primary)" />
+                  <span>{t('maintenance_applets_title')}</span>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => handleOpenApplet('perfmon /rel')}
-                    title="Monitoraggio Affidabilità e Cronologia Problemi di Windows"
+                    title={`${t('maintenance_applets_copy_hint')}: perfmon /rel`}
                   >
-                    <Activity size={13} style={{ marginRight: '4px' }} />
-                    Affidabilità Sistema (perfmon /rel)
+                    <Copy size={12} style={{ marginRight: '4px', opacity: 0.7 }} />
+                    <span>perfmon /rel</span>
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => handleOpenApplet('devmgmt.msc')}
-                    title="Gestione Dispositivi e Driver Hardware"
+                    title={`${t('maintenance_applets_copy_hint')}: devmgmt.msc`}
                   >
-                    <Cpu size={13} style={{ marginRight: '4px' }} />
-                    Gestione Dispositivi
+                    <Copy size={12} style={{ marginRight: '4px', opacity: 0.7 }} />
+                    <span>devmgmt.msc</span>
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => handleOpenApplet('dxdiag')}
-                    title="Strumento di Diagnostica DirectX"
+                    title={`${t('maintenance_applets_copy_hint')}: dxdiag`}
                   >
-                    <Terminal size={13} style={{ marginRight: '4px' }} />
-                    Diagnostica DirectX (dxdiag)
+                    <Copy size={12} style={{ marginRight: '4px', opacity: 0.7 }} />
+                    <span>dxdiag</span>
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => handleOpenApplet('mrt.exe')}
-                    title="Strumento Rimozione Malware di Windows"
+                    title={`${t('maintenance_applets_copy_hint')}: mrt.exe`}
                   >
-                    <ShieldCheck size={13} style={{ marginRight: '4px' }} />
-                    Rimozione Malware (MRT)
+                    <Copy size={12} style={{ marginRight: '4px', opacity: 0.7 }} />
+                    <span>mrt.exe</span>
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => handleOpenApplet('msconfig')}
-                    title="Configurazione di Sistema"
+                    title={`${t('maintenance_applets_copy_hint')}: msconfig`}
                   >
-                    <Sliders size={13} style={{ marginRight: '4px' }} />
-                    Configurazione di Sistema (msconfig)
+                    <Copy size={12} style={{ marginRight: '4px', opacity: 0.7 }} />
+                    <span>msconfig</span>
                   </button>
                 </div>
               </div>
@@ -3087,10 +3181,13 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                             type="button"
                             className="btn btn-ghost"
                             style={{ padding: '6px', color: 'var(--accent-ruby)' }}
-                            onClick={async () => {
-                              if (window.confirm(`Eliminare il profilo di tuning "${prof.name}"?`)) {
-                                await deleteTuningProfile(prof.id);
-                              }
+                            onClick={() => {
+                              setPendingConfirm({
+                                message: t('maintenance_tuning_delete_confirm', { name: prof.name }),
+                                onConfirm: async () => {
+                                  await deleteTuningProfile(prof.id);
+                                },
+                              });
                             }}
                             title="Elimina profilo"
                           >
@@ -3366,6 +3463,19 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
         onClose={() => setIsStartupModalOpen(false)}
         snapshot={startupAppsSnapshot}
         onOpenSettings={handleOpenStartupSettings}
+      />
+
+      {/* Modale Conferma Eliminazione (UX-06) */}
+      <ConfirmModal
+        isOpen={Boolean(pendingConfirm)}
+        message={pendingConfirm?.message || ''}
+        variant="danger"
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={async () => {
+          const action = pendingConfirm?.onConfirm;
+          setPendingConfirm(null);
+          if (action) await action();
+        }}
       />
     </div>
   );

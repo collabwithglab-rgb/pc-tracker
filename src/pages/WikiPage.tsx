@@ -1,6 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  BookOpen,
   Search,
   X,
   ChevronDown,
@@ -376,24 +375,14 @@ export const WikiPage: React.FC<WikiPageProps> = ({
         </div>
       )}
 
-      {/* 1. Hero & Search Header */}
+      {/* 1. Search & Stats Controls (titolo già nell'Header globale — UX-04) */}
       <section className="wiki-hero">
-        <div className="wiki-hero-header">
-          <div className="wiki-hero-title-group">
-            <h2 className="wiki-hero-title">
-              <BookOpen size={24} color="var(--accent-primary)" />
-              <span>{t('wiki_title')}</span>
-            </h2>
-            <p className="wiki-hero-subtitle">
-              {t('wiki_subtitle')}
-            </p>
-          </div>
-
+        <div className="wiki-hero-header" style={{ justifyContent: 'flex-end' }}>
           <div className="wiki-hero-stats">
-            <span className="wiki-stat-pill" title="Totale guide e schede tecniche disponibili">
+            <span className="wiki-stat-pill">
               <strong>{stats.totalArticles}</strong> {t('wiki_kpi_total_articles')}
             </span>
-            <span className="wiki-stat-pill" title="Architettura 100% in locale su IndexedDB">
+            <span className="wiki-stat-pill">
               <ShieldCheck size={14} color="var(--accent-emerald)" />
               {t('wiki_offline_badge')}
             </span>

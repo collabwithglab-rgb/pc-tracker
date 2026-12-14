@@ -310,49 +310,26 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [formBuildYear, setFormBuildYear] = useState<string>(
     settings.buildYear ? String(settings.buildYear) : ''
   );
-  const [isIdentitySaved, setIsIdentitySaved] = useState(false);
-
-  // Feedback discreto per modifiche scheduler (Tranche 4)
-  const [schedulerFeedback, setSchedulerFeedback] = useState<string | null>(null);
-  const schedulerFeedbackTimerRef = useRef<NodeJS.Timeout | null>(null);
-
-  const showSchedulerFeedback = (msg: string = 'Preferenze salvate.') => {
-    if (schedulerFeedbackTimerRef.current) {
-      clearTimeout(schedulerFeedbackTimerRef.current);
-    }
-    setSchedulerFeedback(msg);
-    schedulerFeedbackTimerRef.current = setTimeout(() => {
-      setSchedulerFeedback(null);
-    }, 2500);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (schedulerFeedbackTimerRef.current) {
-        clearTimeout(schedulerFeedbackTimerRef.current);
-      }
-    };
-  }, []);
 
   const handleToggleScheduler = async () => {
     const nextState = !schedulerSettings.enabled;
     await updateSchedulerSettings({ enabled: nextState });
-    showSchedulerFeedback(nextState ? 'Promemoria manutenzione attivati.' : 'Promemoria disattivati.');
+    showNotification('success', t(nextState ? 'settings_scheduler_enabled' : 'settings_scheduler_disabled'));
   };
 
   const handleUpdateSchedulerMode = async (mode: SchedulerNotificationMode) => {
     await updateSchedulerSettings({ notificationMode: mode });
-    showSchedulerFeedback('Modalità notifiche aggiornata.');
+    showNotification('success', t('settings_scheduler_mode_updated'));
   };
 
   const handleUpdateLeadTime = async (days: SchedulerLeadTimeDays) => {
     await updateSchedulerSettings({ leadTimeDays: days });
-    showSchedulerFeedback('Anticipo promemoria aggiornato.');
+    showNotification('success', t('settings_scheduler_lead_updated'));
   };
 
   const handleResetSchedulerDefaults = async () => {
     await updateSchedulerSettings(DEFAULT_SCHEDULER_SETTINGS);
-    showSchedulerFeedback('Impostazioni predefinite ripristinate.');
+    showNotification('success', t('settings_scheduler_reset'));
   };
 
   // Sincronizza stato locale se settings cambiano dall'esterno
@@ -365,7 +342,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   // Modali di conferma per operazioni su dati
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [isResetSettingsConfirmOpen, setIsResetSettingsConfirmOpen] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Stato per Backup & Export
   const [lastExportedAtState, setLastExportedAtState] = useState<string | null>(null);
@@ -433,10 +409,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
     if (buildYearValue !== undefined) {
       if (isNaN(buildYearValue) || buildYearValue < 1990 || buildYearValue > currentYear) {
-        setStatusMessage({
-          type: 'error',
-          text: `Anno di assemblaggio non valido (deve essere compreso tra 1990 e ${currentYear}).`,
-        });
+        showNotification('error', t('settings_notify_build_year_invalid', { year: currentYear }));
         return;
       }
     }
@@ -447,9 +420,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       buildYear: buildYearValue,
     });
 
-    setIsIdentitySaved(true);
     showNotification('success', t('settings_notify_identity_saved'));
-    setTimeout(() => setIsIdentitySaved(false), 2500);
   };
 
   // Handler esportazione backup JSON deterministico
@@ -462,9 +433,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       if (saveRes.canceled) return;
       const updatedLastExport = await getLastExportedAt();
       setLastExportedAtState(updatedLastExport);
-      setStatusMessage({ type: 'success', text: t('settings_notify_backup_exported') });
+      showNotification('success', t('settings_notify_backup_exported'));
     } catch (err) {
-      setStatusMessage({ type: 'error', text: t('settings_notify_backup_export_error', { error: (err as Error).message }) });
+      showNotification('error', t('settings_notify_backup_export_error', { error: (err as Error).message }));
     }
   };
 
@@ -474,10 +445,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       const result = validateImportJSON(text);
 
       if (!result.isValid) {
-        setStatusMessage({
-          type: 'error',
-          text: t('settings_notify_backup_invalid', { fileName, error: result.error || '' }),
-        });
+        showNotification('error', t('settings_notify_backup_invalid', { fileName, error: result.error || '' }));
         return;
       }
 
@@ -485,10 +453,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       setImportPreviewData(result);
       setIsImportPreviewOpen(true);
     } catch (err) {
-      setStatusMessage({
-        type: 'error',
-        text: t('settings_notify_backup_read_error', { error: (err as Error).message }),
-      });
+      showNotification('error', t('settings_notify_backup_read_error', { error: (err as Error).message }));
     }
   };
 
@@ -502,7 +467,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
         return;
       }
       if (result.error) {
-        setStatusMessage({ type: 'error', text: result.error });
+        showNotification('error', result.error);
         return;
       }
     }
@@ -539,20 +504,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       setImportPreviewData(null);
       const updatedLastExport = await getLastExportedAt();
       setLastExportedAtState(updatedLastExport);
-      setStatusMessage({
-        type: 'success',
-        text: t('settings_notify_backup_restored', {
+      showNotification(
+        'success',
+        t('settings_notify_backup_restored', {
           components: countC,
           events: countE,
           upgrades: countU,
-        }),
-      });
+        })
+      );
     } catch (err) {
       setIsImportPreviewOpen(false);
-      setStatusMessage({
-        type: 'error',
-        text: t('settings_notify_backup_restore_error', { error: (err as Error).message }),
-      });
+      showNotification('error', t('settings_notify_backup_restore_error', { error: (err as Error).message }));
     }
   };
 
@@ -563,15 +525,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       const today = new Date().toISOString().split('T')[0];
       const filename = `pc-tracker-components-${today}.csv`;
       await saveBackupFileWithDialog(filename, csv);
-      setStatusMessage({
-        type: 'success',
-        text: t('settings_notify_csv_components_exported', { count: components.length }),
-      });
+      showNotification('success', t('settings_notify_csv_components_exported', { count: components.length }));
     } catch (err) {
-      setStatusMessage({
-        type: 'error',
-        text: t('settings_notify_csv_components_error', { error: (err as Error).message }),
-      });
+      showNotification('error', t('settings_notify_csv_components_error', { error: (err as Error).message }));
     }
   };
 
@@ -582,15 +538,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       const today = new Date().toISOString().split('T')[0];
       const filename = `pc-tracker-events-${today}.csv`;
       await saveBackupFileWithDialog(filename, csv);
-      setStatusMessage({
-        type: 'success',
-        text: t('settings_notify_csv_events_exported', { count: events.length }),
-      });
+      showNotification('success', t('settings_notify_csv_events_exported', { count: events.length }));
     } catch (err) {
-      setStatusMessage({
-        type: 'error',
-        text: t('settings_notify_csv_events_error', { error: (err as Error).message }),
-      });
+      showNotification('error', t('settings_notify_csv_events_error', { error: (err as Error).message }));
     }
   };
 
@@ -626,17 +576,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     await reloadFromDB();
     const updatedLastExport = await getLastExportedAt();
     setLastExportedAtState(updatedLastExport);
-    setStatusMessage({ type: 'success', text: 'Database IndexedDB azzerato con successo.' });
+    showNotification('success', t('settings_notify_db_reset'));
   };
 
   // Handler ripristino esclusive impostazioni predefinite
   const handleExecuteResetSettings = async () => {
     setIsResetSettingsConfirmOpen(false);
     await resetSettingsToDefault();
-    setStatusMessage({
-      type: 'success',
-      text: 'Impostazioni applicative ripristinate ai valori predefiniti. I tuoi dati hardware sono rimasti intatti.',
-    });
+    showNotification('success', t('settings_notify_settings_reset'));
   };
 
   const normalizedSearch = settingsSearch.trim().toLowerCase();
@@ -647,29 +594,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   return (
     <div className="settings-container">
-      {/* Notifica di stato locale opzionale */}
-      {statusMessage && (
-        <div
-          className="card"
-          style={{
-            borderLeft: `4px solid ${
-              statusMessage.type === 'success' ? 'var(--accent-emerald)' : 'var(--accent-ruby)'
-            }`,
-            padding: '12px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-          }}
-        >
-          {statusMessage.type === 'success' ? (
-            <CheckCircle2 size={18} color="var(--accent-emerald)" />
-          ) : (
-            <AlertTriangle size={18} color="var(--accent-ruby)" />
-          )}
-          <span style={{ fontSize: '13.5px' }}>{statusMessage.text}</span>
-        </div>
-      )}
-
       {isOverview ? (
         /* STRATA CALM SETTINGS LAYOUT (Left Rail + Hairline Row Cards) */
         <div className="strata-settings-shell animate-slide-up">
@@ -916,11 +840,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                                 <label htmlFor="overview-rig-year" className="strata-setting-label">
                                   {t('settings_identity_year_label')}
                                 </label>
-                                {isIdentitySaved && (
-                                  <span style={{ fontSize: '12px', color: 'var(--accent-emerald)' }}>
-                                    {t('settings_identity_saved_msg')}
-                                  </span>
-                                )}
                               </div>
                               <div className="strata-setting-control">
                                 <input
@@ -1492,22 +1411,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     <Sparkles size={14} color="var(--accent-primary)" />
                     <span>{t('settings_identity_detect_btn')}</span>
                   </button>
-                )}
-
-                {isIdentitySaved && (
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      fontSize: '12.5px',
-                      color: 'var(--accent-emerald)',
-                      fontWeight: 500,
-                    }}
-                  >
-                    <CheckCircle2 size={13} />
-                    <span>{t('settings_identity_saved_msg')}</span>
-                  </span>
                 )}
               </div>
             </form>
@@ -2214,13 +2117,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <RotateCcw size={13} />
                 <span>{t('settings_care_reset_defaults')}</span>
               </button>
-
-              {schedulerFeedback && (
-                <span className="settings-feedback-badge" role="status" aria-live="polite">
-                  <CheckCircle2 size={14} />
-                  <span>{schedulerFeedback}</span>
-                </span>
-              )}
             </div>
           </div>
         </section>
