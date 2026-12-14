@@ -115,7 +115,7 @@ export function generateOptimizationRecommendations(
     actionableRecommendations,
     resolvedOrCooldownRecommendations,
     byEligibility,
-  } = evaluateRecommendationsWithHistory(recommendations, facts, optimizationHistory, refDate);
+  } = evaluateRecommendationsWithHistory(recommendations, facts, optimizationHistory, refDate, locale);
 
   // 7. Costruzione del report aggregato
   return buildOptimizationReport(

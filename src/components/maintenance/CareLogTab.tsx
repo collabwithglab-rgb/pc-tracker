@@ -236,7 +236,7 @@ export const CareLogTab: React.FC<CareLogTabProps> = ({
             />
             <input
               type="text"
-              className="input-field"
+              className="form-input"
               style={{ paddingLeft: '32px', height: '36px', fontSize: '0.85rem' }}
               placeholder={t('care_maint_search_ph')}
               value={maintSearch}
@@ -245,8 +245,8 @@ export const CareLogTab: React.FC<CareLogTabProps> = ({
           </div>
 
           <select
-            className="input-field select-field"
-            style={{ width: 'auto', height: '36px', fontSize: '0.85rem' }}
+            className="form-select"
+            style={{ width: 'auto', minWidth: '170px', height: '36px', paddingTop: 0, paddingBottom: 0, fontSize: '0.85rem' }}
             value={maintTypeFilter}
             onChange={(e) => onMaintTypeFilterChange(e.target.value)}
           >
@@ -266,7 +266,7 @@ export const CareLogTab: React.FC<CareLogTabProps> = ({
           style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '36px' }}
         >
           <Plus size={16} />
-          <span>{t('maintenance_btn_new_entry')}</span>
+          <span>{t('maintenance_btn_new_entry').replace(/^\+\s*/, '')}</span>
         </button>
       </div>
 

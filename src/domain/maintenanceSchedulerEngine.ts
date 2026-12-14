@@ -26,6 +26,7 @@ import {
   DEFAULT_SCHEDULER_SETTINGS,
   VERIFICATION_PENDING_THRESHOLD_HOURS,
   NotificationSuppressionReason,
+  SupportedLocale,
 } from '../types';
 import { computeDaysRemaining } from './maintenanceEngine';
 import {
@@ -34,6 +35,7 @@ import {
 } from './optimizationLifecycleEngine';
 import { isValidISODateString } from './validators';
 import { formatDate } from '../utils/formatters';
+import { translate } from '../locales';
 
 /**
  * Normalizza e convalida in modo deterministico le impostazioni dello scheduler,
@@ -222,13 +224,9 @@ export interface EvaluateMaintenanceRemindersInput {
    * Timestamp ISO o data corrente di riferimento (OBBLIGATORIO per purezza e determinismo).
    */
   currentTimestamp: string;
+  locale?: SupportedLocale;
 }
 
-/**
- * Funzione principale pura dello Smart Maintenance Scheduler.
- * Valuta tutti i dati del sistema e restituisce la lista ordinata e deterministica
- * dei promemoria di manutenzione derivati.
- */
 export function evaluateMaintenanceReminders({
   recommendations: rawRecommendations = [],
   facts,
@@ -237,6 +235,7 @@ export function evaluateMaintenanceReminders({
   settings: partialSettings,
   interactions = [],
   currentTimestamp,
+  locale = 'it',
 }: EvaluateMaintenanceRemindersInput): MaintenanceReminder[] {
   // 1. Normalizzazione impostazioni
   const settings: SchedulerSettings = normalizeSchedulerSettings(partialSettings);
@@ -266,33 +265,35 @@ export function evaluateMaintenanceReminders({
       rawRecommendations,
       facts,
       optimizationHistory,
-      currentTimestamp
+      currentTimestamp,
+      locale
     );
     evaluatedRecs = [...actionableRecommendations, ...resolvedOrCooldownRecommendations];
   }
 
   const remindersMap = new Map<string, MaintenanceReminder>();
 
-  // ---------------------------------------------------------------------------
-  // A. PERIODIC REMINDERS (SSD TRIM, Punti di Ripristino, Cache Shader, ecc.)
-  // ---------------------------------------------------------------------------
+  // A. PERIODIC REMINDERS
   for (const rec of evaluatedRecs) {
     const cadenceType = rec.cadenceType || classifyRecommendationCadence(rec);
     if (cadenceType !== 'PERIODIC') continue;
 
-    const driveLetter = typeof rec.parameters?.driveLetter === 'string'
-      ? rec.parameters.driveLetter.toUpperCase().replace(':', '')
-      : undefined;
-    const targetLabel = driveLetter ? `Unità ${driveLetter}:` : rec.category.toUpperCase();
+    const driveLetter =
+      typeof rec.parameters?.driveLetter === 'string'
+        ? rec.parameters.driveLetter.toUpperCase().replace(':', '')
+        : undefined;
+    const targetLabel = driveLetter
+      ? translate(locale, 'sched_target_drive', { letter: driveLetter })
+      : rec.category.toUpperCase();
 
-    // Caso A1: In COOLDOWN -> Verifica se è all'interno della finestra di anticipo (lead time)
     if (rec.eligibility === 'COOLDOWN') {
       const remainingDays = rec.cooldownRemainingDays ?? 0;
       if (remainingDays <= settings.leadTimeDays) {
         const id = `rem-periodic-${rec.id}`;
-        const title = remainingDays === 0
-          ? `${rec.title} nuovamente consigliata`
-          : `${rec.title} tra ${remainingDays} ${remainingDays === 1 ? 'giorno' : 'giorni'}`;
+        const title =
+          remainingDays === 0
+            ? translate(locale, 'sched_periodic_due_today', { title: rec.title })
+            : translate(locale, 'sched_periodic_due_in', { title: rec.title, count: remainingDays });
 
         remindersMap.set(id, {
           id,
@@ -306,16 +307,17 @@ export function evaluateMaintenanceReminders({
           recommendationId: rec.id,
           daysRemaining: remainingDays,
           isNotificationEligible: true,
-          explanation: rec.historyExplanation || `In periodo di riposo: prossima esecuzione consigliata tra ${remainingDays} giorni.`,
+          explanation:
+            rec.historyExplanation ||
+            translate(locale, 'sched_periodic_cd_expl', { days: remainingDays }),
         });
       }
     }
 
-    // Caso A2: ELIGIBLE -> Cooldown terminato o raccomandazione periodica pronta per l'esecuzione
     if (rec.eligibility === 'ELIGIBLE') {
       const id = `rem-periodic-${rec.id}`;
       const title = rec.lastExecution
-        ? `${rec.title} nuovamente disponibile`
+        ? translate(locale, 'sched_periodic_avail_again', { title: rec.title })
         : rec.title;
 
       remindersMap.set(id, {
@@ -330,15 +332,13 @@ export function evaluateMaintenanceReminders({
         recommendationId: rec.id,
         daysRemaining: 0,
         isNotificationEligible: true,
-        explanation: rec.historyExplanation || 'Manutenzione periodica pronta per essere eseguita.',
+        explanation:
+          rec.historyExplanation || translate(locale, 'sched_periodic_ready_expl'),
       });
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // B. MAINTENANCE REMINDERS (Diario Manutenzione & Interventi Manuali)
-  // ---------------------------------------------------------------------------
-  // B1. Scadenze calendarizzate con nextDueDate nel diario manutenzione
+  // B1. Scheduled maintenance journal entries
   for (const entry of maintenanceEntries) {
     if (!entry.nextDueDate || !isValidISODateString(entry.nextDueDate)) continue;
 
@@ -347,14 +347,13 @@ export function evaluateMaintenanceReminders({
 
     const id = `rem-maint-entry-${entry.id}`;
 
-    // Scaduto (overdue)
     if (daysRemaining < 0) {
       const overdueDays = Math.abs(daysRemaining);
       remindersMap.set(id, {
         id,
         type: 'MAINTENANCE_REMINDER',
-        title: `${entry.title} scaduta da ${overdueDays} ${overdueDays === 1 ? 'giorno' : 'giorni'}`,
-        description: entry.description || 'Intervento di manutenzione programmato non ancora registrato.',
+        title: translate(locale, 'sched_maint_overdue', { title: entry.title, count: overdueDays }),
+        description: entry.description || translate(locale, 'sched_maint_overdue_desc'),
         urgency: 'overdue',
         target: entry.productUsed || entry.title,
         category: entry.type,
@@ -362,20 +361,21 @@ export function evaluateMaintenanceReminders({
         dueDate: entry.nextDueDate,
         daysRemaining,
         isNotificationEligible: true,
-        explanation: `Intervento programmato per il ${formatDate(entry.nextDueDate, 'DD/MM/YYYY')} non ancora completato.`,
+        explanation: translate(locale, 'sched_maint_overdue_expl', {
+          date: formatDate(entry.nextDueDate, 'DD/MM/YYYY'),
+        }),
       });
-    }
-    // Imminente entro il lead time (due_soon)
-    else if (daysRemaining <= settings.leadTimeDays) {
-      const title = daysRemaining === 0
-        ? `${entry.title} in programma oggi`
-        : `${entry.title} in programma tra ${daysRemaining} ${daysRemaining === 1 ? 'giorno' : 'giorni'}`;
+    } else if (daysRemaining <= settings.leadTimeDays) {
+      const title =
+        daysRemaining === 0
+          ? translate(locale, 'sched_maint_due_today', { title: entry.title })
+          : translate(locale, 'sched_maint_due_in', { title: entry.title, count: daysRemaining });
 
       remindersMap.set(id, {
         id,
         type: 'MAINTENANCE_REMINDER',
         title,
-        description: entry.description || 'Intervento di manutenzione programmato imminente.',
+        description: entry.description || translate(locale, 'sched_maint_soon_desc'),
         urgency: 'due_soon',
         target: entry.productUsed || entry.title,
         category: entry.type,
@@ -383,12 +383,14 @@ export function evaluateMaintenanceReminders({
         dueDate: entry.nextDueDate,
         daysRemaining,
         isNotificationEligible: true,
-        explanation: `Intervento pianificato per il ${formatDate(entry.nextDueDate, 'DD/MM/YYYY')}.`,
+        explanation: translate(locale, 'sched_maint_soon_expl', {
+          date: formatDate(entry.nextDueDate, 'DD/MM/YYYY'),
+        }),
       });
     }
   }
 
-  // B2. Raccomandazioni di manutenzione fisica (filtri antipolvere, pasta termica)
+  // B2. Physical maintenance recommendations
   for (const rec of evaluatedRecs) {
     const cadenceType = rec.cadenceType || classifyRecommendationCadence(rec);
     if (cadenceType !== 'MANUAL_MAINTENANCE') continue;
@@ -413,9 +415,10 @@ export function evaluateMaintenanceReminders({
     } else if (rec.eligibility === 'COOLDOWN') {
       const remainingDays = rec.cooldownRemainingDays ?? 0;
       if (remainingDays <= settings.leadTimeDays) {
-        const title = remainingDays === 0
-          ? `${rec.title} consigliata oggi`
-          : `${rec.title} consigliata tra ${remainingDays} ${remainingDays === 1 ? 'giorno' : 'giorni'}`;
+        const title =
+          remainingDays === 0
+            ? translate(locale, 'sched_manual_due_today', { title: rec.title })
+            : translate(locale, 'sched_manual_due_in', { title: rec.title, count: remainingDays });
 
         remindersMap.set(id, {
           id,
@@ -429,16 +432,13 @@ export function evaluateMaintenanceReminders({
           recommendationId: rec.id,
           daysRemaining: remainingDays,
           isNotificationEligible: true,
-          explanation: rec.historyExplanation || 'Controllo di manutenzione consigliato.',
+          explanation: rec.historyExplanation || translate(locale, 'sched_manual_expl'),
         });
       }
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // C. VERIFICATION REMINDERS (Verifiche Post-Azione in Sospeso > 48h)
-  // ---------------------------------------------------------------------------
-  // C1. Da raccomandazioni con stato PENDING_VERIFICATION
+  // C1. Verification reminders from active recommendations
   for (const rec of evaluatedRecs) {
     if (rec.eligibility !== 'PENDING_VERIFICATION') continue;
 
@@ -452,12 +452,15 @@ export function evaluateMaintenanceReminders({
     const elapsedMs = Math.max(0, currentMs - execMs);
     const elapsedHours = Math.floor(elapsedMs / (1000 * 60 * 60));
 
-    // Solo se sono trascorse almeno 48 ore dall'esecuzione dell'azione
     if (elapsedHours >= VERIFICATION_PENDING_THRESHOLD_HOURS) {
       const id = `rem-verif-${lastExec.id}`;
       const elapsedDays = Math.floor(elapsedHours / 24);
-      const title = `Verifica in sospeso: ${rec.title}`;
-      const description = `Intervento eseguito ${elapsedDays} ${elapsedDays === 1 ? 'giorno' : 'giorni'} fa (${elapsedHours}h). Verifica (${lastExec.verificationMethod}) in attesa.`;
+      const title = translate(locale, 'sched_verif_title', { title: rec.title });
+      const description = translate(locale, 'sched_verif_desc', {
+        count: elapsedDays,
+        hours: elapsedHours,
+        method: lastExec.verificationMethod || '-',
+      });
 
       remindersMap.set(id, {
         id,
@@ -471,12 +474,13 @@ export function evaluateMaintenanceReminders({
         recommendationId: rec.id,
         executionRecordId: lastExec.id,
         isNotificationEligible: true,
-        explanation: rec.historyExplanation || `Verifica post-azione in sospeso da ${elapsedHours} ore.`,
+        explanation:
+          rec.historyExplanation || translate(locale, 'sched_verif_expl', { hours: elapsedHours }),
       });
     }
   }
 
-  // C2. Da optimizationHistory direttamente (per record in sospeso non collegati a raccomandazioni attive)
+  // C2. Verification reminders from optimizationHistory directly
   for (const record of optimizationHistory) {
     if (record.verificationStatus !== 'pending' && record.verificationStatus !== 'inconclusive') {
       continue;
@@ -497,8 +501,12 @@ export function evaluateMaintenanceReminders({
       remindersMap.set(id, {
         id,
         type: 'VERIFICATION_REMINDER',
-        title: `Verifica in sospeso: ${record.recommendationTitle}`,
-        description: `Intervento eseguito ${elapsedDays} ${elapsedDays === 1 ? 'giorno' : 'giorni'} fa (${elapsedHours}h). Verifica (${record.verificationMethod}) in attesa.`,
+        title: translate(locale, 'sched_verif_title', { title: record.recommendationTitle }),
+        description: translate(locale, 'sched_verif_desc', {
+          count: elapsedDays,
+          hours: elapsedHours,
+          method: record.verificationMethod || '-',
+        }),
         urgency: 'verification_pending',
         target: record.target,
         category: record.category,
@@ -506,28 +514,29 @@ export function evaluateMaintenanceReminders({
         recommendationId: record.recommendationId,
         executionRecordId: record.id,
         isNotificationEligible: true,
-        explanation: `Verifica dell'efficacia in sospeso da ${elapsedHours} ore.`,
+        explanation: translate(locale, 'sched_verif_hist_expl', { hours: elapsedHours }),
       });
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // D. CONDITION RECHECK (Intervento già eseguito ma anomalia ancora presente)
-  // ---------------------------------------------------------------------------
+  // D. Condition recheck
   for (const rec of evaluatedRecs) {
     if (rec.eligibility !== 'RECURRING_ACTIVE') continue;
 
     const id = `rem-condition-${rec.id}`;
-    const driveLetter = typeof rec.parameters?.driveLetter === 'string'
-      ? rec.parameters.driveLetter.toUpperCase().replace(':', '')
-      : undefined;
-    const targetLabel = driveLetter ? `Unità ${driveLetter}:` : rec.category.toUpperCase();
+    const driveLetter =
+      typeof rec.parameters?.driveLetter === 'string'
+        ? rec.parameters.driveLetter.toUpperCase().replace(':', '')
+        : undefined;
+    const targetLabel = driveLetter
+      ? translate(locale, 'sched_target_drive', { letter: driveLetter })
+      : rec.category.toUpperCase();
 
     remindersMap.set(id, {
       id,
       type: 'CONDITION_RECHECK',
-      title: `Anomalia Persistente: ${rec.title}`,
-      description: 'L\'ottimizzazione era già stata eseguita in precedenza, ma la condizione che l\'ha originata è tuttora presente nel sistema.',
+      title: translate(locale, 'sched_cond_title', { title: rec.title }),
+      description: translate(locale, 'sched_cond_desc'),
       urgency: 'condition_active',
       target: targetLabel,
       category: rec.category,
@@ -535,7 +544,7 @@ export function evaluateMaintenanceReminders({
       recommendationId: rec.id,
       daysRemaining: 0,
       isNotificationEligible: true,
-      explanation: rec.historyExplanation || 'La condizione anomala persiste nel sistema nonostante il precedente intervento.',
+      explanation: rec.historyExplanation || translate(locale, 'sched_cond_expl'),
     });
   }
 

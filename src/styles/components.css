@@ -2609,12 +2609,22 @@
 /* Navigazione Tab Bar Segmentata a tutta larghezza */
 .settings-tablist {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   padding: 5px;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   width: 100%;
+  box-sizing: border-box;
+}
+
+.care-tablist .settings-tab-btn {
+  flex: 0 1 auto;
+  padding: 8px 12px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 
 .settings-tab-btn {

@@ -117,8 +117,8 @@ import { detectSystemLocale } from '../locales/registry';
 
 export interface ComponentInput {
   name: string;
-  brand: string;
-  model: string;
+  brand?: string;
+  model?: string;
   category: ComponentCategory;
   serialNumber?: string;
   notes?: string;
@@ -414,8 +414,8 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const newComponent: Component = {
       id: generateId(),
       name: componentInput.name.trim(),
-      brand: componentInput.brand.trim(),
-      model: componentInput.model.trim(),
+      brand: (componentInput.brand ?? '').trim(),
+      model: (componentInput.model ?? '').trim(),
       category: componentInput.category,
       serialNumber: componentInput.serialNumber?.trim() || undefined,
       notes: componentInput.notes?.trim() || undefined,
@@ -1752,8 +1752,9 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       settings: schedulerSettings,
       interactions: reminderInteractions,
       currentTimestamp: new Date().toISOString(),
+      locale: lang,
     });
-  }, [data.maintenance, data.optimizationHistory, schedulerSettings, reminderInteractions]);
+  }, [data.maintenance, data.optimizationHistory, schedulerSettings, reminderInteractions, lang]);
 
   const computeMaintenanceReminders = (
     recommendations: OptimizationRecommendation[] = [],
@@ -1768,6 +1769,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       settings: schedulerSettings,
       interactions: reminderInteractions,
       currentTimestamp: currentTimestamp || new Date().toISOString(),
+      locale: lang,
     });
   };
 

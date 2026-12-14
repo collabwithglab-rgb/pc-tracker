@@ -681,9 +681,9 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
             <span>{t('care_export_report_btn')}</span>
           </button>
           <button
-            className="btn btn-ghost btn-sm"
+            className="btn btn-secondary btn-sm"
             onClick={() => handleExportReport('json')}
-            style={{ padding: '4px 8px', fontSize: '0.72rem', color: 'var(--text-muted)' }}
+            style={{ fontSize: '0.78rem' }}
             title={t('care_ov_export_json_tip')}
           >
             JSON

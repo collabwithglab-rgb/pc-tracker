@@ -759,7 +759,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
       {/* Tablist orizzontale */}
-      <nav className="settings-tablist" role="tablist" aria-label={t('maintenance_tablist_aria')}>
+      <nav className="settings-tablist care-tablist" role="tablist" aria-label={t('maintenance_tablist_aria')}>
         <button
           type="button"
           role="tab"

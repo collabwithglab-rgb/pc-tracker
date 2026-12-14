@@ -87,7 +87,7 @@ export const CareTuningTab: React.FC<CareTuningTabProps> = ({
             />
             <input
               type="text"
-              className="input-field"
+              className="form-input"
               style={{ paddingLeft: '32px', height: '36px', fontSize: '0.85rem' }}
               placeholder={t('care_maint_tuning_search_ph')}
               value={tuningSearch}
@@ -96,8 +96,8 @@ export const CareTuningTab: React.FC<CareTuningTabProps> = ({
           </div>
 
           <select
-            className="input-field select-field"
-            style={{ width: 'auto', height: '36px', fontSize: '0.85rem' }}
+            className="form-select"
+            style={{ width: 'auto', minWidth: '160px', height: '36px', paddingTop: 0, paddingBottom: 0, fontSize: '0.85rem' }}
             value={tuningCatFilter}
             onChange={(e) => onTuningCatFilterChange(e.target.value)}
           >
@@ -110,8 +110,8 @@ export const CareTuningTab: React.FC<CareTuningTabProps> = ({
           </select>
 
           <select
-            className="input-field select-field"
-            style={{ width: 'auto', height: '36px', fontSize: '0.85rem' }}
+            className="form-select"
+            style={{ width: 'auto', minWidth: '160px', height: '36px', paddingTop: 0, paddingBottom: 0, fontSize: '0.85rem' }}
             value={tuningStabFilter}
             onChange={(e) => onTuningStabFilterChange(e.target.value)}
           >
@@ -131,7 +131,7 @@ export const CareTuningTab: React.FC<CareTuningTabProps> = ({
           style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '36px' }}
         >
           <Plus size={16} />
-          <span>{t('maintenance_btn_new_tuning')}</span>
+          <span>{t('maintenance_btn_new_tuning').replace(/^\+\s*/, '')}</span>
         </button>
       </div>
 

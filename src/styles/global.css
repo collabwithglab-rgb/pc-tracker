@@ -75,6 +75,11 @@ button, input, select, textarea {
 }
 
 /* Scrollbar Dark Discreta */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-default) transparent;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

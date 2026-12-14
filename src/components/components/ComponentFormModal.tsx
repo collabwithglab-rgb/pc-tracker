@@ -116,7 +116,7 @@ export const ComponentForm: React.FC<ComponentFormProps> = ({
       if (isEditing && componentToEdit) {
         await updateComponent(componentToEdit.id, {
           name: name.trim(),
-          brand: brand.trim(),
+          brand: brand.trim() || undefined,
           model: model.trim(),
           category,
           serialNumber: serialNumber.trim() || undefined,
@@ -138,7 +138,7 @@ export const ComponentForm: React.FC<ComponentFormProps> = ({
         const created = await createComponentWithOptionalPurchase(
           {
             name: name.trim(),
-            brand: brand.trim(),
+            brand: brand.trim() || undefined,
             model: model.trim(),
             category,
             serialNumber: serialNumber.trim() || undefined,

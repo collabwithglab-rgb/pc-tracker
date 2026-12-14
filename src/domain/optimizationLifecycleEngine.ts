@@ -15,7 +15,9 @@ import {
 } from '../types/optimization';
 import { OptimizationExecutionRecord } from '../types/optimizationHistory';
 import { SystemFactsInput } from '../types/health';
+import type { SupportedLocale } from '../types';
 import { isMetricAvailable } from '../services/monitoringService';
+import { translate, getBcp47 } from '../locales';
 
 
 // ---------------------------------------------------------------------------
@@ -196,6 +198,7 @@ export interface EligibilityEvaluationInput {
   recommendation: OptimizationRecommendation;
   history: OptimizationExecutionRecord[];
   currentTimestamp?: string;
+  locale?: SupportedLocale;
 }
 
 export interface RecommendationEligibilityResult {
@@ -216,26 +219,24 @@ export function getRecommendationEligibility({
   recommendation: rec,
   history,
   currentTimestamp,
+  locale = 'it',
 }: EligibilityEvaluationInput): RecommendationEligibilityResult {
   const cadenceType = rec.cadenceType || classifyRecommendationCadence(rec);
   const relevantRecords = findRelevantExecutionRecords(rec, history);
   const now = currentTimestamp ? new Date(currentTimestamp) : new Date(facts.referenceDate || new Date().toISOString());
 
-  // Nessuno storico registrato
   if (relevantRecords.length === 0) {
     return {
       status: 'ELIGIBLE',
       cadenceType,
       executionCount: 0,
-      explanation: 'Nuova raccomandazione (mai eseguita in precedenza).',
+      explanation: translate(locale, 'opt_lc_new'),
     };
   }
 
-  // Calcolo conteggio esecuzioni riuscite
   const successRecords = relevantRecords.filter((r) => r.outcome === 'success');
   const executionCount = successRecords.length;
 
-  // L'ultimo record registrato in assoluto
   const lastRecord = relevantRecords[0];
   const lastExecDate = new Date(lastRecord.timestampCompleted || lastRecord.timestampStarted);
   const elapsedMs = Math.max(0, now.getTime() - lastExecDate.getTime());
@@ -243,32 +244,32 @@ export function getRecommendationEligibility({
   const elapsedHours = Math.floor(elapsedMs / (1000 * 60 * 60));
 
   const formattedDate = !isNaN(lastExecDate.getTime())
-    ? lastExecDate.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' })
-    : 'data recente';
+    ? lastExecDate.toLocaleDateString(getBcp47(locale), { day: '2-digit', month: '2-digit', year: 'numeric' })
+    : translate(locale, 'opt_lc_recent_date_fallback');
 
-  // 1. CASO: Ultima azione annullata dall'utente
   if (lastRecord.outcome === 'cancelled') {
     return {
       status: 'ELIGIBLE',
       cadenceType,
       lastExecution: lastRecord,
       executionCount,
-      explanation: `Ultimo tentativo annullato dall'utente il ${formattedDate}. L'azione rimane disponibile per essere eseguita.`,
+      explanation: translate(locale, 'opt_lc_cancelled', { date: formattedDate }),
     };
   }
 
-  // 2. CASO: Ultima azione fallita con errore tecnico
   if (lastRecord.outcome === 'failed') {
     return {
       status: 'ELIGIBLE',
       cadenceType,
       lastExecution: lastRecord,
       executionCount,
-      explanation: `L'ultimo tentativo del ${formattedDate} non è andato a buon fine (${lastRecord.errorMessage || 'errore di sistema'}). L'azione può essere ritentata.`,
+      explanation: translate(locale, 'opt_lc_failed', {
+        date: formattedDate,
+        error: lastRecord.errorMessage || translate(locale, 'opt_lc_sys_err_fallback'),
+      }),
     };
   }
 
-  // 3. CASO: Verifica dell'efficacia in attesa (PENDING)
   if (
     lastRecord.verificationStatus === 'pending' ||
     lastRecord.verificationStatus === 'inconclusive'
@@ -278,15 +279,12 @@ export function getRecommendationEligibility({
       cadenceType,
       lastExecution: lastRecord,
       executionCount,
-      explanation: `Intervento registrato il ${formattedDate} — verifica dell'efficacia ancora in attesa (richiede nuovo ciclo di carico o riavvio).`,
+      explanation: translate(locale, 'opt_lc_pending_verif', { date: formattedDate }),
     };
   }
 
-  // 4. CASO: Ultima azione riuscita (success) e verificata -> valutazione in base alla cadenza
   switch (cadenceType) {
     case 'ONE_SHOT': {
-      // Se è one-shot ed è stata verificata con successo, la raccomandazione è risolta
-      // a meno che la condizione non sia chiaramente disabilitata di nuovo (es. secure boot)
       if (rec.id === 'opt-enable-secure-boot') {
         if (facts.securityAudit?.secureBootEnabled === false) {
           return {
@@ -294,7 +292,7 @@ export function getRecommendationEligibility({
             cadenceType,
             lastExecution: lastRecord,
             executionCount,
-            explanation: `Istruzioni per Secure Boot già consultate il ${formattedDate}, ma il firmware segnala ancora Secure Boot disabilitato.`,
+            explanation: translate(locale, 'opt_lc_secboot_recurring', { date: formattedDate }),
           };
         }
       }
@@ -304,7 +302,7 @@ export function getRecommendationEligibility({
         cadenceType,
         lastExecution: lastRecord,
         executionCount,
-        explanation: `Configurazione applicata e verificata con successo il ${formattedDate}.`,
+        explanation: translate(locale, 'opt_lc_oneshot_resolved', { date: formattedDate }),
       };
     }
 
@@ -318,7 +316,11 @@ export function getRecommendationEligibility({
           lastExecution: lastRecord,
           executionCount,
           cooldownRemainingDays: remainingDays,
-          explanation: `Ottimizzazione eseguita con successo ${elapsedDays} giorni fa (${formattedDate}). In periodo di riposo: prossima esecuzione consigliata tra ${remainingDays} giorni.`,
+          explanation: translate(locale, 'opt_lc_periodic_cooldown', {
+            elapsedDays,
+            date: formattedDate,
+            remainingDays,
+          }),
         };
       }
 
@@ -327,13 +329,14 @@ export function getRecommendationEligibility({
         cadenceType,
         lastExecution: lastRecord,
         executionCount,
-        explanation: `Manutenzione periodica nuovamente eleggibile (ultima esecuzione: ${elapsedDays} giorni fa, il ${formattedDate}).`,
+        explanation: translate(locale, 'opt_lc_periodic_eligible', {
+          elapsedDays,
+          date: formattedDate,
+        }),
       };
     }
 
     case 'STATE_REMEDIATION': {
-      // REGOLA FONDAMENTALE: LO STORICO NON DEVE DA SOLO NASCONDERE UN PROBLEMA ATTUALE.
-      // Verifichiamo se la condizione che ha originato la proposta è ancora attiva nei fatti correnti.
       const isConditionActive = checkConditionIsActive(rec.id, facts);
 
       if (isConditionActive) {
@@ -342,7 +345,7 @@ export function getRecommendationEligibility({
           cadenceType,
           lastExecution: lastRecord,
           executionCount,
-          explanation: `Questa ottimizzazione era già stata eseguita il ${formattedDate}, ma la condizione che l'ha originata è tuttora presente nel sistema.`,
+          explanation: translate(locale, 'opt_lc_state_recurring', { date: formattedDate }),
         };
       }
 
@@ -351,7 +354,7 @@ export function getRecommendationEligibility({
         cadenceType,
         lastExecution: lastRecord,
         executionCount,
-        explanation: `L'intervento eseguito il ${formattedDate} ha risolto la condizione rilevata. La raccomandazione non viene riproposta.`,
+        explanation: translate(locale, 'opt_lc_state_resolved', { date: formattedDate }),
       };
     }
 
@@ -365,7 +368,10 @@ export function getRecommendationEligibility({
           lastExecution: lastRecord,
           executionCount,
           cooldownRemainingDays: remainingDays,
-          explanation: `Intervento di manutenzione registrato il ${formattedDate}. Prossimo controllo consigliato tra ${remainingDays} giorni.`,
+          explanation: translate(locale, 'opt_lc_manual_cooldown', {
+            date: formattedDate,
+            remainingDays,
+          }),
         };
       }
 
@@ -374,7 +380,7 @@ export function getRecommendationEligibility({
         cadenceType,
         lastExecution: lastRecord,
         executionCount,
-        explanation: `Manutenzione fisica consigliata: sono trascorsi ${elapsedDays} giorni dall'ultimo intervento registrato.`,
+        explanation: translate(locale, 'opt_lc_manual_eligible', { elapsedDays }),
       };
     }
 
@@ -390,7 +396,7 @@ export function getRecommendationEligibility({
               lastExecution: lastRecord,
               executionCount,
               cooldownRemainingDays: CHKDSK_COOLDOWN_DAYS - elapsedDays,
-              explanation: `Scansione integrità file system completata di recente (${formattedDate}). In assenza di ulteriori errori I/O non è necessario ripeterla immediatamente.`,
+              explanation: translate(locale, 'opt_lc_diag_chkdsk_cd', { date: formattedDate }),
             };
           }
         }
@@ -401,7 +407,7 @@ export function getRecommendationEligibility({
             cadenceType,
             lastExecution: lastRecord,
             executionCount,
-            explanation: `Diagnostica consultata di recente (${elapsedHours} ore fa), ma la saturazione anomala persiste.`,
+            explanation: translate(locale, 'opt_lc_diag_ram_rec', { elapsedHours }),
           };
         }
 
@@ -410,7 +416,7 @@ export function getRecommendationEligibility({
           cadenceType,
           lastExecution: lastRecord,
           executionCount,
-          explanation: `Diagnostica consultata in precedenza il ${formattedDate}; la condizione anomala è ancora rilevata.`,
+          explanation: translate(locale, 'opt_lc_diag_eligible', { date: formattedDate }),
         };
       }
 
@@ -419,7 +425,7 @@ export function getRecommendationEligibility({
         cadenceType,
         lastExecution: lastRecord,
         executionCount,
-        explanation: `La condizione diagnostica precedente è rientrata nei parametri ottimali.`,
+        explanation: translate(locale, 'opt_lc_diag_resolved'),
       };
     }
   }
@@ -557,7 +563,8 @@ export function evaluateRecommendationsWithHistory(
   recommendations: OptimizationRecommendation[],
   facts: SystemFactsInput,
   history: OptimizationExecutionRecord[] = [],
-  currentTimestamp?: string
+  currentTimestamp?: string,
+  locale: SupportedLocale = 'it'
 ): {
   actionableRecommendations: OptimizationRecommendation[];
   resolvedOrCooldownRecommendations: OptimizationRecommendation[];
@@ -582,6 +589,7 @@ export function evaluateRecommendationsWithHistory(
       recommendation: rec,
       history,
       currentTimestamp,
+      locale,
     });
 
     const enrichedRec: OptimizationRecommendation = {

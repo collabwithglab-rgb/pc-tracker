@@ -2,75 +2,75 @@
 
 > **Origine:** Audit completo di tutte le 11 pagine (`src/pages/`), 3 file di layout (`src/components/layout/`) e 2 tab Care Center eseguito durante il riordino UX *Strata Calm* (`Overview | Detailed`).  
 > **Obiettivo:** Raccogliere in modo ordinato e azionabile tutti i bug, le sbavature i18n/UX e i refactor strutturali emersi senza mescolarli alla semplificazione dell'interfaccia.  
-> **Stato:** Pronto per essere preso in carico da una sessione dedicata (orchestrata con Gemini 4 Neon Extra High).
+> **Stato:** ✅ **Completato al 100%** (Tranche P0, P1, P2, P3 e Visual Quality Gate in browser reale su `Overview`, `Detailed` e cambio lingua `en`; **91 file di test / 1.172 test verdi**, `tsc --noEmit` OK, `npm run build` OK con code-splitting lazy, `npm run audit:privacy` OK, baseline ratchet ridotta da **1.051 → 538**).
+
+---
+
+## Riepilogo Avanzamento per Tranche
+
+| Tranche | Ambito | Stato | Verifica & Risultati Principali |
+| :--- | :--- | :--- | :--- |
+| **P0** | `BUG-01` → `BUG-10` | ✅ Completata | Risolti tutti i 10 bug funzionali + suite di regressione dedicata (`p0BacklogRegressions.test.ts`). |
+| **P1** | `UX-01` → `UX-09` | ✅ Completata | Cache di sessione Win32, default tab `panoramica`, rimozione doppie intestazioni Detailed, sidebar attiva su Detail, Toast unificato, eliminazione `window.confirm`/`alert`, paginazione Stats (`p1UxImprovements.test.ts`). |
+| **P2** | `I18N-01` → `I18N-06` | ✅ Completata | 0 stringhe italiane hardcoded in `src/pages/` e nei modali target, 0 indicizzazioni dirette delle mappe `*_LABELS[...]` in pagine/componenti, parità 100% sulle 6 lingue (`it`/`en`/`es`/`fr`/`de`/`zh`), baseline ratchet ridotta (`p2I18nCleanup.test.ts`). |
+| **P3** | `ARCH-01` → `ARCH-06` | ✅ Completata | Scomposti `MaintenancePage`, `CareOverviewTab`, `SettingsPage`, `AppShell`, `ComponentDetailPage`; eliminati doppi mount modali e duplicato `ImportBackupModal`; descrittori i18n puri sui motori di dominio (`health`, `optimization`, `correlation`, `lifecycle`, `scheduler`); route `Detailed` lazy con chunk principale ridotto da ~2,1 MB a **634,8 kB** (`p3ArchitectureRefactor.test.ts`). |
+| **QA** | Visual Quality Gate | ✅ Completata | Verificato in browser reale (`1440×900`) in modalità `Overview`, `Detailed` e lingua `en`: 0 errori console/network/chunk; risolti overflow tab bar Care Center, doppio `+` nei bottoni Log/Tuning, allineamento filtri Tuning, stile bottone `JSON`, campo Brand opzionale e localizzazione `optimizationLifecycleEngine`/`maintenanceSchedulerEngine`. |
 
 ---
 
 ## P0 — Bug Funzionali & Comportamenti Errati
 
-| ID | File & Posizione | Descrizione del Bug | Fix Proposto |
-| :--- | :--- | :--- | :--- |
-| **BUG-01** | `src/pages/MaintenancePage.tsx` (Area 3, ~L2546–2555) | Il pulsante in fondo alla card *"Scheda di Rete & Connettività"* chiama `handleRunNetworkDiagnostics` (test ping ICMP), i cui risultati vengono renderizzati in una card diversa in Area 4 invece di aggiornare i dati dell'adattatore di rete/Wi-Fi. | Collegare il pulsante a un handler dedicato di refresh per `queryNetworkAdapterDetails` + `queryWifiSignalMetrics` (o spostare chiaramente il pulsante ping nella card Area 4). |
-| **BUG-02** | `src/pages/StatsPage.tsx` (~L533–537) | Nella tabella Longevità, qualsiasi stato diverso da `IN_USE` e `SOLD` (quindi `GIFTED` e `DISPOSED`) finisce nel ramo `else` e viene etichettato erroneamente come **"In Magazzino"** (`stats_status_storage`) con colore ambra. | Gestire esplicitamente tutti i 5 stati derivati (`IN_USE`, `IN_STORAGE`, `SOLD`, `GIFTED`, `DISPOSED`) con etichetta i18n e badge semantico corretto. |
-| **BUG-03** | `src/pages/WikiPage.tsx` (~L299–303) | `renderHighlighted` crea `new RegExp(..., 'gi')` e invoca `regex.test(part)` dentro `.map()`. Il flag `g` muta `regex.lastIndex`, facendo fallire l'evidenziazione su occorrenze consecutive. | Usare un `RegExp` senza flag `g` per il `.test()` (o `part.toLowerCase() === query.toLowerCase()`). |
-| **BUG-04** | `src/pages/WikiPage.tsx` (~L533–579) | I pulsanti Copy e Bookmark (`<button>`) sono annidati dentro il `<button className="wiki-article-header">` dell'accordion — HTML non valido che rompe accessibilità e propagazione eventi. | Sostituire il wrapper esterno con un `<div>` contenente un `<button>` di espansione separato dai bottoni di azione laterali. |
-| **BUG-05** | `src/pages/DashboardPage.tsx` (~L256) & `src/locales/*.json` (`pulse_storage_sub`) | `pulse_storage_sub` hardcoda il simbolo `€` (`"€{amount}..."`) e riceve `inStorageTotalPurchase.toFixed(0)` invece di `formatCurrency(...)`, risultando errato per utenti USD/GBP/CHF/JPY. | Passare `formatCurrency(inStorageTotalPurchase)` come parametro `{amount}` e rimuovere il simbolo `€` hardcoded dalla chiave in tutti e 6 i dizionari. |
-| **BUG-06** | `src/pages/MarketplacePage.tsx` (~L261) | `usageText === 'Mai montato'` confronta il risultato localizzabile di `formatUsageDuration` con una stringa italiana fissa. | Basare la condizione su dati numerici puri (`computed.daysInUse === 0` o `computed.installCount === 0`) invece che sulla stringa formattata. |
-| **BUG-07** | `src/pages/TimeTravelPage.tsx` (~L20, L437, L442, L514, L611, L668, L758, L811) | Chiama `formatDate(...)` da `../utils` senza passare `settings.dateFormat`, ignorando la preferenza ISO (`YYYY-MM-DD`) dell'utente. | Passare `settings.dateFormat` in tutte le chiamate (o usare `formatDate` da `useI18n()`). |
-| **BUG-08** | `src/pages/SettingsPage.tsx` (~L421 vs L807) | L'input HTML dell'anno di build in Detailed accetta `max={currentYear + 1}`, ma `handleSaveIdentity` rigetta `buildYearValue > currentYear`. | Allineare entrambi i limiti a `currentYear` (come già fatto nella vista Overview). |
-| **BUG-09** | `src/components/layout/AppShell.tsx` (~L764–775) | Il ramo `default:` del `switch (currentSection)` renderizza `<CurrentRigPage>` senza passare `onOpenComparison`. | Passare anche `onOpenComparison={handleOpenComparison}` nel fallback. |
-| **BUG-10** | `src/components/components/MovementSelectorModal.tsx` | Nella scelta *"Nuovo Acquisto / Componente"*, selezionando la categoria può verificarsi una chiusura inattesa del modale durante la compilazione se il selettore subisce re-render. | Stabilizzare lo stato interno / memoizzare i callback tra `MovementSelectorModal` e il form di acquisto inline. |
+| ID | Stato | File & Posizione | Descrizione del Bug | Risoluzione Applicata |
+| :--- | :---: | :--- | :--- | :--- |
+| **BUG-01** | ✅ | `src/pages/MaintenancePage.tsx` → `CareWindowsToolsTab.tsx` | Il pulsante nella card *"Scheda di Rete & Connettività"* chiamava `handleRunNetworkDiagnostics` (test ping ICMP) invece di aggiornare adattatore/Wi-Fi. | Collegato a `handleRefreshNetworkAdapter` (`queryNetworkAdapterDetails` + `queryWifiSignalMetrics`) con stato di caricamento dedicato. |
+| **BUG-02** | ✅ | `src/pages/StatsPage.tsx` | Nella tabella Longevità, `GIFTED` e `DISPOSED` ricadevano nel ramo `else` risultando erroneamente *"In Magazzino"*. | Estratto helper `getLongevityStatusMeta` che mappa esplicitamente tutti e 5 gli stati (`IN_USE`, `IN_STORAGE`, `SOLD`, `GIFTED`, `DISPOSED`) con badge e chiavi i18n dedicate. |
+| **BUG-03** | ✅ | `src/pages/WikiPage.tsx` | `renderHighlighted` usava `RegExp(..., 'gi')` + `.test()` dentro `.map()`, fallendo su occorrenze consecutive per mutazione di `lastIndex`. | Sostituito con helper puro `splitHighlightSegments` che confronta senza flag `g` stateful (coperto da test unitari su occorrenze consecutive e regex speciali). |
+| **BUG-04** | ✅ | `src/pages/WikiPage.tsx` | Pulsanti Copy e Bookmark annidati dentro `<button className="wiki-article-header">` (HTML non valido). | Rifattorizzato con contenitore `<div className="wiki-article-header">`, pulsante trigger separato (`.wiki-article-header-trigger`) e azioni sorelle. |
+| **BUG-05** | ✅ | `src/pages/DashboardPage.tsx` & `src/locales/*.json` | `pulse_storage_sub` hardcodava `€` e riceveva `.toFixed(0)` ignorando la valuta selezionata. | Passato `formatCurrency(inStorageTotalPurchase)` come `{amount}` e rimosso `€` hardcoded da tutte e 6 le lingue. |
+| **BUG-06** | ✅ | `src/pages/MarketplacePage.tsx` | `usageText === 'Mai montato'` confrontava testo formattato italiano invece dei dati numerici. | Sostituito con controllo numerico puro `(computed?.daysInUse ?? 0) <= 0`. |
+| **BUG-07** | ✅ | `src/pages/TimeTravelPage.tsx` | Chiamava `formatDate(...)` senza `settings.dateFormat`, ignorando la preferenza `YYYY-MM-DD`. | Propagato `settings.dateFormat` in tutte le formattazioni data della pagina. |
+| **BUG-08** | ✅ | `src/pages/SettingsPage.tsx` → `SettingsOverviewView.tsx` / `SettingsDetailedPreferencesTab.tsx` | Input `buildYear` accettava `max={currentYear + 1}` in Detailed ma la validazione rigettava `> currentYear`. | Allineato `max={currentYear}` in entrambe le viste Overview e Detailed. |
+| **BUG-09** | ✅ | `src/components/layout/AppShell.tsx` | Ramo `default:` dello switch sezioni ometteva `onOpenComparison` su `<CurrentRigPage>`. | Passato `onOpenComparison={handleOpenComparison}` anche nel branch di fallback. |
+| **BUG-10** | ✅ | `src/components/common/Modal.tsx` & `MovementSelectorModal.tsx` | Chiusura inattesa del modale durante l'interazione con `<select>` categoria o re-render callback. | Stabilizzato `onCloseRef`, protetto il click overlay con `mouseDownOnOverlayRef` e memoizzati i callback in `MovementSelectorModal`. |
 
 ---
 
 ## P1 — UX, Performance & Qualità Interattiva
 
-| ID | File & Posizione | Problema Rilevato | Miglioria Proposta |
-| :--- | :--- | :--- | :--- |
-| **UX-01** | `src/pages/MaintenancePage.tsx` (~L168–170) | Il tab predefinito di *Cura del PC* salta al 3° tab (`registro`) invece del 1° (`panoramica`), disorientando l'utente. Inoltre il 3° tab ripete il titolo della sezione sidebar e il 5° tab (`Tuning Journal`) è hardcoded. | Impostare `'panoramica'` come default (aggiornando i test che assumono `'registro'` se appropriato) e localizzare tutte le etichette dei tab. |
-| **UX-02** | `src/pages/MaintenancePage.tsx` (~L257–303) | `useEffect` lancia `loadWindowsToolsData()` (14 chiamate Win32/native in `Promise.all`) **ogni volta** che l'utente cambia tra `panoramica` e `windows`, senza cache di sessione. | Memorizzare in stato/ref lo snapshot dell'ultima scansione con pulsante esplicito *"Aggiorna"* per evitare 14 chiamate ripetute a ogni cambio tab. |
-| **UX-03** | `src/components/layout/AppShell.tsx` (~L420–427, L458–463, L643) | Aprire il dettaglio di un componente forza `currentSection = 'archive'`, evidenziando *Archivio* nella Sidebar anche se l'utente proveniva da *Dashboard*, *Il Mio PC* o *Statistiche*. Inoltre `ComponentDetailPage.getBackLabel` manca i case per `time-travel`, `maintenance`, `wiki`, `settings`. | Rendere `selectedComponentId` ortogonale a `currentSection` (preservando la voce attiva in Sidebar) e completare `getBackLabel`. |
-| **UX-04** | `src/pages/MarketplacePage.tsx`, `StatsPage.tsx`, `TimeTravelPage.tsx`, `WikiPage.tsx` | Queste 4 pagine renderizzano un **secondo titolo H1 + sottotitolo** sotto quello già presente nell'Header globale, creando doppia intestazione in modalità `Detailed`. | Rimuovere il titolo duplicato nelle 4 pagine lasciando solo la barra controlli contestuale. |
-| **UX-05** | `src/pages/SettingsPage.tsx` (~L354, L631–651) | Convivono 4 sistemi di feedback concorrenti (`statusMessage` non chiudibile, `Toast` globale, `isIdentitySaved`, `schedulerFeedback`). | Unificare tutti i feedback su `showNotification` (`Toast` globale) e rimuovere il banner locale persistente. |
-| **UX-06** | `src/pages/ComponentDetailPage.tsx`, `MaintenancePage.tsx`, `TimeTravelPage.tsx` | Utilizzano ancora dialoghi nativi `window.confirm` e `alert` al posto dei componenti `Modal` e `Toast` dell'app. | Sostituire tutti i `window.confirm` / `alert` con modali di conferma e toast coerenti col design system. |
-| **UX-07** | `src/pages/MaintenancePage.tsx` (~L633–638, L2809–2854) | I 5 pulsanti degli applet Windows copiano solo il comando negli appunti chiedendo di premere `Win+R`, ma il label fa pensare che aprano l'applet direttamente. | Chiarire il micro-copy (es. *"Copia comando Win+R"*) oppure lanciare realmente l'applet tramite comando Tauri sicuro su desktop. |
-| **UX-08** | *Centro Notifiche (ex campanella Header)* | La vecchia campanella nell'Header era uno stub statico che mostrava sempre `"Tutti i sistemi hardware sono ottimali"`. È stata rimossa dal chrome dell'Header durante il riordino Strata Calm. | Se in futuro si desidera un centro notifiche reale, collegarlo ai dati effettivi di `usePCStore` (manutenzioni scadute, garanzie in scadenza, aggiornamenti app disponibili) senza mai mostrare stato finto. |
-| **UX-09** | `src/pages/StatsPage.tsx` (Sec. 3) | La tabella longevità renderizza l'elenco completo non paginato di tutti i componenti posseduti. | Aggiungere un toggle *"Mostra tutti"* / limite iniziale a 10 righe per evitare scroll infiniti su database corposi. |
+| ID | Stato | File & Posizione | Problema Rilevato | Miglioria Applicata |
+| :--- | :---: | :--- | :--- | :--- |
+| **UX-01** | ✅ | `src/pages/MaintenancePage.tsx` & `src/types/navigation.ts` | Tab predefinito saltava al 3° tab (`registro`) e `Tuning Journal` era hardcoded. | Impostato `'panoramica'` come default in `normalizeMaintenanceTab` e `MaintenancePage`; localizzate tutte le etichette dei 5 tab. |
+| **UX-02** | ✅ | `src/pages/MaintenancePage.tsx` & `CareWindowsToolsTab.tsx` | 14 query Win32 rilanciate a ogni cambio tab tra `panoramica` e `windows`. | Introdotta cache di sessione (`windowsToolsSessionCache`) con pulsante esplicito *"Aggiorna Dati Sistema"* (`loadWindowsToolsData(true)`). |
+| **UX-03** | ✅ | `src/components/layout/AppShell.tsx` & `ComponentDetailPage.tsx` | Aprire il dettaglio forzava `currentSection = 'archive'` e `getBackLabel` mancava 4 sezioni. | Reso `selectedComponentId` ortogonale a `currentSection` (voce Sidebar preservata) e completato `getComponentDetailBackLabelKey` per tutte le 10 sezioni. |
+| **UX-04** | ✅ | `MarketplacePage`, `StatsPage`, `TimeTravelPage`, `WikiPage` | Secondo titolo H1 + sottotitolo duplicati sotto l'Header globale in modalità `Detailed`. | Rimossi i titoli duplicati nelle 4 pagine mantenendo solo le barre controlli contestuali. |
+| **UX-05** | ✅ | `src/pages/SettingsPage.tsx` | Convivevano 4 sistemi di feedback concorrenti (`statusMessage`, `Toast`, `isIdentitySaved`, `schedulerFeedback`). | Unificati tutti i feedback sul `Toast` globale (`showNotification`). |
+| **UX-06** | ✅ | `ComponentDetailPage`, `MaintenancePage`, `TimeTravelPage` | Uso di `window.confirm` e `alert` nativi. | Sostituiti tutti i dialoghi nativi con `ConfirmModal` e `Toast` (0 occorrenze residue in `src/`). |
+| **UX-07** | ✅ | `MaintenancePage.tsx` & `CareWindowsToolsTab.tsx` | I 5 pulsanti applet Windows sembravano lanciare l'applet anziché copiare il comando `Win+R`. | Chiarito il micro-copy localizzato (*"clicca per copiare il comando Win+R"*) e toast di conferma con comando copiato. |
+| **UX-08** | ✅ | `src/components/layout/Header.tsx` | Vecchia campanella statica rimossa nel riordino Strata Calm. | Verificata l'assenza definitiva di stub di notifica statici nell'Header. |
+| **UX-09** | ✅ | `src/pages/StatsPage.tsx` | Tabella longevità non paginata su database corposi. | Introdotto limite iniziale `LONGEVITY_INITIAL_LIMIT = 10` con toggle espandi/comprimi localizzato. |
 
 ---
 
 ## P2 — Debito i18n (Stringhe Hardcoded & Costanti Italiane Dirette)
 
-| ID | Area / File | Dettaglio |
-| :--- | :--- | :--- |
-| **I18N-01** | `src/components/layout/AppShell.tsx` (L510, L789–790, L944, L954, L1061) | Stringhe italiane hardcoded per skip update, titolo/sottotitolo Dettaglio Componente e nomi predefiniti Checkpoint. |
-| **I18N-02** | `src/pages/MaintenancePage.tsx`, `CareOverviewTab.tsx`, `CareLiveTab.tsx` | Circa l'80–90% delle etichette UI (tab, 4 tile condizioni, 21 card Area 1–4, telemetria live, modali UEFI/RestorePoint, helper `getDaysAgo`) è ancora hardcoded in italiano. |
-| **I18N-03** | `src/pages/SettingsPage.tsx` (L305–341, L424, L615, L624), `TimeTravelPage.tsx` (L241–260, L305, L496, L561), `WikiPage.tsx` (L372–414, L630–646) | Messaggi di feedback scheduler/reset, etichette evento Time Travel e alcuni testi/emoji (`💡`) Wiki ancora hardcoded. |
-| **I18N-04** | `StatsPage.tsx`, `MarketplacePage.tsx`, `TimeTravelPage.tsx`, `ComponentDetailPage.tsx`, `MaintenancePage.tsx` | Uso diretto delle mappe costanti italiane (`COMPONENT_CATEGORY_LABELS`, `MAINTENANCE_TYPE_LABELS`, `TUNING_TYPE_LABELS`, `TUNING_STABILITY_LABELS`) invece di risolvere via `t(...)`. |
-| **I18N-05** | `MovementSelectorModal.tsx`, `InstallModal.tsx`, `ComponentFormModal.tsx`, `warrantyEngine.ts` | Etichette residue in italiano quando l'app è in lingua `en` (*"Dubbi su quale movimento registrare?"*, *"Indietro"*, placeholder slot, *"Nessuna garanzia impostata"*, etichette categorie nel form). |
-| **I18N-06** | `src/locales/__tests__/hardcodedStringsBaseline.json` | Dopo la pulizia I18N-01..05, abbassare progressivamente i limiti nella baseline ratchet per blindare la copertura multilingua al 100%. |
+| ID | Stato | Area / File | Risoluzione Applicata |
+| :--- | :---: | :--- | :--- |
+| **I18N-01** | ✅ | `src/components/layout/AppShell.tsx` | Localizzati skip update, titolo/sottotitolo Dettaglio Componente e nomi predefiniti Checkpoint (0 stringhe hardcoded). |
+| **I18N-02** | ✅ | `MaintenancePage`, `CareOverviewTab`, `CareLiveTab`, `CareLogTab`, `CareWindowsToolsTab`, `CareTuningTab` | Localizzate al 100% tutte le etichette UI, tile condizioni, 21 card diagnostiche Area 1–4, telemetria live, modali UEFI/RestorePoint e helper `getDaysAgo`. |
+| **I18N-03** | ✅ | `SettingsPage`, `TimeTravelPage`, `WikiPage`, `DashboardPage`, `CurrentRigPage` | Localizzati messaggi scheduler/reset, etichette eventi Time Travel, testi Wiki e rimosse emoji decorative residue (`💡`, `⭐`). |
+| **I18N-04** | ✅ | `src/locales/domainLabels.ts` + tutte le pagine/componenti | Creati resolver localizzati (`getCategoryLabel`, `getMaintenanceTypeLabel`, `getTuningTypeLabel`, `getTuningStabilityLabel`, `getComponentStatusLabel`, `getEventTypeLabel`, `getWarrantyPresetLabel`); 0 indicizzazioni dirette `*_LABELS[...]` residue in `src/pages/` e `src/components/`. |
+| **I18N-05** | ✅ | `MovementSelectorModal`, `InstallModal`, `ComponentFormModal`, `warrantyEngine.ts` | Eliminate tutte le etichette italiane residue nei modali di movimento e nel motore garanzie con parametro `locale` opzionale. |
+| **I18N-06** | ✅ | `src/locales/__tests__/hardcodedStringsBaseline.json` | Baseline ratchet abbassata progressivamente da **1.051 → 935 (P2) → 570 (P3) → 538 (QA polish)** (**-48,8%** complessivo) con parità 100% su tutte e 6 le lingue (`2.863` chiavi ciascuna). |
 
 ---
 
 ## P3 — Refactoring Architetturale & Pulizia Codice
 
-| ID | File & Dimensione | Problema | Azione Consigliata |
-| :--- | :--- | :--- | :--- |
-| **ARCH-01** | `src/pages/MaintenancePage.tsx` (3.355 righe) + `CareOverviewTab.tsx` (1.891 righe) | Monolite da ~5.800 righe complessive; modali EventLog e SCM montati due volte; barre storage duplicate in 3 tab. | Estrarre i 5 tab in moduli dedicati (`CareLogTab`, `CareWindowsToolsTab`, `CareTuningTab`), condividere un solo layer per i modali diagnostici e un componente unico `StorageVolumesList`. |
-| **ARCH-02** | `src/pages/SettingsPage.tsx` (2.376+ righe) | Duplica l'intero flusso di anteprima/import JSON già gestito da `ImportBackupModal` in `AppShell.tsx` (e la sua copia dimentica il conteggio `checkpoints`). | Riusare `ImportBackupModal` condiviso e scomporre i 4 tab di Settings (Overview & Detailed) in componenti dedicati sotto `src/components/settings/`. |
-| **ARCH-03** | `src/components/layout/AppShell.tsx` (~1.140 righe) | God component con 21+ modali e 30+ `useState` inline; `ListingGeneratorModal` è montato sia qui sia in `ComponentDetailPage.tsx`. | Estrarre un hook/provider `useAppModals` o un componente `<GlobalModalsHost />` e rimuovere il doppio mount di `ListingGeneratorModal`. |
-| **ARCH-04** | `src/pages/ComponentDetailPage.tsx` (~1.800 righe) | File molto esteso con inline styles sparsi ed emoji decorative residue (`⭐ DAILY`, `⚠️`, `💡`) in contrasto con `GEMINI.md` §6.1. | Estrarre le sezioni (`SpecsAndTimeline`, `WarrantyAndReceipts`, `ComponentCareAndTuning`) e migrare gli inline styles in `src/styles/components.css`. |
-| **ARCH-05** | `src/domain/healthEngine.ts`, `optimizationEngine.ts`, `diagnosticCorrelationEngine.ts` | Messaggi diagnostici di dominio ancora solo in italiano (`GEMINI.md` §11.7). | Adottare il pattern descrittore `{ key: TranslationKey, params?: TranslationParams }` così i motori restano puri e completamente localizzabili. |
-| **ARCH-06** | `vite.config.ts` & `src/App.tsx` / `AppShell.tsx` | Il bundle principale `dist/assets/index-*.js` pesa ~2.1 MB in un unico chunk (warning Vite > 500 kB). | Introdurre `React.lazy` + `Suspense` per le pagine `Detailed`-only (`MaintenancePage`, `TimeTravelPage`, `StatsPage`, `WikiPage`) così l'avvio in modalità `Overview` carica solo una frazione del JS. |
-
----
-
-## Brief Pronto per Sessione Dedicata di Follow-up
-
-Se vuoi lanciare una sessione dedicata (con **Gemini 4 Neon Extra High** come orchestratore) per smaltire questo backlog:
-
-> *"Leggi `GEMINI.md` e `docs/backlog-audit-and-improvements.md`. Agisci come orchestratore e pianifica l'esecuzione a tranche (con commit locale a ogni tranche secondo `GEMINI.md` §10, 0 regressioni sui test, 100% parità i18n sulle 6 lingue e riduzione della baseline `hardcodedStringsBaseline.json`):*
-> 1. *Risolvi tutti i bug **P0** (`BUG-01` → `BUG-09`) con relativi test di regressione.*
-> 2. *Applica i miglioramenti **P1** (`UX-01` → `UX-09`, incluse cache scan Care Center, rimozione doppie intestazioni Detailed e sostituzione `alert`/`confirm`).*
-> 3. *Pulisci il debito **P2** (i18n hardcoded) e stringi la baseline ratchet.*
-> 4. *Esegui i refactor modulari **P3** (`ARCH-01` → `ARCH-04`) mantenendo invariate entrambe le modalità `Overview` e `Detailed`."*
+| ID | Stato | File & Area | Azione Eseguita |
+| :--- | :---: | :--- | :--- |
+| **ARCH-01** | ✅ | `MaintenancePage.tsx` + `src/components/maintenance/` | Estratti `CareLogTab`, `CareWindowsToolsTab`, `CareTuningTab`, `CareNativeDiagnosticsGrid`, `CareOptimizationHistorySection`, `CareHealthFindingsSection` e componente condiviso `StorageVolumesList`; eliminato il doppio mount di `EventLogInspectionModal` e `WindowsServicesInspectionModal`. |
+| **ARCH-02** | ✅ | `SettingsPage.tsx` + `src/components/settings/` | Scomposti Overview e 4 tab Detailed (`SettingsOverviewView`, `SettingsDetailedPreferencesTab`, `SettingsDetailedAppearanceTab`, `SettingsDetailedBackupTab`, `SettingsDetailedDataTab`, `settingsPresets`); riusato il solo `<ImportBackupModal />` condiviso (incluso il conteggio `checkpoints`). |
+| **ARCH-03** | ✅ | `AppShell.tsx` + `GlobalModalsHost.tsx` | Estratti i 22 modali globali in `<GlobalModalsHost />` ed eliminato il doppio mount di `ListingGeneratorModal` da `ComponentDetailPage.tsx`. |
+| **ARCH-04** | ✅ | `ComponentDetailPage.tsx` + `src/components/components/detail/` + `src/styles/components.css` | Estratte le sezioni `SpecsAndTimelineSection`, `WarrantyAndReceiptsSection`, `ComponentCareAndTuningSection`; rimosse emoji decorative (`⭐ DAILY` → icona Lucide `Sparkles`); migrato l'intero blocco `const styles` inline in classi Vanilla CSS centralizzate. |
+| **ARCH-05** | ✅ | `healthEngine`, `optimizationEngine`, `diagnosticCorrelationEngine`, `optimizationLifecycleEngine`, `maintenanceSchedulerEngine` + `src/types/i18n.ts` + `src/locales/descriptor.ts` | Implementato il contratto `LocalizedTextDescriptor` (`GEMINI.md` §11.7) con `makeDescriptor` / `resolveDescriptor` / `resolveDescriptorWithT` e parametro trailing `locale: SupportedLocale = 'it'`, mantenendo pura e retrocompatibile al 100% la logica di dominio e localizzando integralmente Care Center in tutte e 6 le lingue. |
+| **ARCH-06** | ✅ | `vite.config.ts` & `src/components/layout/AppShell.tsx` | Introdotto `React.lazy` + `<Suspense>` per tutte le 6 pagine `Detailed`-only (`UpgradesPage`, `StatsPage`, `MaintenancePage`, `TimeTravelPage`, `MarketplacePage`, `WikiPage`) e `manualChunks` (`vendor-react`, `vendor-icons`, `locales-bundle`), riducendo il chunk entry principale da ~2,1 MB a **634,8 kB** (**-70%**). |
