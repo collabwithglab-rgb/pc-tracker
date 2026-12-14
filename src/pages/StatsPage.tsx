@@ -567,7 +567,8 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
         </div>
       </section>
 
-      {/* SEZIONE 4 — TOP 5 COMPONENTI PIÙ COSTOSI */}
+      {/* SEZIONE 4 + 6 AFFIANCATE (Bento 2 Colonne: Top 5 Costosi + Sintesi Storico Upgrade) */}
+      <div className="stats-bento-two-col">
       <section className="stats-section">
         <div className="stats-section-header">
           <div className="stats-section-title-group">
@@ -625,6 +626,78 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
           )}
         </div>
       </section>
+
+      {/* SEZIONE 6 — SINTESI STORICO UPGRADE (affiancata a Top 5 nel Bento 2 colonne) */}
+      <section className="stats-section">
+        <div className="stats-section-header">
+          <div className="stats-section-title-group">
+            <h3 className="stats-section-title">
+              <ShieldCheck size={18} style={{ color: 'var(--accent-primary)' }} />
+              {t('stats_section_upgrades_title')}
+            </h3>
+            <span className="stats-section-subtitle">
+              {t('stats_section_upgrades_sub')}
+            </span>
+          </div>
+          {upgrades.mostUpgradedCategory && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '3px 10px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: 'var(--surface-recessed)',
+                border: '1px solid var(--border-subtle)',
+                fontSize: 'var(--text-xs)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              {t('stats_upgrades_most_updated_category', {
+                cat: getCategoryLabel(upgrades.mostUpgradedCategory, t),
+                count: upgrades.categoryCount[upgrades.mostUpgradedCategory] || 0,
+              })}
+            </span>
+          )}
+        </div>
+
+        {upgrades.totalUpgrades > 0 ? (
+          <div className="stats-upgrade-mini-grid">
+            <div className="stats-upgrade-mini-card">
+              <span className="stats-upgrade-mini-label">{t('stats_upgrades_card_count')}</span>
+              <span className="stats-upgrade-mini-val font-mono">{upgrades.totalUpgrades}</span>
+              <span className="stats-upgrade-mini-sub">{t('stats_upgrades_card_count_sub')}</span>
+            </div>
+
+            <div className="stats-upgrade-mini-card">
+              <span className="stats-upgrade-mini-label">{t('stats_upgrades_card_invested')}</span>
+              <span className="stats-upgrade-mini-val font-mono">{formatCurrency(upgrades.totalInvested)}</span>
+              <span className="stats-upgrade-mini-sub">{t('stats_upgrades_card_invested_sub')}</span>
+            </div>
+
+            <div className="stats-upgrade-mini-card">
+              <span className="stats-upgrade-mini-label">{t('stats_upgrades_card_recovered')}</span>
+              <span className="stats-upgrade-mini-val font-mono" style={{ color: 'var(--accent-emerald)' }}>
+                {formatCurrency(upgrades.totalRecovered)}
+              </span>
+              <span className="stats-upgrade-mini-sub">{t('stats_upgrades_card_recovered_sub')}</span>
+            </div>
+
+            <div className="stats-upgrade-mini-card">
+              <span className="stats-upgrade-mini-label">{t('stats_upgrades_card_net')}</span>
+              <span className="stats-upgrade-mini-val font-mono" style={{ color: 'var(--accent-primary)' }}>
+                {formatCurrency(upgrades.totalNetCost)}
+              </span>
+              <span className="stats-upgrade-mini-sub">{t('stats_upgrades_card_net_sub')}</span>
+            </div>
+          </div>
+        ) : (
+          <div className="stats-upgrade-empty-box">
+            {t('stats_upgrades_empty')}
+          </div>
+        )}
+      </section>
+      </div>
 
       {/* SEZIONE 5 — ANALISI COMPONENTI VENDUTI */}
       <section className="stats-section">
@@ -716,167 +789,8 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
             </table>
           </div>
         ) : (
-          <div
-            style={{
-              textAlign: 'center',
-              padding: 'var(--space-lg)',
-              backgroundColor: 'var(--bg-app)',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-secondary)',
-            }}
-          >
+          <div className="stats-upgrade-empty-box">
             {t('stats_sales_empty')}
-          </div>
-        )}
-      </section>
-
-      {/* SEZIONE 6 — SINTESI STORICO UPGRADE */}
-      <section className="stats-section">
-        <div className="stats-section-header">
-          <div className="stats-section-title-group">
-            <h3 className="stats-section-title">
-              <ShieldCheck size={18} style={{ color: 'var(--accent-primary)' }} />
-              {t('stats_section_upgrades_title')}
-            </h3>
-            <span className="stats-section-subtitle">
-              {t('stats_section_upgrades_sub')}
-            </span>
-          </div>
-          {upgrades.mostUpgradedCategory && (
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '3px 10px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: 'var(--bg-surface-elevated)',
-                border: '1px solid var(--border-default)',
-                fontSize: 'var(--text-xs)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              {t('stats_upgrades_most_updated_category', {
-                cat: getCategoryLabel(upgrades.mostUpgradedCategory, t),
-                count: upgrades.categoryCount[upgrades.mostUpgradedCategory] || 0,
-              })}
-            </span>
-          )}
-        </div>
-
-        {upgrades.totalUpgrades > 0 ? (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-              gap: 'var(--space-md)',
-            }}
-          >
-            {/* Card Upgrades Totali */}
-            <div
-              style={{
-                padding: 'var(--space-md)',
-                backgroundColor: 'var(--bg-app)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px',
-              }}
-            >
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                {t('stats_upgrades_card_count')}
-              </span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {upgrades.totalUpgrades}
-              </span>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                {t('stats_upgrades_card_count_sub')}
-              </span>
-            </div>
-
-            {/* Card Investimento Nuovo */}
-            <div
-              style={{
-                padding: 'var(--space-md)',
-                backgroundColor: 'var(--bg-app)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px',
-              }}
-            >
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                {t('stats_upgrades_card_invested')}
-              </span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {formatCurrency(upgrades.totalInvested)}
-              </span>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                {t('stats_upgrades_card_invested_sub')}
-              </span>
-            </div>
-
-            {/* Card Recupero Vecchi */}
-            <div
-              style={{
-                padding: 'var(--space-md)',
-                backgroundColor: 'var(--bg-app)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px',
-              }}
-            >
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                {t('stats_upgrades_card_recovered')}
-              </span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '20px', fontWeight: 700, color: 'var(--accent-emerald)' }}>
-                {formatCurrency(upgrades.totalRecovered)}
-              </span>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                {t('stats_upgrades_card_recovered_sub')}
-              </span>
-            </div>
-
-            {/* Card Costo Netto Upgrade */}
-            <div
-              style={{
-                padding: 'var(--space-md)',
-                backgroundColor: 'var(--bg-app)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '4px',
-              }}
-            >
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                {t('stats_upgrades_card_net')}
-              </span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '20px', fontWeight: 700, color: 'var(--accent-primary)' }}>
-                {formatCurrency(upgrades.totalNetCost)}
-              </span>
-              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                {t('stats_upgrades_card_net_sub')}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div
-            style={{
-              textAlign: 'center',
-              padding: 'var(--space-lg)',
-              backgroundColor: 'var(--bg-app)',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-secondary)',
-            }}
-          >
-            {t('stats_upgrades_empty')}
           </div>
         )}
       </section>

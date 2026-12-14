@@ -654,33 +654,20 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
                 title={t('archive_row_view_tooltip', { name: comp.name })}
                 aria-label={t('archive_card_aria_label', { name: comp.name, category: getCategoryLabel(comp.category), status: getStatusLabel(status) })}
               >
-                {/* Header Card: Categoria + Garanzia + Stato */}
+                {/* Header Card: Categoria (singola riga allineata) + Stato */}
                 <div style={styles.cardHeader}>
                   <div style={styles.categoryBadge} data-category={comp.category}>
-                    {getCategoryIcon(comp.category, 15, comp.name)}
-                    <span>{getCategoryLabel(comp.category)}</span>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    {wInfo && wInfo.status === 'active' && (
-                      <span className="badge badge-warranty-active" style={{ fontSize: '10px', padding: '1px 6px' }} title={wInfo.humanLabel}>
-                        <ShieldCheck size={10} /> {t('archive_badge_warranty_active')}
-                      </span>
-                    )}
-                    {wInfo && wInfo.status === 'expiring' && (
-                      <span className="badge badge-warranty-expiring" style={{ fontSize: '10px', padding: '1px 6px' }} title={wInfo.humanLabel}>
-                        <ShieldAlert size={10} /> {t('archive_badge_warranty_expiring')}
-                      </span>
-                    )}
-                    {wInfo && wInfo.status === 'expired' && selectedWarranty === 'expired' && (
-                      <span className="badge badge-warranty-expired" style={{ fontSize: '10px', padding: '1px 6px' }} title={wInfo.humanLabel}>
-                        <ShieldX size={10} /> {t('archive_badge_warranty_expired')}
-                      </span>
-                    )}
-                    <span className={`badge ${getStatusBadgeClass(status)}`}>
-                      {getStatusLabel(status)}
+                    <span style={{ flexShrink: 0, display: 'inline-flex' }}>
+                      {getCategoryIcon(comp.category, 14, comp.name)}
+                    </span>
+                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {getCategoryLabel(comp.category)}
                     </span>
                   </div>
+
+                  <span className={`badge ${getStatusBadgeClass(status)}`} style={{ flexShrink: 0 }}>
+                    {getStatusLabel(status)}
+                  </span>
                 </div>
 
                 {/* Corpo Card: Nome e Brand/Model */}
@@ -691,9 +678,9 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
                   </p>
                 </div>
 
-                {/* Strip Metadati Tecnici */}
-                <div style={styles.cardMetaStrip}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, overflow: 'hidden' }}>
+                {/* Strip Metadati Tecnici (2 righe pulite: Data/Giorni/Prezzo + Garanzia mai troncata) */}
+                <div className="archive-card-meta-box">
+                  <div className="archive-card-meta-row">
                     {computed?.purchaseDate ? (
                       <div style={styles.metaItem}>
                         <Calendar size={12} color="var(--text-muted)" />
@@ -703,73 +690,89 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
                       <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{t('archive_card_no_purchase')}</span>
                     )}
 
-                    {wInfo && (wInfo.status === 'active' || wInfo.status === 'expiring') && (
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          color: wInfo.status === 'expiring' ? 'var(--accent-amber)' : 'var(--accent-emerald)',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                        title={t('archive_warranty_tooltip', { label: wInfo.humanLabel })}
-                      >
-                        • {wInfo.humanLabel}
-                      </span>
-                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                      {computed && computed.daysInUse > 0 && (
+                        <span
+                          className="badge badge-in-use"
+                          style={{ fontSize: '10px', padding: '1px 6px' }}
+                        >
+                          {t('archive_card_days_badge', { days: computed.daysInUse })}
+                        </span>
+                      )}
+                      {computed && computed.totalPurchaseCost > 0 && (
+                        <span className="font-mono" style={styles.priceTag}>
+                          {formatCurrency(computed.totalPurchaseCost)}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                    {computed && computed.daysInUse > 0 && (
-                      <span
-                        className="badge badge-in-use"
-                        style={{ fontSize: '10px', padding: '1px 5px' }}
-                      >
-                        {t('archive_card_days_badge', { days: computed.daysInUse })}
-                      </span>
-                    )}
-                    {computed && computed.totalPurchaseCost > 0 && (
-                      <span className="font-mono" style={styles.priceTag}>
-                        {formatCurrency(computed.totalPurchaseCost)}
-                      </span>
-                    )}
-                  </div>
+                  {wInfo && (wInfo.status === 'active' || wInfo.status === 'expiring' || (wInfo.status === 'expired' && selectedWarranty === 'expired')) && (
+                    <div
+                      className="archive-card-warranty-row"
+                      style={{
+                        color:
+                          wInfo.status === 'expiring'
+                            ? 'var(--accent-amber)'
+                            : wInfo.status === 'expired'
+                            ? 'var(--accent-ruby)'
+                            : 'var(--accent-emerald)',
+                      }}
+                      title={t('archive_warranty_tooltip', { label: wInfo.humanLabel })}
+                    >
+                      {wInfo.status === 'expiring' ? (
+                        <ShieldAlert size={12} style={{ flexShrink: 0 }} />
+                      ) : wInfo.status === 'expired' ? (
+                        <ShieldX size={12} style={{ flexShrink: 0 }} />
+                      ) : (
+                        <ShieldCheck size={12} style={{ flexShrink: 0 }} />
+                      )}
+                      <span>{wInfo.humanLabel}</span>
+                    </div>
+                  )}
                 </div>
 
-                {/* Barra Azioni Inferiore (Senza pulsanti chevron ridondanti) */}
+                {/* Barra Azioni Inferiore Bilanciata */}
                 <div style={styles.cardActionsRow} onClick={(e) => e.stopPropagation()}>
-                  {status === 'IN_STORAGE' && onInstallComponent && (
+                  {status === 'IN_STORAGE' && onInstallComponent ? (
                     <button
+                      type="button"
                       onClick={() => onInstallComponent(comp)}
                       title={t('archive_action_install_tooltip')}
-                      className="btn btn-secondary micro-press"
-                      style={{ flex: 1, padding: '5px 10px', fontSize: '12px' }}
+                      className="rig-mini-action-btn rig-mini-action-text micro-press"
+                      style={{ color: 'var(--accent-primary)', borderColor: 'var(--accent-primary-border)' }}
                     >
                       <Wrench size={12} />
                       <span>{t('archive_card_install_btn')}</span>
                     </button>
+                  ) : (
+                    <span className="archive-card-open-hint">{t('dashboard_movements_detail_link')} →</span>
                   )}
 
-                  <button
-                    onClick={() => onOpenEditModal(comp)}
-                    title={t('archive_action_edit_tooltip')}
-                    className="btn btn-ghost micro-press"
-                    style={{ padding: '5px 8px', fontSize: '12px' }}
-                    aria-label={t('archive_action_edit_aria', { name: comp.name })}
-                  >
-                    <Edit2 size={13} />
-                    <span>{t('archive_card_edit_btn')}</span>
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <button
+                      type="button"
+                      onClick={() => onOpenEditModal(comp)}
+                      title={t('archive_action_edit_tooltip')}
+                      className="btn btn-ghost micro-press"
+                      style={{ padding: '5px 8px', fontSize: '12px' }}
+                      aria-label={t('archive_action_edit_aria', { name: comp.name })}
+                    >
+                      <Edit2 size={13} />
+                      <span>{t('archive_card_edit_btn')}</span>
+                    </button>
 
-                  <button
-                    onClick={() => onOpenDeleteModal(comp)}
-                    title={t('archive_action_delete_tooltip')}
-                    className="btn btn-ghost micro-press"
-                    style={{ padding: '5px 8px', fontSize: '12px', color: 'var(--accent-ruby)' }}
-                    aria-label={t('archive_action_delete_aria', { name: comp.name })}
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenDeleteModal(comp)}
+                      title={t('archive_action_delete_tooltip')}
+                      className="btn btn-ghost micro-press"
+                      style={{ padding: '5px 8px', fontSize: '12px', color: 'var(--accent-ruby)' }}
+                      aria-label={t('archive_action_delete_aria', { name: comp.name })}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -845,6 +848,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: '8px',
   },
   categoryBadge: {
     display: 'flex',
@@ -855,6 +859,8 @@ const styles: Record<string, React.CSSProperties> = {
     color: 'var(--text-secondary)',
     textTransform: 'uppercase',
     letterSpacing: '0.04em',
+    minWidth: 0,
+    overflow: 'hidden',
   },
   cardBody: {
     display: 'flex',
@@ -895,8 +901,8 @@ const styles: Record<string, React.CSSProperties> = {
   cardActionsRow: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: '6px',
+    justifyContent: 'space-between',
+    gap: '8px',
     borderTop: '1px solid var(--border-subtle)',
     paddingTop: '10px',
     marginTop: '2px',

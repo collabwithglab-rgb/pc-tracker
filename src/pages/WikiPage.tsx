@@ -84,7 +84,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
   const [activeCategory, setActiveCategory] = useState<WikiCategory>('all');
   const [activeBadge, setActiveBadge] = useState<WikiBadge | 'ALL'>('ALL');
   const [onlyBookmarks, setOnlyBookmarks] = useState(false);
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set(['first-rig-setup', 'the-four-financial-metrics']));
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const [targetHighlightId, setTargetHighlightId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -375,9 +375,38 @@ export const WikiPage: React.FC<WikiPageProps> = ({
         </div>
       )}
 
-      {/* 1. Search & Stats Controls (titolo già nell'Header globale — UX-04) */}
+      {/* 1. Unified Single-Row Frosted-Glass Search & Stats Hero */}
       <section className="wiki-hero">
-        <div className="wiki-hero-header" style={{ justifyContent: 'flex-end' }}>
+        <div className="wiki-hero-unified-row">
+          <div className="wiki-search-wrapper">
+            <Search size={17} className="wiki-search-input-icon" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              className="wiki-search-input"
+              placeholder={t('wiki_search_placeholder')}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              id="input-wiki-search"
+            />
+            {searchQuery.trim().length === 0 ? (
+              <span className="wiki-search-kbd-hint" title={t('wiki_search_kbd_hint')}>/</span>
+            ) : (
+              <button
+                type="button"
+                className="wiki-search-clear-btn"
+                onClick={() => {
+                  setSearchQuery('');
+                  searchInputRef.current?.focus();
+                }}
+                title={t('wiki_clear_search')}
+                id="btn-wiki-search-clear"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+
           <div className="wiki-hero-stats">
             <span className="wiki-stat-pill">
               <strong>{stats.totalArticles}</strong> {t('wiki_kpi_total_articles')}
@@ -387,36 +416,6 @@ export const WikiPage: React.FC<WikiPageProps> = ({
               {t('wiki_offline_badge')}
             </span>
           </div>
-        </div>
-
-        {/* Barra di Ricerca Live con Kbd Hint */}
-        <div className="wiki-search-wrapper">
-          <Search size={18} className="wiki-search-input-icon" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            className="wiki-search-input"
-            placeholder={t('wiki_search_placeholder')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            id="input-wiki-search"
-          />
-          {searchQuery.trim().length === 0 ? (
-            <span className="wiki-search-kbd-hint" title={t('wiki_search_kbd_hint')}>/</span>
-          ) : (
-            <button
-              type="button"
-              className="wiki-search-clear-btn"
-              onClick={() => {
-                setSearchQuery('');
-                searchInputRef.current?.focus();
-              }}
-              title={t('wiki_clear_search')}
-              id="btn-wiki-search-clear"
-            >
-              <X size={16} />
-            </button>
-          )}
         </div>
       </section>
 
@@ -430,9 +429,9 @@ export const WikiPage: React.FC<WikiPageProps> = ({
           role="tab"
           aria-selected={onlyBookmarks}
           title={t('wiki_filter_bookmarks')}
-          style={onlyBookmarks ? { borderColor: '#f59e0b', color: '#f59e0b' } : {}}
+          style={onlyBookmarks ? { borderColor: 'var(--accent-amber)', color: 'var(--accent-amber)' } : {}}
         >
-          <Star size={13} fill={onlyBookmarks ? '#f59e0b' : 'none'} color="#f59e0b" />
+          <Star size={13} fill={onlyBookmarks ? 'var(--accent-amber)' : 'none'} color="var(--accent-amber)" />
           <span>{t('wiki_filter_bookmarks')}</span>
           <span className="wiki-chip-count">{bookmarkedIds.size}</span>
         </button>

@@ -139,10 +139,22 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
         </div>
       </div>
 
-      {/* Mini-Dashboard KPI Mercato Hardware */}
+      {/* Mini-Dashboard KPI Mercato Hardware (Icone coerenti su tutte e 4 le stat-card) */}
       <div style={styles.metricsGrid}>
-        <div className="stat-card stat-card-indigo animate-slide-up stagger-1">
-          <span className="stat-label">{t('marketplace_kpi_storage_count')}</span>
+        <div className="stat-card animate-slide-up stagger-1">
+          <div className="stat-card-header">
+            <span className="stat-label">{t('marketplace_kpi_storage_count')}</span>
+            <div
+              className="stat-icon-badge"
+              style={{
+                backgroundColor: 'var(--accent-amber-subtle)',
+                border: '1px solid var(--accent-amber-border)',
+                color: 'var(--accent-amber)',
+              }}
+            >
+              <Package size={16} />
+            </div>
+          </div>
           <span className="stat-value font-mono" style={{ color: 'var(--accent-amber)' }}>
             {storageComponents.length}
           </span>
@@ -150,23 +162,38 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
         </div>
 
         <div className="stat-card stat-card-emerald animate-slide-up stagger-2">
-          <span className="stat-label">{t('marketplace_kpi_recovered')}</span>
+          <div className="stat-card-header">
+            <span className="stat-label">{t('marketplace_kpi_recovered')}</span>
+            <div className="stat-icon-badge">
+              <DollarSign size={16} />
+            </div>
+          </div>
           <span className="stat-value font-mono" style={{ color: 'var(--accent-emerald)' }}>
             {formatCurrency(totalRecoveredSales)}
           </span>
           <span className="stat-subtext">{t('marketplace_kpi_recovered_sub')}</span>
         </div>
 
-        <div className="stat-card animate-slide-up stagger-3">
-          <span className="stat-label">{t('marketplace_kpi_storage_value')}</span>
+        <div className="stat-card stat-card-primary animate-slide-up stagger-3">
+          <div className="stat-card-header">
+            <span className="stat-label">{t('marketplace_kpi_storage_value')}</span>
+            <div className="stat-icon-badge">
+              <Layers size={16} />
+            </div>
+          </div>
           <span className="stat-value font-mono">
             {formatCurrency(storageTotalValue)}
           </span>
           <span className="stat-subtext">{t('marketplace_kpi_storage_value_sub')}</span>
         </div>
 
-        <div className="stat-card animate-slide-up stagger-4">
-          <span className="stat-label">{t('marketplace_kpi_sold_count')}</span>
+        <div className="stat-card stat-card-indigo animate-slide-up stagger-4">
+          <div className="stat-card-header">
+            <span className="stat-label">{t('marketplace_kpi_sold_count')}</span>
+            <div className="stat-icon-badge">
+              <ShoppingBag size={16} />
+            </div>
+          </div>
           <span className="stat-value font-mono" style={{ color: 'var(--text-primary)' }}>
             {soldComponents.length}
           </span>
@@ -218,16 +245,26 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                 const usageText = formatUsageDuration(computed?.daysInUse || 0, currentLocale);
 
                 return (
-                  <div key={comp.id} className="card card-interactive" style={styles.itemCard}>
+                  <div
+                    key={comp.id}
+                    className="card card-interactive"
+                    style={styles.itemCard}
+                    onClick={() => onSelectComponent(comp.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') onSelectComponent(comp.id);
+                    }}
+                  >
                     <div style={styles.itemTop}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span className="category-chip">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                        <span className="category-chip" style={{ whiteSpace: 'nowrap' }}>
                           {getCategoryLabel(comp.category, t)}
                         </span>
                         <span className="badge badge-in-storage">{t('stats_status_storage')}</span>
                       </div>
 
-                      <span className="font-mono" style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                      <span className="font-mono" style={{ fontSize: '12.5px', color: 'var(--text-secondary)', whiteSpace: 'nowrap', flexShrink: 0 }}>
                         {t('marketplace_purchase_cost', {
                           amount: formatCurrency(computed?.totalPurchaseCost || 0),
                         })}
@@ -287,7 +324,7 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                     </div>
 
                     {/* Barra Azioni Dirette: Genera Annuncio & Vendi */}
-                    <div style={styles.actionsRow}>
+                    <div style={styles.actionsRow} onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         onClick={() => onOpenListingModal(comp)}
@@ -354,7 +391,17 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                   : 0;
 
                 return (
-                  <div key={comp.id} className="card card-interactive" style={styles.itemCard}>
+                  <div
+                    key={comp.id}
+                    className="card card-interactive"
+                    style={styles.itemCard}
+                    onClick={() => onSelectComponent(comp.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') onSelectComponent(comp.id);
+                    }}
+                  >
                     <div style={styles.itemTop}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span className="category-chip">

@@ -319,7 +319,7 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                             </label>
                             <span className="calm-setting-desc">{t('settings_identity_desc')}</span>
                           </div>
-                          <div className="calm-setting-control" style={{ width: '240px' }}>
+                          <div className="calm-setting-control calm-setting-control-wide">
                             <input
                               id="overview-rig-name"
                               type="text"
@@ -338,7 +338,7 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                               {t('settings_identity_desc_label')}
                             </label>
                           </div>
-                          <div className="calm-setting-control" style={{ width: '240px' }}>
+                          <div className="calm-setting-control calm-setting-control-wide">
                             <input
                               id="overview-rig-desc"
                               type="text"
