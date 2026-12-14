@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/collabwithglab-rgb/pc-tracker?color=38bdf8&label=Release&logo=windows)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)
 [![CI](https://github.com/collabwithglab-rgb/pc-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/collabwithglab-rgb/pc-tracker/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1193%20Vitest%20%7C%2056%20Rust%20passed-10b981.svg)](https://github.com/collabwithglab-rgb/pc-tracker)
+[![Tests](https://img.shields.io/badge/tests-1203%20Vitest%20%7C%2056%20Rust%20passed-10b981.svg)](https://github.com/collabwithglab-rgb/pc-tracker)
 [![Locales](https://img.shields.io/badge/locales-6%20(IT%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20ZH)-38bdf8.svg)](src/locales/)
 [![TypeScript](https://img.shields.io/badge/typescript-strict%20100%25-3178c6.svg)](https://www.typescriptlang.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4.svg?logo=windows)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)
@@ -17,7 +17,7 @@
 
 Get the latest signed Windows installer (`.exe`) directly from the official GitHub release:
 
-👉 **[Download PC Tracker v1.0.0 (Latest Release)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)**
+👉 **[Download PC Tracker v1.0.1 (Latest Release)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)**
 
 - **Zero Admin Rights Required**: Installs cleanly into `%LOCALAPPDATA%` with a multi-language NSIS installer (`IT`, `EN`, `ES`, `FR`, `DE`, `ZH`).
 - **Cryptographically Signed Auto-Updates**: Background update checks verified via **Minisign Ed25519** signatures.
@@ -146,10 +146,11 @@ Powered by direct Rust Win32 FFI bindings with zero background bloat and automat
 
 ---
 
-## 🌐 Internationalization (6 Locales) & Multi-Currency
+## 🌐 Internationalization (100% 6-Locale Coverage) & Multi-Currency
 
-- **6 Complete Languages**: **Italian (`it`)**, **English (`en`)**, **Spanish (`es`)**, **French (`fr`)**, **German (`de`)**, and **Simplified Chinese (`zh`)** — over 3,000 keys with automated **100% 1:1 key and `{param}` parity tests**.
-- **Anti-Regression String Ratchet**: Automated Vitest guard prevents hardcoded user-facing strings from entering new source files.
+- **6 Complete Native Languages**: **Italian (`it`)**, **English (`en`)**, **Spanish (`es`)**, **French (`fr`)**, **German (`de`)**, and **Simplified Chinese (`zh`)** — **4,090 keys per language** with automated **100% 1:1 key and `{param}` parity tests** across UI, pure domain engines, diagnostics, CSV exports, and modals.
+- **Native 6-Language Mini-Wiki & Changelog**: All **12 Wiki categories**, **31 built-in knowledge base articles**, and every historical **What's New** release guide are natively translated in all 6 languages with zero English fallback.
+- **Zero-Hardcoded String Ratchet (`{}`)**: Automated Vitest guard (`hardcodedStringsBaseline.json` at `0 files / 0 lines`) prevents hardcoded user-facing strings from ever re-entering the codebase.
 - **Multi-Currency Formatting**: Switch seamlessly between **EUR (€)**, **USD ($)**, **GBP (£)**, **CHF**, **CAD**, **AUD**, **JPY (¥)**, and custom currencies with instant UI updates.
 
 ---
@@ -178,7 +179,7 @@ Powered by direct Rust Win32 FFI bindings with zero background bloat and automat
 - **Desktop Shell & Native Core**: [Tauri 2](https://v2.tauri.app/) (Rust Win32 FFI + Microsoft Edge WebView2 on Windows).
 - **Frontend**: React 18 + TypeScript (`strict: true`) + Vite 6 + Vanilla CSS + [Lucide React](https://lucide.dev/).
 - **Automated Quality Gates**:
-  - **Vitest**: 1,193 unit & integration tests across domain engines, ACID storage, AI patch validation, 6-locale parity, string ratchet, and UI contracts.
+  - **Vitest**: 1,203 unit & integration tests across domain engines, ACID storage, AI patch validation, 6-locale parity (dictionaries, changelogs & Mini-Wiki), zeroed string ratchet, and UI contracts.
   - **Cargo Test**: 56 native Rust tests covering Win32 FFI, telemetry parsing, and registry decoders.
   - **Type Safety & Privacy**: Zero `tsc --noEmit` errors and clean `npm run audit:privacy`.
 

@@ -154,8 +154,16 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
   });
 
   describe('4. Predisposizione Mini-Wiki & Contenuti Release Attuale', () => {
+    it('include nella release v1.0.1 la localizzazione 100% su 6 lingue, Mini-Wiki nativa e baseline azzerata', () => {
+      const v101 = getChangelogForVersion(APP_VERSION);
+      expect(v101.version).toBe('1.0.1');
+      const addedTitles = v101.added.map((a) => a.title);
+      expect(addedTitles).toContain('Mini-Wiki Nativa Completa su Tutte e 6 le Lingue (Zero Fallback)');
+      expect(addedTitles).toContain('Changelog "Novità" & Prompt Aggiornamento Localizzati in 6 Lingue');
+    });
+
     it('include nella release v1.0.0 AI Assistant Hub, Coding Agent Bridge, UI Dual-Layer e 6 lingue', () => {
-      const v100 = getChangelogForVersion(APP_VERSION);
+      const v100 = getChangelogForVersion('1.0.0');
       expect(v100.version).toBe('1.0.0');
       const addedTitles = v100.added.map((a) => a.title);
       expect(addedTitles).toContain('AI Assistant Hub Zero-Friction ("Chiedi alla tua AI" senza API Key)');
@@ -240,11 +248,13 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
         });
       }
 
-      // Ogni lingua deve avere titolo e summary distinti per la v1.0.0
-      const v100Titles = locales.map((l) => getChangelogForVersion('1.0.0', l).title);
-      const v100Summaries = locales.map((l) => getChangelogForVersion('1.0.0', l).summary);
-      expect(new Set(v100Titles).size).toBe(6);
-      expect(new Set(v100Summaries).size).toBe(6);
+      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.0.1) e v1.0.0
+      for (const ver of ['1.0.1', '1.0.0']) {
+        const titles = locales.map((l) => getChangelogForVersion(ver, l).title);
+        const summaries = locales.map((l) => getChangelogForVersion(ver, l).summary);
+        expect(new Set(titles).size).toBe(6);
+        expect(new Set(summaries).size).toBe(6);
+      }
     });
   });
 });

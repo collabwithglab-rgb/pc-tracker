@@ -2,6 +2,51 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-14',
+    title: '6 国语言 100% 完整本地化、原生多语言知识库与浏览器 QA 精修',
+    summary:
+      '专注多语言体验的质量更新，将 PC Tracker 的 6 种语言支持（IT、EN、ES、FR、DE、ZH）提升至真正 100% 全覆盖：彻底清除全部 535 行历史硬编码意大利语字符串（防回归基线清零至 {}），全面本地化纯领域引擎、JSON/CSV 备份、更新日志“新特性”以及整套内置迷你知识库（12 个分类、31 篇基础文章 + 版本指南），彻底告别英文回退。',
+    wikiArticleId: 'release-v1.0.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: '全原生 6 国语言迷你知识库（零英文回退）',
+        description:
+          '整套内置知识库（12 个分类、31 篇指南/FAQ/术语表文章及全部自动生成的版本指南）均已补齐地道自然的西班牙语、法语、德语和简体中文原生译文。',
+        tag: '知识库',
+      },
+      {
+        title: '6 国语言“新特性”更新日志与更新提醒',
+        description:
+          '从 v0.1.0 至 v1.0.1 的全部历史版本说明、更新日志弹窗及主动更新提示均已随界面语言即时切换。',
+        tag: '更新日志',
+      },
+    ],
+    improved: [
+      {
+        title: '引擎、存储、CSV 与弹窗 100% 本地化（4,090 条 1:1 词条）',
+        description:
+          '全面本地化命令面板（Ctrl+K）、功耗预算与电源选型、二手交易文案生成器、配置导出、电脑养护中心（硬件诊断、Windows 工具、调校与维护）、JSON 备份校验、CSV 表头、检查点、升级向导及全部核心弹窗。',
+        tag: '多语言',
+      },
+      {
+        title: '防硬编码守护基线归零（{}）与扩展 6 语言一致性测试',
+        description:
+          'hardcodedStringsBaseline.json 已正式降至 0 文件 / 0 行，并新增覆盖 4,090 条词条、更新日志与知识库的 6 语言自动化一致性测试。',
+        tag: '质量保障',
+      },
+    ],
+    fixed: [
+      {
+        title: '真实浏览器 6 语言 QA 修复与响应式细节优化',
+        description:
+          '补全仪表盘与侧边栏剩余 ARIA 标签和提示、本地化电脑养护中心回滚/领域/可用性徽章、修正 ES/FR 历史语义偏差，并优化“我的当前配置”操作栏换行与知识库搜索框留白。',
+        tag: '界面与 QA',
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-14',
     title: 'PC Tracker 1.0 — AI 助手中心、编程智能体桥接、双层界面与 6 种语言',

@@ -2,6 +2,51 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_DE: ReleaseChangelog[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-14',
+    title: '100 % Echte 6-Sprachen-Lokalisierung, Native Mini-Wiki & Browser-QA-Feinschliff',
+    summary:
+      'Qualitäts-Update für 100 % echte Lokalisierung in allen 6 unterstützten Sprachen (IT, EN, ES, FR, DE, ZH): Alle 535 historischen hartcodierten italienischen Zeilen wurden entfernt (Ratchet-Baseline auf {} genullt), sämtliche Domain-Engines, JSON/CSV-Backups, das „Neuigkeiten“-Changelog sowie die komplette Mini-Wiki (12 Kategorien und 31 Basisartikel + Release-Leitfäden) ohne Englisch-Fallback lokalisiert.',
+    wikiArticleId: 'release-v1.0.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Vollständig Native Mini-Wiki in allen 6 Sprachen (Ohne Fallback)',
+        description:
+          'Die gesamte integrierte Wissensdatenbank (12 Kategorien, 31 Anleitungen/FAQ/Glossar-Artikel und alle automatisch erzeugten Release-Leitfäden) bietet nun native idiomatische Übersetzungen auf Spanisch, Französisch, Deutsch und Vereinfachtem Chinesisch.',
+        tag: 'Mini-Wiki',
+      },
+      {
+        title: '„Neuigkeiten“-Changelog & Update-Hinweis in 6 Sprachen',
+        description:
+          'Sämtliche historischen Versionshinweise (v0.1.0 bis v1.0.1), das Neuigkeiten-Fenster und das Update-Dialogfeld passen sich sofort an die gewählte Sprache an.',
+        tag: 'Changelog',
+      },
+    ],
+    improved: [
+      {
+        title: '100 % i18n-Abdeckung in Engines, Storage, CSV & Modalen (4.090 Schlüssel 1:1)',
+        description:
+          'Vollständige Lokalisierung von Befehlspalette (Strg+K), Power Budget & PSU-Dimensionierung, Verkaufsanzeigen-Generator, Rig-Export, PC Care Center (Diagnose, Windows-Tools, Tuning, Wartung), JSON-Validierungen, CSV-Spaltenköpfen, Checkpoints, Upgrades und Kern-Dialogen.',
+        tag: 'i18n',
+      },
+      {
+        title: 'Anti-Hardcoding-Baseline auf Null ({}) & Erweiterte Paritätstests',
+        description:
+          'Die Guard-Datei hardcodedStringsBaseline.json liegt nun bei 0 Dateien / 0 Zeilen, abgesichert durch automatisierte 6-Sprachen-Paritätstests für alle 4.090 Schlüssel, Changelogs und Mini-Wiki-Inhalte.',
+        tag: 'Qualität',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Korrekturen aus realer 6-Sprachen-Browser-QA & Responsive-Feinschliff',
+        description:
+          'Verbleibende ARIA-Labels und Tooltips auf Dashboard/Seitenleiste sowie Rollback-/Bereichs-Badges im PC Care Center lokalisiert, ES/FR-Übersetzungen bereinigt, Zeilenumbruch der Aktionsleiste unter Mein PC und Abstand der Wiki-Suchleiste verbessert.',
+        tag: 'UI & QA',
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-14',
     title: 'PC Tracker 1.0 — KI-Assistent-Hub, Coding-Agent-Bridge, Dual-Layer-UI & 6 Sprachen',

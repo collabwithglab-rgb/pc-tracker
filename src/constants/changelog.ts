@@ -35,6 +35,51 @@ export interface ReleaseChangelog {
 
 export const APP_CHANGELOG: ReleaseChangelog[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-14',
+    title: 'Localizzazione 100% Reale su 6 Lingue, Mini-Wiki Nativa & Rifinitura QA Browser',
+    summary:
+      'Aggiornamento qualitativo dedicato alla localizzazione integrale di PC Tracker su tutte e 6 le lingue supportate (IT, EN, ES, FR, DE, ZH): eliminate tutte le 535 righe storiche di italiano hardcoded (baseline ratchet azzerata a {}), localizzati tutti gli engine puri, il backup/CSV, il Changelog "Novità" e l\'intera Mini-Wiki (12 categorie e 31 articoli base + guide release) con zero fallback all\'inglese.',
+    wikiArticleId: 'release-v1.0.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Mini-Wiki Nativa Completa su Tutte e 6 le Lingue (Zero Fallback)',
+        description:
+          'Estesa l\'intera base di conoscenza (12 categorie, 31 articoli di guida/FAQ/glossario e tutte le guide release auto-generate) con traduzioni native idiomatiche in Spagnolo, Francese, Tedesco e Cinese Semplificato, eliminando il precedente fallback all\'inglese.',
+        tag: 'Mini-Wiki',
+      },
+      {
+        title: 'Changelog "Novità" & Prompt Aggiornamento Localizzati in 6 Lingue',
+        description:
+          'Tutte le note di rilascio storiche (dalla v0.1.0 alla v1.0.1), la modale Novità e il banner di aggiornamento seguono istantaneamente la lingua attiva dell\'utente.',
+        tag: 'Changelog',
+      },
+    ],
+    improved: [
+      {
+        title: 'Copertura i18n al 100% su Engine, Storage, CSV e Modali (4.090 Chiavi 1:1)',
+        description:
+          'Localizzati integralmente Command Palette (Ctrl+K), Power Budget & PSU Sizing, Generatore Annunci Marketplace, Rig Export, PC Care Center (Diagnostica, Strumenti Windows, Tuning, Manutenzione), validazioni di backup JSON, intestazioni CSV, Checkpoint, Upgrade e tutte le modali core.',
+        tag: 'i18n',
+      },
+      {
+        title: 'Azzeramento Baseline Anti-Hardcoding ({}) & Test di Parità Estesi',
+        description:
+          'La guardia anti-regressione hardcodedStringsBaseline.json è ora a 0 file / 0 righe, affiancata da test di parità automatici su 6 lingue per dizionari (4.090 chiavi), changelog e Mini-Wiki.',
+        tag: 'Qualità',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Rifiniture Emerse da QA Reale nel Browser su Tutte e 6 le Lingue',
+        description:
+          'Localizzati gli ultimi attributi ARIA e tooltip su Dashboard e Sidebar, gli enum di rollback/area/disponibilità in PC Care Center, corrette traduzioni semantiche in ES/FR e migliorati il wrapping della barra azioni su Il Mio PC e il padding della barra di ricerca Wiki.',
+        tag: 'UI & QA',
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-14',
     title: 'PC Tracker 1.0 — AI Assistant Hub, Coding Agent Bridge, UI Dual-Layer & 6 Lingue',

@@ -2,6 +2,51 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ES: ReleaseChangelog[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-14',
+    title: 'Localización 100 % Real en 6 Idiomas, Mini-Wiki Nativa y Pulido de QA',
+    summary:
+      'Actualización de calidad que lleva la localización de PC Tracker al 100 % real en los 6 idiomas compatibles (IT, EN, ES, FR, DE, ZH): se eliminaron las 535 líneas históricas en italiano sin traducir (línea base puesta a {}), se localizaron todos los motores puros, copias JSON/CSV, las notas de novedades y toda la Mini-Wiki (12 categorías y 31 artículos base + guías de versión) sin recurrir al inglés.',
+    wikiArticleId: 'release-v1.0.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Mini-Wiki Nativa Completa en los 6 Idiomas (Cero Fallback)',
+        description:
+          'Toda la base de conocimiento integrada (12 categorías, 31 artículos de guía/FAQ/glosario y todas las guías de versión generadas automáticamente) cuenta ahora con traducciones nativas idiomáticas en Español, Francés, Alemán y Chino Simplificado.',
+        tag: 'Mini-Wiki',
+      },
+      {
+        title: 'Historial "Novedades" y Aviso de Actualización en 6 Idiomas',
+        description:
+          'Todas las notas de versión históricas (de v0.1.0 a v1.0.1), el diálogo de novedades y el aviso de actualización cambian al instante según el idioma activo.',
+        tag: 'Changelog',
+      },
+    ],
+    improved: [
+      {
+        title: 'Cobertura i18n al 100 % en Motores, Storage, CSV y Modales (4.090 Claves 1:1)',
+        description:
+          'Localización completa de Paleta de Comandos (Ctrl+K), Presupuesto Energético y PSU, Generador de Anuncios, Exportación de Rig, PC Care Center (Diagnóstico, Herramientas Windows, Tuning, Mantenimiento), validaciones JSON, encabezados CSV, Puntos de Control, Upgrades y modales principales.',
+        tag: 'i18n',
+      },
+      {
+        title: 'Línea Base Anti-Hardcoding a Cero ({}) y Pruebas de Paridad Ampliadas',
+        description:
+          'La guardia hardcodedStringsBaseline.json queda en 0 archivos / 0 líneas, respaldada por pruebas automáticas de paridad en 6 idiomas sobre las 4.090 claves, el changelog y la Mini-Wiki.',
+        tag: 'Calidad',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Ajustes de QA Real en Navegador en los 6 Idiomas',
+        description:
+          'Se localizaron las etiquetas ARIA y tooltips restantes en Panel y Barra Lateral, insignias de reversión/área en PC Care Center, se corrigieron expresiones semánticas en ES/FR y se mejoró el ajuste de línea en Mi PC y el espaciado del buscador Wiki.',
+        tag: 'UI y QA',
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-14',
     title: 'PC Tracker 1.0 — Centro de IA, Puente para Agentes, Interfaz Dual-Layer y 6 Idiomas',

@@ -2,6 +2,51 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-14',
+    title: '100% Real 6-Language Localization, Native Mini-Wiki & Browser QA Polish',
+    summary:
+      'Quality update bringing PC Tracker’s localization to 100% real coverage across all 6 supported languages (IT, EN, ES, FR, DE, ZH): eliminated all 535 historical hardcoded Italian lines (ratchet baseline zeroed to {}), localized every pure domain engine, JSON/CSV backup layer, the What’s New changelog, and the entire Mini-Wiki (12 categories and 31 base articles + release guides) with zero English fallback.',
+    wikiArticleId: 'release-v1.0.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Full Native 6-Language Mini-Wiki (Zero Fallback)',
+        description:
+          'Expanded the entire built-in knowledge base (12 categories, 31 guides/FAQ/glossary articles, and all auto-generated release guides) with natural idiomatic translations in Spanish, French, German, and Simplified Chinese, eliminating English fallback.',
+        tag: 'Mini-Wiki',
+      },
+      {
+        title: '6-Language What’s New Changelog & Update Prompt',
+        description:
+          'All historical release notes (from v0.1.0 to v1.0.1), the What’s New modal, and the proactive update prompt now switch instantaneously with the active UI language.',
+        tag: 'Changelog',
+      },
+    ],
+    improved: [
+      {
+        title: '100% i18n Coverage across Engines, Storage, CSV & Modals (4,090 Keys 1:1)',
+        description:
+          'Fully localized Command Palette (Ctrl+K), Power Budget & PSU Sizing, Marketplace Listing Generator, Rig Export, PC Care Center (Diagnostics, Windows Tools, Tuning, Maintenance), JSON backup validations, CSV column headers, Checkpoints, Upgrades, and all core modals.',
+        tag: 'i18n',
+      },
+      {
+        title: 'Zeroed Hardcoded String Ratchet ({}) & Expanded Parity Tests',
+        description:
+          'The hardcodedStringsBaseline.json regression ratchet is now at 0 files / 0 lines, backed by automated 6-locale parity tests covering all 4,090 dictionary keys, changelogs, and Mini-Wiki articles.',
+        tag: 'Quality',
+      },
+    ],
+    fixed: [
+      {
+        title: '6-Language Real Browser QA Fixes & Responsive Polish',
+        description:
+          'Localized remaining Dashboard/Sidebar ARIA labels and tooltips, PC Care Center rollback/area/availability badges, fixed legacy ES/FR wording issues, improved Current Rig action-bar wrapping, and refined Wiki search input padding.',
+        tag: 'UI & QA',
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-14',
     title: 'PC Tracker 1.0 — AI Assistant Hub, Coding Agent Bridge, Dual-Layer UI & 6 Languages',
