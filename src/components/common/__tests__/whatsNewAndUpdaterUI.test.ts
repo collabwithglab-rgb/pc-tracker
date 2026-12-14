@@ -153,16 +153,26 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
   });
 
   describe('4. Predisposizione Mini-Wiki & Contenuti Release Attuale', () => {
-    it('include nella release v3.2.1 il changelog di hotfix desktop', () => {
-      const v321 = getChangelogForVersion(APP_VERSION);
-      expect(v321.version).toBe('3.2.1');
-      const improvedTitles = v321.improved.map((i) => i.title);
+    it('include nella release v1.0.0 AI Assistant Hub, Coding Agent Bridge, Strata Calm UI e 6 lingue', () => {
+      const v100 = getChangelogForVersion(APP_VERSION);
+      expect(v100.version).toBe('1.0.0');
+      const addedTitles = v100.added.map((a) => a.title);
+      expect(addedTitles).toContain('AI Assistant Hub Zero-Friction ("Chiedi alla tua AI" senza API Key)');
+      expect(addedTitles).toContain('Local AI Workspace Bridge per Antigravity, Claude Code & Codex');
+      expect(addedTitles).toContain('Interfaccia Dual-Layer "Strata Calm" (Overview vs Detailed)');
+      expect(addedTitles).toContain('Supporto Completo a 6 Lingue (IT, EN, ES, FR, DE, ZH)');
+    });
+
+    it('include nella release v0.5.1 il changelog di hotfix desktop', () => {
+      const v051 = getChangelogForVersion('0.5.1');
+      expect(v051.version).toBe('0.5.1');
+      const improvedTitles = v051.improved.map((i) => i.title);
       expect(improvedTitles).toContain('Avvio Desktop & Custom Protocol Embedded');
       expect(improvedTitles).toContain('Pulizia Installer & Collegamenti Windows');
     });
 
-    it('include nella release v3.2.0 le funzionalità cardine di PC Care Center e Diagnostica Avanzata', () => {
-      const currentChangelog = getChangelogForVersion('3.2.0');
+    it('include nella release v0.5.0 le funzionalità cardine di PC Care Center e Diagnostica Avanzata', () => {
+      const currentChangelog = getChangelogForVersion('0.5.0');
       const addedTitles = currentChangelog.added.map((a) => a.title);
 
       expect(addedTitles).toContain('Telemetria AMD Radeon & Hotspot Monitoring');
@@ -175,9 +185,9 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
       expect(addedTitles).toContain('System Care Center Comprehensive Health Report Export');
     });
 
-    it('include nella release v3.1.0 le funzionalità iniziali di PC Care Center', () => {
-      const v310 = getChangelogForVersion('3.1.0');
-      const addedTitles = v310.added.map((a) => a.title);
+    it('include nella release v0.4.0 le funzionalità iniziali di PC Care Center', () => {
+      const v040 = getChangelogForVersion('0.4.0');
+      const addedTitles = v040.added.map((a) => a.title);
 
       expect(addedTitles).toContain('Monitoraggio Hardware Nativo & Telemetria Live');
       expect(addedTitles).toContain('Health Engine Deterministico & Health Score (0-100)');

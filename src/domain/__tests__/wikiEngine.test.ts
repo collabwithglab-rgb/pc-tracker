@@ -150,23 +150,32 @@ describe('Wiki Engine & Knowledge Base Suite', () => {
     const allArticles = getAllWikiArticles();
     expect(allArticles.length).toBeGreaterThan(WIKI_ARTICLES.length);
 
-    // Deve includere l'articolo di release v3.2.0
-    const v320Article = allArticles.find((a) => a.id === 'release-v3.2.0');
-    expect(v320Article).toBeDefined();
-    expect(v320Article?.category).toBe('releases');
-    expect(v320Article?.badge).toBe('RELEASE');
-    expect(v320Article?.content.some((c) => c.includes('PC Care Center'))).toBe(true);
-    expect(v320Article?.steps?.length).toBeGreaterThan(0);
-    expect(v320Article?.actionLinks?.length).toBeGreaterThan(0);
+    // Deve includere l'articolo di release v1.0.0
+    const v100Article = allArticles.find((a) => a.id === 'release-v1.0.0');
+    expect(v100Article).toBeDefined();
+    expect(v100Article?.category).toBe('releases');
+    expect(v100Article?.badge).toBe('RELEASE');
+    expect(v100Article?.content.some((c) => c.includes('AI Assistant Hub'))).toBe(true);
+    expect(v100Article?.steps?.length).toBeGreaterThan(0);
+    expect(v100Article?.actionLinks?.length).toBeGreaterThan(0);
 
-    // Deve includere l'articolo di release v3.1.0
-    const v250Article = allArticles.find((a) => a.id === 'release-v3.1.0');
-    expect(v250Article).toBeDefined();
-    expect(v250Article?.category).toBe('releases');
-    expect(v250Article?.badge).toBe('RELEASE');
-    expect(v250Article?.content.some((c) => c.includes('PC Care Center'))).toBe(true);
-    expect(v250Article?.steps?.length).toBeGreaterThan(0);
-    expect(v250Article?.actionLinks?.length).toBeGreaterThan(0);
+    // Deve includere l'articolo di release v0.5.0
+    const v050Article = allArticles.find((a) => a.id === 'release-v0.5.0');
+    expect(v050Article).toBeDefined();
+    expect(v050Article?.category).toBe('releases');
+    expect(v050Article?.badge).toBe('RELEASE');
+    expect(v050Article?.content.some((c) => c.includes('PC Care Center'))).toBe(true);
+    expect(v050Article?.steps?.length).toBeGreaterThan(0);
+    expect(v050Article?.actionLinks?.length).toBeGreaterThan(0);
+
+    // Deve includere l'articolo di release v0.4.0
+    const v040Article = allArticles.find((a) => a.id === 'release-v0.4.0');
+    expect(v040Article).toBeDefined();
+    expect(v040Article?.category).toBe('releases');
+    expect(v040Article?.badge).toBe('RELEASE');
+    expect(v040Article?.content.some((c) => c.includes('PC Care Center'))).toBe(true);
+    expect(v040Article?.steps?.length).toBeGreaterThan(0);
+    expect(v040Article?.actionLinks?.length).toBeGreaterThan(0);
 
     // Deve includere l'articolo di release v0.3.0
     const v030Article = allArticles.find((a) => a.id === 'release-v0.3.0');
@@ -178,8 +187,10 @@ describe('Wiki Engine & Knowledge Base Suite', () => {
     expect(v030Article?.actionLinks?.length).toBeGreaterThan(0);
 
     // Ricerca per numero versione
-    const search310 = searchWikiArticles(allArticles, '3.1.0', 'all', 'ALL');
-    expect(search310.some((a) => a.id === 'release-v3.1.0')).toBe(true);
+    const search100 = searchWikiArticles(allArticles, '1.0.0', 'all', 'ALL');
+    expect(search100.some((a) => a.id === 'release-v1.0.0')).toBe(true);
+    const search040 = searchWikiArticles(allArticles, '0.4.0', 'all', 'ALL');
+    expect(search040.some((a) => a.id === 'release-v0.4.0')).toBe(true);
     const search030 = searchWikiArticles(allArticles, '0.3.0', 'all', 'ALL');
     expect(search030.some((a) => a.id === 'release-v0.3.0')).toBe(true);
 

@@ -92,8 +92,13 @@ export function generateWikiArticlesFromChangelog(
     }
 
     // Passaggi operativi personalizzati per release note
+    const isCareRelease =
+      rel.version === '0.4.0' ||
+      rel.version === '0.5.0' ||
+      rel.version === '0.5.1' ||
+      rel.version.startsWith('3.');
     const steps: string[] = [];
-    if (rel.version.startsWith('3.')) {
+    if (isCareRelease) {
       if (isEn) {
         steps.push('Open the new "PC Care & Health" section from the sidebar to view the Overview with Health Score (0-100) and actionable recommendations.');
         steps.push('Open the "Live Monitoring" tab to observe real-time CPU, RAM, disk usage, NVIDIA GPU temperatures and clock frequencies.');
@@ -168,27 +173,28 @@ export function generateWikiArticlesFromChangelog(
     ];
 
     // Action links
-    const actionLinks = rel.version.startsWith('3.')
-      ? [
-          { label: isEn ? 'PC Care & Health' : 'Cura del PC & Salute', targetSection: 'maintenance', iconName: 'Wrench' as const },
-          { label: isEn ? 'My Current Rig' : 'Il Mio PC Attuale', targetSection: 'current-rig', iconName: 'Cpu' as const },
-          { label: isEn ? 'Dashboard' : 'Dashboard', targetSection: 'dashboard', iconName: 'Cpu' as const },
-        ]
-      : rel.version === '0.3.0'
-      ? [
-          { label: isEn ? 'My Current Rig' : 'Il Mio PC Attuale', targetSection: 'current-rig', iconName: 'Cpu' as const },
-          { label: isEn ? 'Time Travel & Checkpoints' : 'Time Travel & Checkpoint', targetSection: 'time-travel', iconName: 'History' as const },
-          { label: isEn ? 'Upgrade History' : 'Storico Upgrade', targetSection: 'upgrades', iconName: 'ArrowUpRight' as const },
-        ]
-      : rel.version === '0.2.2'
-      ? [
-          { label: isEn ? 'My Current Rig' : 'Il Mio PC Attuale', targetSection: 'current-rig', iconName: 'Cpu' as const },
-          { label: isEn ? 'Sales & Listings' : 'Vendite & Annunci', targetSection: 'marketplace', iconName: 'Tag' as const },
-        ]
-      : [
-          { label: isEn ? 'Dashboard' : 'Dashboard', targetSection: 'dashboard', iconName: 'Cpu' as const },
-          { label: isEn ? 'Settings' : 'Impostazioni', targetSection: 'settings', iconName: 'Settings' as const },
-        ];
+    const careLink = { label: isEn ? 'PC Care & Health' : 'Cura del PC & Salute', targetSection: 'maintenance', iconName: 'Wrench' as const };
+    const rigLink = { label: isEn ? 'My Current Rig' : 'Il Mio PC Attuale', targetSection: 'current-rig', iconName: 'Cpu' as const };
+    const dashboardLink = { label: 'Dashboard', targetSection: 'dashboard', iconName: 'Cpu' as const };
+    const settingsLink = { label: isEn ? 'Settings' : 'Impostazioni', targetSection: 'settings', iconName: 'Settings' as const };
+
+    const actionLinks =
+      rel.version.startsWith('1.')
+        ? [dashboardLink, rigLink, careLink, settingsLink]
+        : isCareRelease
+        ? [careLink, rigLink, dashboardLink]
+        : rel.version === '0.3.0'
+        ? [
+            rigLink,
+            { label: isEn ? 'Time Travel & Checkpoints' : 'Time Travel & Checkpoint', targetSection: 'time-travel', iconName: 'History' as const },
+            { label: isEn ? 'Upgrade History' : 'Storico Upgrade', targetSection: 'upgrades', iconName: 'ArrowUpRight' as const },
+          ]
+        : rel.version === '0.2.2'
+        ? [
+            rigLink,
+            { label: isEn ? 'Sales & Listings' : 'Vendite & Annunci', targetSection: 'marketplace', iconName: 'Tag' as const },
+          ]
+        : [dashboardLink, settingsLink];
 
     return {
       id: articleId,

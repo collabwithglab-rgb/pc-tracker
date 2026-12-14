@@ -1,14 +1,15 @@
-# PC Tracker — Hardware & Upgrade Lifecycle Manager
+# PC Tracker — Hardware Lifecycle, Diagnostics & AI Workspace
 
 [![Release](https://img.shields.io/github/v/release/collabwithglab-rgb/pc-tracker?color=38bdf8&label=Release&logo=windows)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)
 [![CI](https://github.com/collabwithglab-rgb/pc-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/collabwithglab-rgb/pc-tracker/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1136%20Vitest%20%7C%2056%20Rust%20passed-10b981.svg)](https://github.com/collabwithglab-rgb/pc-tracker)
+[![Tests](https://img.shields.io/badge/tests-1193%20Vitest%20%7C%2056%20Rust%20passed-10b981.svg)](https://github.com/collabwithglab-rgb/pc-tracker)
+[![Locales](https://img.shields.io/badge/locales-6%20(IT%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20ZH)-38bdf8.svg)](src/locales/)
 [![TypeScript](https://img.shields.io/badge/typescript-strict%20100%25-3178c6.svg)](https://www.typescriptlang.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4.svg?logo=windows)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)
-[![Architecture](https://img.shields.io/badge/architecture-Local--First%20%7C%20Zero--Telemetry-purple.svg)](https://github.com/collabwithglab-rgb/pc-tracker)
-[![License](https://img.shields.io/badge/license-MIT-emerald.svg)](LICENSE)
+[![Architecture](https://img.shields.io/badge/architecture-Local--First%20%7C%20Zero--Telemetry-818cf8.svg)](https://github.com/collabwithglab-rgb/pc-tracker)
+[![License](https://img.shields.io/badge/license-MIT-10b981.svg)](LICENSE)
 
-> **PC Tracker** is a high-performance, local-first Windows desktop application engineered for hardware enthusiasts, custom PC builders, and gamers. It tracks the complete lifespan of every component you own, calculates true lifecycle finances across generational upgrades, monitors real-time Win32 hardware telemetry, and performs deterministic diagnostic health checks on your rig.
+> **PC Tracker** is a 100% open-source, **local-first**, **zero-telemetry** Windows desktop application engineered for hardware enthusiasts, custom PC builders, and power users. It tracks the full event-driven lifespan of every component you own, calculates deterministic lifecycle finances across generational upgrades, runs native Win32 hardware telemetry and diagnostics, and integrates natively with both conversational AIs and coding agents (**Antigravity**, **Claude Code**, **Codex**) without requiring any API key or cloud account.
 
 ---
 
@@ -16,92 +17,104 @@
 
 Get the latest signed Windows installer (`.exe`) directly from the official GitHub release:
 
-👉 **[Download PC Tracker v3.2.1 (Latest Release)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)**
+👉 **[Download PC Tracker v1.0.0 (Latest Release)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)**
 
-- **Zero Admin Rights Required**: Installs seamlessly into the local user space (`%LOCALAPPDATA%`).
-- **Cryptographically Signed Auto-Updates**: Features background update checks verified via Minisign Ed25519 signatures.
-- **Instant Clean Start**: Launches immediately with a clean, fully functional state.
+- **Zero Admin Rights Required**: Installs cleanly into `%LOCALAPPDATA%` with a multi-language NSIS installer (`IT`, `EN`, `ES`, `FR`, `DE`, `ZH`).
+- **Cryptographically Signed Auto-Updates**: Background update checks verified via **Minisign Ed25519** signatures.
+- **Instant Clean Start**: Launches ready to use — configure manually, detect your current Windows hardware in one click, or onboard with your preferred AI.
+
+> [!NOTE]
+> **Versioning Realignment (`v0.1.0–v0.5.1 → v1.0.0`)**: Prior pre-1.0 builds (formerly tagged `v3.1.0`–`v3.2.1`) have been cleanly renumbered to `v0.4.0`–`v0.5.1` so this milestone marks the official **v1.0.0** release. If you previously installed the legacy `v3.2.1` build, download and run the **v1.0.0** installer manually once (all local IndexedDB data, receipts, and checkpoints are preserved). From `v1.0.0` onward, automatic updates resume normally.
 
 ---
 
-## 💡 The Core Philosophy: Local-First & Zero-Telemetry
+## 💡 Core Philosophy: Local-First, Strata Calm & Zero-Telemetry
 
-Modern software often locks personal data behind cloud logins, subscription gates, or telemetry-heavy tracking. **PC Tracker does the exact opposite**:
+1. **100% Local-First & IndexedDB Single Source of Truth**: Every component, event, receipt blob, checkpoint, and setting lives exclusively in your local **IndexedDB** (`pc_tracker_db`). No cloud logins, no mandatory accounts, no telemetry beacons.
+2. **Event-Driven Lifecycle (No Static Status Tables)**: Hardware status (`IN_USE`, `IN_STORAGE`, `SOLD`, `GIFTED`, `DISPOSED`), historical builds, and all four financial metrics are computed deterministically from chronological events (`PURCHASE`, `INSTALL`, `UNINSTALL`, `SALE`, `EXTRA_EXPENSE`, `GIFT`, `DISPOSAL`).
+3. **Dual-Layer "Strata Calm" Interface (`Overview` vs `Detailed`)**:
+   - **Overview (Default)**: Clean 4-section sidebar (*Dashboard*, *My PC*, *Archive*, *Settings*), minimal translucent header, collapsible sidebar, and zero cognitive overload.
+   - **Detailed (Power-User)**: Unlocks all 10 sections (*Time Travel*, *Upgrades*, *Marketplace*, *Statistics*, *PC Care Center*, *Wiki*) and deep diagnostic/customization panels in one click.
+4. **Handcrafted Vanilla CSS ("Anti AI-Slop")**: Zero external CSS frameworks (no Tailwind/Bootstrap/MUI). Centralized design tokens in `src/styles/` with functional color semantics and `JetBrains Mono` monetary alignment.
 
-1. **100% Local-First & Single Source of Truth**: All configuration records, financial metrics, and logs live **strictly on your machine inside IndexedDB**. No mandatory accounts, no cloud sync, and zero outbound network telemetry.
-2. **Event-Driven Lifecycle Architecture**: Hardware components are never treated as disposable static entries in a spreadsheet. Every piece of hardware possesses an immutable, ordered chain of chronological events (`PURCHASE`, `INSTALL`, `UNINSTALL`, `SALE`, `EXTRA_EXPENSE`, `GIFT`, `DISPOSAL`).
-3. **Mathematical Financial Determinism**: States, current builds, and monetary metrics are dynamically derived by pure functions without speculative market guesswork or ambiguous calculations.
-4. **"Anti AI-Slop" & "Less, but Better" Design**: Handcrafted native Vanilla CSS design system with an authentic *Dark Hardware Enthusiast* aesthetic (`#080c14` backdrop, `#0f1626` cards, fine 1px borders, functional color tokens, and JetBrains Mono monospace figures).
+---
+
+## 🤖 AI Integration & Coding Agent Bridge (100% Local-First, Zero API Keys)
+
+PC Tracker is built from the ground up to work seamlessly both for users who configure everything by hand and for users who want AI assistance or full coding-agent automation — while keeping strict **Human-in-the-Loop** safety.
+
+### 1. Zero-Friction "Ask Your AI" Hub (ChatGPT, Gemini, Claude, Local LLMs)
+- **4 Contextual Prompt Modes**: Generate ready-to-paste prompts tailored to your current goal (*Initial Rig Setup*, *Updates & Upgrades*, *Diagnostics & PC Care*, *Preferences & Maintenance Routines*), automatically embedding your compact rig state (binary receipts excluded) and live Windows hardware scan.
+- **Deterministic `AiChangeSet v1` Engine**: Paste any AI response (even wrapped in prose or Markdown fences); PC Tracker extracts, validates, and normalizes the structured patch deterministically.
+- **Interactive Diff Preview & Self-Repair**: Review every proposed component, event, upgrade, setting, and recurring routine with per-item checkboxes before touching the database. If the AI returned malformed JSON, copy a 1-click self-repair prompt with exact validation errors.
+- **Single-Transaction ACID Commit**: Confirmed changes commit atomically to IndexedDB (`merge` default or `replace_rig_data`), always preserving your Receipt Vault and historical Checkpoints.
+
+### 2. Local AI Workspace Bridge (**Antigravity**, **Claude Code**, **Codex**)
+- **1-Click Workspace Sync**: Pick any local folder in **AI Assistant → Connect Coding Agent** and PC Tracker materializes a complete, self-documenting workspace:
+  - `AGENTS.md` & `CLAUDE.md` — Operational rules and patch authoring instructions.
+  - `schema/ai-changeset.schema.json` — Dynamically generated JSON Schema for `AiChangeSet v1`.
+  - `context/rig-state.json` & `context/system-facts.json` — Sanitized snapshot of your build and Windows hardware facts.
+  - `skills/*.md` — Focused playbooks for rig curation and patch validation.
+  - `inbox/` — Drop-box folder for `*.pctracker-patch.json` files authored by your coding agent.
+- **Human-in-the-Loop Inbox Review & Global Drag-and-Drop**: Scan `inbox/` directly inside PC Tracker (or drag and drop any `*.pctracker-patch.json` anywhere onto the app window), inspect the exact diff, confirm atomic apply, and automatically archive processed patches to `inbox/applied/`.
+- **Tailored 1-Click Agent Prompts**: Copy pre-crafted starter prompts specifically formatted for **Antigravity**, **Claude Code**, and **Codex**.
+
+### 3. Repository AI Maps for Contributors
+Developing or customizing PC Tracker with an AI coding agent? The repository ships with built-in architectural maps and playbooks:
+- [`AGENTS.md`](AGENTS.md) & [`CLAUDE.md`](CLAUDE.md) — Fast repository map, core invariants, and verification gates.
+- [`GEMINI.md`](GEMINI.md) — Primary architectural constitution and design decisions.
+- [`.agent/skills/`](.agent/skills/) — Dedicated engineering skills (`pc-tracker-domain`, `pc-tracker-tauri-win32`, `pc-tracker-ai-patch`).
+- [`docs/ai-integration.md`](docs/ai-integration.md) — Full AI integration architecture, safety boundaries, BYOK trade-off analysis, and Phase 3 MCP design.
 
 ---
 
 ## 🌟 Key Features & Functional Tour
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                              PC TRACKER ECOSYSTEM                           │
-├───────────────────────────────┬─────────────────────────────────────────────┤
-│ 🖥️ My Current Rig             │ Dynamic visual build grouped by slots       │
-│ 💰 4-Metric Financial Engine  │ Purchase, Recovered, Net Cost, Active Rig   │
-│ ⏳ Time Travel & Checkpoints  │ Point-in-Time rig reconstruction at date T  │
-│ ⚡ Power Budget & PSU Sizing   │ Real-time TDP, 12V rails & PCIe connectors  │
-│ 🧾 Receipt Vault & Warranty   │ In-DB blob storage & expiry countdowns      │
-│ 🛒 Marketplace Generator      │ One-click listings for eBay, Subito, forums │
-│ 🔍 Global Command Palette     │ Ctrl+K deep search & quick actions          │
-│ ⚖️ Rig Comparison Tool        │ Specular build delta (Hardware, Cost, TDP)  │
-│ 📊 Historical Analytics       │ Multi-year spend distribution & leaderboards│
-│ 🩺 PC Care Center (Tranche 12)│ Win32 telemetry, NVML, AMD ADL, Health 0-100│
-│ 🛡️ Deep Diagnostics Win32     │ CfgMgr32, PSAPI, WHEA, SCM, Wi-Fi, Ethernet │
-│ 📦 Portable Backup & Restore  │ Versioned JSON schemaVersion: 1 & CSV export│
-└───────────────────────────────┴─────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────────┐
+│                            PC TRACKER v1.0 ECOSYSTEM                           │
+├─────────────────────────────────┬──────────────────────────────────────────────┤
+│ 🤖 AI Assistant Hub             │ Zero-key prompts, AiChangeSet v1 Diff & ACID │
+│ 🧩 Coding Agent Workspace       │ 1-click folder sync + inbox/ for AI agents   │
+│ 🪟 Strata Calm Dual-Layer UI    │ Overview (4 core views) ↔ Detailed (10 views)│
+│ 🖥️ My Current Rig               │ Visual slot build, quick swap, active days   │
+│ 💰 4-Metric Financial Engine    │ Purchased, Recovered, Net Cost, Active Rig   │
+│ ⏳ Time Travel & Checkpoints    │ Point-in-Time rig reconstruction & snapshots │
+│ ⚡ Power Budget & PSU Sizing     │ Real-time TDP, 12V headroom & PCIe cables    │
+│ 🧾 Receipt Vault & Warranty     │ In-IndexedDB Blob storage & expiry counters  │
+│ 🛒 Marketplace Generator        │ 1-click listings for eBay, Subito, Vinted    │
+│ 🔍 Global Command Palette       │ Ctrl+K fuzzy search, actions & deep links    │
+│ ⚖️ Rig Comparison Tool          │ Side-by-side Hardware, Cost & TDP deltas     │
+│ 🩺 PC Care Center & Win32 FFI   │ NVML, AMD ADL, Health Score 0-100 & Routines │
+│ 📦 Portable Backup & Restore    │ Versioned JSON (schemaVersion: 1) & CSV      │
+└─────────────────────────────────┴──────────────────────────────────────────────┘
 ```
 
-### 1. 🖥️ "My Current Rig" & Hardware Lifecycle
-- **Visual Build Layout**: Organized hardware views divided into logical categories: Core (CPU, Motherboard, RAM, GPU), Storage & Cooling, Power & Chassis, and Displays & Peripherals.
-- **Active Utilization Counter**: Accurately tracks how many days each individual component has been actively installed inside your computer.
-- **Quick Swap & Slot Management**: Mount spare parts from storage, uninstall active parts, or execute atomic replacement workflows (`UNINSTALL` old + `INSTALL` new) in a single click.
+### 1. 🖥️ My Current Rig & Hardware Lifecycle
+- Organized visual slots across Core (CPU, Motherboard, RAM, GPU), Storage & Cooling, Power & Chassis, and Displays & Peripherals.
+- Tracks exact active installation days per component and supports atomic component swaps (`UNINSTALL` old + `INSTALL` new) and generational upgrade wizards.
 
 ### 2. 💰 4-Metric Disambiguated Financial Engine
-Isolates personal hardware expenditures into four mathematically distinct indicators:
-1. **Historical Total Purchased**: Gross total expenditure across all hardware purchases and extra modifications (custom cables, thermal pads, waterblocks).
-2. **Total Recovered from Sales**: Actual net revenue collected from selling retired components (factoring in shipping costs and platform commission fees).
-3. **Historical Net Cost**: The true lifetime "out-of-pocket" investment in your PC passion (`Total Purchased - Total Recovered`).
-4. **Current Rig Value / Cost**: Historical acquisition cost of only the components currently inside your machine.
+1. **Historical Total Purchased**: Gross total across all hardware purchases and extra modifications (custom cables, thermal pads, waterblocks).
+2. **Total Recovered from Sales**: Net revenue recovered from selling retired parts (subtracting shipping costs and platform fees).
+3. **Historical Net Cost**: True lifetime out-of-pocket spend (`Total Purchased - Total Recovered`).
+4. **Current Rig Cost**: Historical acquisition cost of only the components currently mounted inside your case.
 
-### 3. ⏳ Point-in-Time Time Travel & Historical Checkpoints
-- **Dynamic Time Travel**: Slide to any historical date in time (`YYYY-MM-DD`) and let the pure domain engine reconstruct your computer's exact configuration as it was on that specific day.
-- **Immutable Checkpoints**: Snapshot your build at key milestones (e.g., *"RTX 4090 Upgrade"*, *"Winter 2024 Build"*) with a frozen components snapshot.
-- **Discrepancy Detection**: If past events are retroactively corrected, PC Tracker flags informative discrepancies between reconstructed time travel and frozen checkpoints without silently altering history.
+### 3. ⏳ Time Travel & Immutable Checkpoints
+- **Dynamic Time Travel**: Jump to any historical date (`YYYY-MM-DD`) to deterministically reconstruct the exact PC configuration you had on that day.
+- **Frozen Checkpoints**: Capture immutable milestone snapshots (*"RTX 4090 Upgrade"*, *"2026 Workstation"*) with transparent discrepancy detection if historical events are edited later.
 
-### 4. ⚡ Power Budget & PSU Sizing Engine
-- **Accurate TDP Summation**: Evaluates aggregate thermal design power under full continuous load.
-- **PSU Headroom Evaluation**: Visualizes load percentages on your power supply unit (Optimal 50–70%, Safe 70–85%, Warning >85%).
-- **PCIe Auxiliary Power Checks**: Tracks 8-pin PCIe and 12V-2x6 / 12VHPWR connector requirements against available modular cables.
-
-### 5. 🧾 Receipt Vault & Warranty Countdown
-- **Zero External Dependencies**: Stores actual receipt files (PNG, JPG, WebP, PDF) directly within your local IndexedDB as isolated Blobs.
-- **Warranty Status**: Real-time expiration badges (*Valid*, *Expiring within 30 days*, *Expired*) with precise days-remaining counters.
-
-### 6. 🛒 Marketplace Listing Generator
-- Ready to sell an old GPU, CPU, or motherboard? Generate professionally structured, persuasive classified listings in seconds.
-- Multi-platform output presets customized for **eBay**, **Subito.it**, **Vinted**, and **Facebook Marketplace / Hardware Forums**.
-- Includes automatic warranty mentions, condition details, bulleted specifications, and pre-formatted disclaimers.
-
-### 7. 🔍 Global Command Palette (`Ctrl+K` / `Cmd+K`)
-- Navigate the entire app without leaving the keyboard.
-- Instant fuzzy search across your complete inventory of components, checkpoints, settings, and tools.
-- Direct quick actions: launch movements, trigger backups, switch locales, or open diagnostics.
-
-### 8. ⚖️ Rig Comparison Tool
-- Side-by-side specular diffing between your current build and any past checkpoint or target configuration.
-- Immediate clarity on hardware deltas, monetary differentials (+/- €/$), and power consumption changes.
-- Swap button (`⇄`) to instantly invert baseline comparisons.
+### 4. ⚡ Power Budget, 🧾 Receipt Vault, 🛒 Marketplace & ⚖️ Rig Comparison
+- **Power Budget & PSU Headroom**: Aggregate TDP estimation, PSU load zone indicators (Optimal 50–70%, Safe 70–85%, Warning >85%), and 8-pin / 12V-2x6 connector checks.
+- **Receipt Vault**: Store PNG, JPG, WebP, or PDF invoices directly as local IndexedDB Blobs with live warranty expiration countdowns.
+- **Marketplace Listing Generator**: Generate structured sales descriptions for **eBay**, **Subito.it**, **Vinted**, and hardware forums with real usage stats.
+- **Command Palette (`Ctrl+K`) & Rig Comparison**: Navigate anywhere from the keyboard and diff any two builds or checkpoints side by side with a 1-click swap (`⇄`).
 
 ---
 
-## 🩺 PC Care Center & Native Diagnostics Engine (Win32)
+## 🩺 PC Care Center, Maintenance Routines & Native Win32 Diagnostics
 
-Built upon lightweight Rust FFI bindings and zero background bloatware, the **PC Care Center** monitors and evaluates system health with complete independence:
+Powered by direct Rust Win32 FFI bindings with zero background bloat and automatic smart-pause when minimized:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -118,71 +131,67 @@ Built upon lightweight Rust FFI bindings and zero background bloatware, the **PC
 └──────────────────────────────────────┬──────────────────────────────────────┘
                                        ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│       Care Overview (Health Score, Findings & One-Click System Tools)       │
-│       Live Monitoring (CPU, RAM, GPU NVML/ADL, Storage S.M.A.R.T.)          │
-│       Hardware Diagnostics (Displays, WASAPI, Ethernet Link, Wi-Fi)         │
-│       Startup Apps (StartupApproved\Run) & ICMP Network Benchmark           │
-│       Smart Maintenance Scheduler (In-App Reminders with Persistent Snooze) │
-│       Health Report Export (Structured Markdown & Versioned JSON)           │
+│  • Care Overview (Health Score, Findings & Safe One-Click System Tools)     │
+│  • Live Monitoring (CPU, RAM, NVIDIA NVML / AMD ADL GPU, S.M.A.R.T.)        │
+│  • Hardware Diagnostics (Displays, WASAPI Audio, Ethernet Link, Wi-Fi RSSI) │
+│  • Startup Apps (StartupApproved\Run) & On-Demand ICMP Network Benchmark    │
+│  • Recurring Maintenance Routines & Persistent Smart Scheduler Reminders    │
+│  • Comprehensive Health Report Export (Structured Markdown & JSON)          │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Live Multi-Vendor GPU Telemetry**: Dynamic runtime FFI for both **NVIDIA GPUs** (via `nvml.dll`) and **AMD Radeon GPUs** (via `atiadlxx.dll` / `atiadlxy.dll`). Monitors VRAM utilization, core clocks, edge temperatures, hotspot (Tjunction) temperatures, and fan RPMs without requiring heavy vendor software.
-- **Deterministic Health Score (0–100)**: Transparent, rule-based scoring engine with diagnostic coverage indicators. Sensor unavailability does not penalize your score.
-- **Core Hardware Faults (`CfgMgr32`)**: Queries Windows Configuration Manager to intercept driver errors (Code 43, Code 10, Code 28) before they cause crashes.
-- **Memory Commit Charge Guard (`PSAPI`)**: Monitors physical RAM and Windows commit limits to warn before out-of-memory pagefile exhaustion occurs.
-- **Deep Event Log Correlation**: Native queries for critical hardware events: **WHEA** (Machine Check / PCIe AER), **Kernel-Power Event ID 41** (unexpected shutdowns and BSODs), and NTFS disk corruptions.
-- **Startup Intelligence**: Decodes registry entries in `StartupApproved\Run` to classify startup application boot impact.
-- **Network Quality & ICMP Benchmarks**: On-demand ICMP ping tests measuring latency, jitter, and packet loss against Cloudflare (`1.1.1.1`), Google (`8.8.8.8`), and OpenDNS (`208.67.222.222`).
-- **Ethernet Link Speed Downgrade Detection**: Flags when a Gigabit/Multi-Gigabit network card is throttled to 100 Mbps Fast Ethernet due to a faulty cable or switch port.
-- **Wi-Fi Signal Intelligence (`wlanapi.dll`)**: Scans live Wi-Fi RSSI (dBm), signal quality, frequency bands (2.4 GHz, 5 GHz, 6 GHz), and 802.11 standards (Wi-Fi 5, 6, 6E, 7).
-- **Display & Audio Diagnostics**: Detects refresh rate limiter traps (e.g., a 144Hz monitor running at 60Hz) and inspects WASAPI Core Audio endpoints.
-- **Comprehensive Health Report Export**: Export your PC's full diagnostic state into a clean Markdown (`.md`) or structured JSON report with a single click.
+- **Live Multi-Vendor GPU Telemetry**: Dynamic FFI for **NVIDIA** (`nvml.dll`) and **AMD Radeon** (`atiadlxx.dll` / `atiadlxy.dll`) covering VRAM, clocks, edge & hotspot (Tjunction) temperatures, and fan RPMs.
+- **Deep Win32 Diagnostics**: Intercepts `CfgMgr32` device errors (Code 43/10/28), `PSAPI` memory commit pressure, **WHEA** / **Kernel-Power 41** / NTFS event logs, Windows SCM service health, 100 Mbps Ethernet link downgrades, Wi-Fi band/RSSI (`wlanapi.dll`), refresh-rate caps (e.g., 144Hz panel stuck at 60Hz), and WASAPI audio endpoints.
+- **Recurring Maintenance Routines**: Define custom recurring routines (dust filter cleaning, thermal paste inspection, backup cadence, S.M.A.R.T. checks) manually or via `AiChangeSet v1` patches, integrated into the persistent in-app reminder scheduler.
+
+---
+
+## 🌐 Internationalization (6 Locales) & Multi-Currency
+
+- **6 Complete Languages**: **Italian (`it`)**, **English (`en`)**, **Spanish (`es`)**, **French (`fr`)**, **German (`de`)**, and **Simplified Chinese (`zh`)** — over 3,000 keys with automated **100% 1:1 key and `{param}` parity tests**.
+- **Anti-Regression String Ratchet**: Automated Vitest guard prevents hardcoded user-facing strings from entering new source files.
+- **Multi-Currency Formatting**: Switch seamlessly between **EUR (€)**, **USD ($)**, **GBP (£)**, **CHF**, **CAD**, **AUD**, **JPY (¥)**, and custom currencies with instant UI updates.
 
 ---
 
 ## 🔒 Privacy, Security & Data Sovereignty
 
-| Feature | PC Tracker Guarantee |
+| Area | PC Tracker Guarantee |
 | :--- | :--- |
-| **Data Storage** | 100% Local (IndexedDB & Local AppData). No remote databases. |
-| **Tracking / Ads** | Zero trackers, zero analytics scripts, zero telemetry beacons. |
-| **Network Requests** | Only queries GitHub Releases during update checks (or ICMP ping when requested). |
-| **Backup Standard** | Versioned JSON format (`schemaVersion: 1`) with pre-import validation. |
-| **Privacy Audit Gate**| Automated CI test (`npm run audit:privacy`) ensuring zero personal data leaks. |
+| **Data Storage** | 100% local in IndexedDB (`pc_tracker_db`) & `%LOCALAPPDATA%`. Zero remote databases. |
+| **Tracking / Telemetry** | Zero analytics, zero crash beacons, zero outbound telemetry. |
+| **AI Safety Boundary** | Human-in-the-Loop mandatory Diff Preview + ACID apply. Zero silent DB mutations or UAC execution. |
+| **Network Requests** | Only GitHub Releases update checks (and optional user-triggered ICMP ping benchmarks). |
+| **Backup Standard** | Versioned JSON (`schemaVersion: 1`) with pre-restore validation + CSV export. |
+| **Privacy Audit Gate** | Automated CI check (`npm run audit:privacy`) ensuring zero `.json`/`.csv` datasets ship in `public/` or `dist/`. |
 
 ---
 
-## 🌐 Internationalization & Currencies
+## 🗺️ Roadmap — Coming Next (`v1.1+`)
 
-- **Languages**: Full multi-language architecture featuring **Italian (`it`)** and **English (`en`)**, with automated CLDR pluralization rules (`Intl.PluralRules`) and fallback chains.
-- **Anti-Regression Ratchet Test**: Automated testing prevents unauthorized hardcoded strings from entering the codebase.
-- **Multi-Currency Support**: Switch between **EUR (€)**, **USD ($)**, **GBP (£)**, **CHF (CHF)**, **CAD (CA$)**, **AUD (A$)**, **JPY (¥)**, and custom currencies with real-time UI formatting.
+- **In Progress — Phase 3: Live Local MCP Bridge (`stdio` + Windows Named Pipe)**: A lightweight local MCP server allowing authorized coding agents (**Antigravity**, **Claude Code**, **Codex**) to query live Win32 telemetry, read diagnostics, and stage validated `AiChangeSet v1` proposals directly in real time — while preserving mandatory in-app Human-in-the-Loop approval for every state mutation and elevated Windows tool. See [`docs/ai-integration.md`](docs/ai-integration.md) for the technical blueprint.
 
 ---
 
-## 🛠️ Technology Stack
+## 🛠️ Technology Stack & Quality Gates
 
-- **Runtime & Desktop Shell**: [Tauri 2](https://v2.tauri.app/) (Rust core + Microsoft Edge WebView2 on Windows).
-- **Frontend Core**: React 18 with TypeScript in strict mode (`strict: true`).
-- **Build Tool**: [Vite](https://vitejs.dev/) with optimized ESBuild chunking.
-- **Design System**: Native **Vanilla CSS** with modular custom properties and design tokens (zero runtime CSS libraries).
-- **Icons**: [Lucide React](https://lucide.dev/) hardware and finance iconography.
-- **Quality Gates**:
-  - **Vitest**: 1,136 domain, lifecycle, financial, and UI test cases.
-  - **Cargo Test**: 56 native Rust unit tests covering Win32 FFI, telemetry parsing, and registry decoders.
-  - **Type Safety**: Zero TypeScript compiler warnings (`tsc --noEmit`).
+- **Desktop Shell & Native Core**: [Tauri 2](https://v2.tauri.app/) (Rust Win32 FFI + Microsoft Edge WebView2 on Windows).
+- **Frontend**: React 18 + TypeScript (`strict: true`) + Vite 6 + Vanilla CSS + [Lucide React](https://lucide.dev/).
+- **Automated Quality Gates**:
+  - **Vitest**: 1,193 unit & integration tests across domain engines, ACID storage, AI patch validation, 6-locale parity, string ratchet, and UI contracts.
+  - **Cargo Test**: 56 native Rust tests covering Win32 FFI, telemetry parsing, and registry decoders.
+  - **Type Safety & Privacy**: Zero `tsc --noEmit` errors and clean `npm run audit:privacy`.
 
 ---
 
 ## 💻 Local Development & Build
 
 ### Prerequisites
-1. **Node.js**: v20 or newer
-2. **Rust**: Stable toolchain with `x86_64-pc-windows-msvc` target
+1. **Node.js** v20+
+2. **Rust** stable toolchain (`x86_64-pc-windows-msvc`)
 3. **Windows 10/11 x64**
 
-### Getting Started
+### Commands
 
 ```powershell
 # 1. Clone the repository
@@ -195,16 +204,19 @@ npm install
 # 3. Launch Tauri desktop app in live-reload dev mode
 npm run tauri:dev
 
-# 4. Run the complete frontend test suite (1136 tests)
+# 4. Run TypeScript strict check + production Vite build
+npm run build
+
+# 5. Run the complete frontend test suite
 npm test
 
-# 5. Run the Rust test suite (56 tests)
+# 6. Run the Rust native test suite
 cargo test --manifest-path src-tauri/Cargo.toml
 
-# 6. Run the privacy & data-leak audit gate
+# 7. Run the privacy & data-leak audit gate
 npm run audit:privacy
 
-# 7. Build the production Windows NSIS installer
+# 8. Build the signed Windows NSIS installer
 npm run tauri:build
 ```
 
@@ -212,22 +224,17 @@ npm run tauri:build
 
 ## 🤝 Contributing
 
-Contributions, bug reports, and hardware suggestions are welcome!
-1. Fork the project.
-2. Create your feature branch (`git checkout -b feature/amazing-feature`).
-3. Ensure all test suites pass (`npm test`, `cargo test`, `npm run audit:privacy`).
-4. Commit your changes (`git commit -m 'feat: add amazing feature'`).
-5. Push to the branch (`git push origin feature/amazing-feature`).
-6. Open a Pull Request.
+Contributions, bug reports, and hardware telemetry improvements are welcome! Before opening a Pull Request, check [`AGENTS.md`](AGENTS.md) / [`GEMINI.md`](GEMINI.md) and ensure all verification gates pass (`npm run build`, `npm test`, `cargo test`, `npm run audit:privacy`).
 
 ---
 
 ## 📄 License
 
-Distributed under the **MIT License**. See `LICENSE` for more information.
+Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
 
 ---
 
 <p align="center">
-  <b>PC Tracker</b> — Engineered with precision by <b><a href="https://github.com/collabwithglab-rgb">Peppe</a></b> (<i><a href="https://www.instagram.com/peppesthoughtss/">@peppesthoughtss</a></i>)
+  <b>PC Tracker</b> — Engineered with precision by <b><a href="https://github.com/collabwithglab-rgb">Peppe</a></b>
+  (<a href="https://www.youtube.com/@giuseppz">YouTube @giuseppz</a> · <a href="https://www.instagram.com/giuseppz_/">Instagram @giuseppz_</a>)
 </p>

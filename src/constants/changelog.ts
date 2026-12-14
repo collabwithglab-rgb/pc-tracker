@@ -28,12 +28,87 @@ export interface ReleaseChangelog {
 
 export const APP_CHANGELOG: ReleaseChangelog[] = [
   {
-    version: '3.2.1',
+    version: '1.0.0',
+    date: '2026-12-14',
+    title: 'PC Tracker 1.0 — AI Assistant Hub, Coding Agent Bridge, Strata Calm UI & 6 Lingue',
+    summary:
+      'Prima major release ufficiale di PC Tracker (con riallineamento pulito della numerazione storica 0.1 → 0.5.1 → 1.0.0). Introduce l\'ecosistema AI 100% local-first senza API key ("Chiedi alla tua AI" + AiChangeSet v1 + Local AI Workspace Bridge per Antigravity, Claude Code e Codex), la nuova interfaccia dual-layer Strata Calm (Overview / Detailed), il supporto completo a 6 lingue, le routine di manutenzione ricorrenti e un profondo hardening architetturale. In lavorazione per le prossime release (v1.1+): Fase 3 — Live MCP Bridge locale (stdio + Named Pipe Windows) per interazione live diretta dai coding agent.',
+    wikiArticleId: 'release-v1.0.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'AI Assistant Hub Zero-Friction ("Chiedi alla tua AI" senza API Key)',
+        description:
+          'Genera prompt contestualizzati per 4 scenari (setup PC, upgrade, diagnostica/cura, preferenze e routine) includendo lo stato compatto del rig e la scansione hardware live. Incolla la risposta di ChatGPT, Gemini o Claude per vedere un Diff Preview deterministico (AiChangeSet v1) con selezione granulare, auto-riparazione schema e applicazione atomica ACID su IndexedDB.',
+        tag: 'AI Hub',
+      },
+      {
+        title: 'Local AI Workspace Bridge per Antigravity, Claude Code & Codex',
+        description:
+          'Sincronizzazione 1-click di una cartella locale di lavoro completa di AGENTS.md, CLAUDE.md, JSON Schema generato dinamicamente, context/rig-state.json, system-facts.json, skill e cartella inbox/ per file *.pctracker-patch.json con revisione Human-in-the-Loop, drag-and-drop globale e archiviazione automatica.',
+        tag: 'Coding Agents',
+      },
+      {
+        title: 'Interfaccia Dual-Layer "Strata Calm" (Overview vs Detailed)',
+        description:
+          'Nuova modalità Overview essenziale (4 sezioni core, header minimale, dashboard pulita) affiancata dalla modalità Detailed completa con tutte le 10 sezioni, sidebar collassabile, superfici traslucide e zero sovraccarico cognitivo.',
+        tag: 'Strata UI',
+      },
+      {
+        title: 'Supporto Completo a 6 Lingue (IT, EN, ES, FR, DE, ZH)',
+        description:
+          'Localizzazione completa con parità 1:1 (oltre 3.000 chiavi per lingua), formattazione multi-valuta in tempo reale e guardrail automatico anti-stringhe hardcoded.',
+        tag: 'i18n',
+      },
+      {
+        title: 'Routine di Manutenzione Ricorrenti & Scheduler Esteso',
+        description:
+          'Definizione e gestione di routine ricorrenti personalizzate (es. pulizia filtri, check S.M.A.R.T., backup) configurabili sia a mano sia tramite patch AI e integrate nei promemoria dello scheduler.',
+        tag: 'Manutenzione',
+      },
+    ],
+    improved: [
+      {
+        title: 'Riallineamento Versionamento Ufficiale (0.x → v1.0.0)',
+        description:
+          'Le release pre-1.0 sono state rinumerate in modo coerente da v0.1.0 fino a v0.5.1 (ex v3.1.0–v3.2.1), consacrando questa build come PC Tracker v1.0.0 stabile. Nota: chi proviene dalla vecchia v3.2.1 deve installare v1.0.0 una sola volta manualmente; i dati locali restano intatti e da v1.0.0 gli aggiornamenti tornano automatici.',
+        tag: 'Release',
+      },
+      {
+        title: 'Mappe Repository per AI & Skill Tecniche',
+        description:
+          'Aggiunti AGENTS.md, CLAUDE.md, 3 playbook operativi in .agent/skills/ e la documentazione architetturale docs/ai-integration.md per contribuire e automatizzare il progetto con agenti AI.',
+        tag: 'Docs & AI',
+      },
+      {
+        title: 'Roadmap v1.1+ (In Lavorazione): Fase 3 — Live MCP Bridge',
+        description:
+          'È già in progettazione la Fase 3 dell\'integrazione AI: un server MCP locale (stdio + Named Pipe Windows verso Tauri) per permettere a coding agent autorizzati di interrogare telemetria live, diagnostica Win32 e preparare patch verificate direttamente in tempo reale.',
+        tag: 'Roadmap',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Eliminazione Cicli di Import tra Domain, Locales e Storage',
+        description:
+          'Rimossi i cicli latenti sui barrel file tra motori puri di dominio, localizzazione e backupService, portando la suite di verifica a 1.192 test Vitest e 56 test Rust verdi al 100%.',
+        tag: 'Architettura',
+      },
+      {
+        title: 'Hardening Auto-Updater, Responsive Header & Visual QA',
+        description:
+          'Consolidati timeout, gestione errori IPC dell\'updater Tauri 2, ordine degli hook React, z-index dei dropdown e spaziature del Quick Setup su viewport compatti.',
+        tag: 'Stabilità',
+      },
+    ],
+  },
+  {
+    version: '0.5.1',
     date: '2026-10-04',
     title: 'Hotfix Desktop Release — Startup Protocol & NSIS Packaging Resolution',
     summary:
       'Aggiornamento correttivo per l\'eseguibile desktop Windows: risolto il problema di avvio che poteva causare schermate di errore di connessione localhost, eliminati i binari di test residui dal pacchetto installer e consolidata la feature custom-protocol per l\'esecuzione autonoma offline al 100%.',
-    wikiArticleId: 'release-v3.2.1',
+    wikiArticleId: 'release-v0.5.1',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [],
     improved: [
@@ -66,12 +141,12 @@ export const APP_CHANGELOG: ReleaseChangelog[] = [
     ],
   },
   {
-    version: '3.2.0',
+    version: '0.5.0',
     date: '2026-10-04',
     title: 'PC Care Center Full Release — Deep Diagnostics, Hardware Intelligence & Smart Maintenance Complete',
     summary:
       'Rilascio ufficiale e stabile di PC Tracker al compimento di tutte le 12 Fasi di sviluppo. PC Care Center si arricchisce di telemetria GPU AMD Radeon (ADL FFI), diagnostica errori hardware CfgMgr32, commit charge memory guard, correlazione nativa eventi WHEA e Kernel-Power 41, ispezione servizi SCM, diagnostica monitor, frequenze audio WASAPI, link speed Ethernet e segnale Wi-Fi nativo.',
-    wikiArticleId: 'release-v3.2.0',
+    wikiArticleId: 'release-v0.5.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -131,7 +206,7 @@ export const APP_CHANGELOG: ReleaseChangelog[] = [
     ],
     improved: [
       {
-        title: 'Uscita Ufficiale dalla Fase Beta (v3.2.0 Stable)',
+        title: 'Uscita Ufficiale dalla Fase Beta (v0.5.0 Stable)',
         description:
           'Tutti i motori di calcolo, la gestione del ciclo di vita eventi, il time travel, i checkpoint, le raccomandazioni di manutenzione e i diagnostici hardware sono completati e collaudati al 100%.',
       },
@@ -150,12 +225,12 @@ export const APP_CHANGELOG: ReleaseChangelog[] = [
     ],
   },
   {
-    version: '3.1.0',
+    version: '0.4.0',
     date: '2026-09-24',
     title: 'PC Care Center (Beta) — Telemetria Live Win32/NVML, Health & Optimization Engine',
     summary:
       'Una svolta fondamentale per PC Tracker: nasce il PC Care Center con monitoraggio hardware nativo in tempo reale (CPU, RAM, GPU NVIDIA via NVML e Dischi), motore di salute diagnostico basato su regole (Health Score 0-100) e centro di ottimizzazione proattiva con azioni motivate.',
-    wikiArticleId: 'release-v3.1.0',
+    wikiArticleId: 'release-v0.4.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
