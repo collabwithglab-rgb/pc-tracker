@@ -209,6 +209,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
   const [recViewFilter, setRecViewFilter] = useState<'actionable' | 'resolved'>('actionable');
   const [showAllReminders, setShowAllReminders] = useState(false);
   const [expandedReminderId, setExpandedReminderId] = useState<string | null>(null);
+  const [expandedRecId, setExpandedRecId] = useState<string | null>(null);
   const [showDemoDiagnostics, setShowDemoDiagnostics] = useState(false);
   const [isClearHistoryConfirmOpen, setIsClearHistoryConfirmOpen] = useState(false);
 
@@ -254,10 +255,32 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
     return storeReminders || [];
   }, [computeMaintenanceReminders, allRecommendations, facts, storeReminders]);
 
+  // Map recommendation-linked reminders so they merge cleanly into Recommendations (zero duplicate lists!)
+  const actionableRecIdSet = useMemo(
+    () => new Set((optReport.recommendations || []).map((r) => r.id)),
+    [optReport.recommendations]
+  );
+
+  const reminderByRecId = useMemo(() => {
+    const map = new Map<string, MaintenanceReminder>();
+    for (const rem of maintenanceReminders) {
+      if (rem.recommendationId && actionableRecIdSet.has(rem.recommendationId)) {
+        map.set(rem.recommendationId, rem);
+      }
+    }
+    return map;
+  }, [maintenanceReminders, actionableRecIdSet]);
+
+  const standaloneReminders = useMemo(() => {
+    return maintenanceReminders.filter(
+      (rem) => !rem.recommendationId || !actionableRecIdSet.has(rem.recommendationId)
+    );
+  }, [maintenanceReminders, actionableRecIdSet]);
+
   // Visualizzazione sobria con tetto a massimo 3 elementi preservando l'ordine del motore
   const displayedReminders = useMemo(() => {
-    return showAllReminders ? maintenanceReminders : maintenanceReminders.slice(0, 3);
-  }, [showAllReminders, maintenanceReminders]);
+    return showAllReminders ? standaloneReminders : standaloneReminders.slice(0, 3);
+  }, [showAllReminders, standaloneReminders]);
 
   const notify = (type: 'success' | 'warning' | 'error' | 'info', msg: string) => {
     onShowNotification?.(type === 'success' ? 'success' : 'error', msg);
@@ -352,24 +375,6 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
       case 'upcoming':
       default:
         return <span className="badge badge-subtle">{t('care_ov_urg_upcoming')}</span>;
-    }
-  };
-
-  const getReminderAccentBorder = (urgency: ReminderUrgency) => {
-    switch (urgency) {
-      case 'overdue':
-        return '3px solid var(--accent-ruby)';
-      case 'condition_active':
-        return '3px solid var(--accent-amber)';
-      case 'verification_pending':
-        return '3px solid var(--accent-cyan)';
-      case 'action_required':
-        return '3px solid var(--accent-cyan)';
-      case 'due_soon':
-        return '3px solid var(--accent-amber)';
-      case 'upcoming':
-      default:
-        return '3px solid var(--border-subtle)';
     }
   };
 
@@ -614,18 +619,18 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
 
 
   return (
-    <div className="care-overview-container" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xl)' }}>
-      {/* 1. HERO BANNER: HEALTH SCORE & STATUS */}
-      <div className="card care-hero-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-lg)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xl)' }}>
+    <div className="care-overview-container care-overview-streamlined">
+      {/* 1. HERO BANNER INTEGRATO: HEALTH SCORE + MATRICE 2x2 SEVERITÀ (Zero 45% spazio vuoto!) */}
+      <div className="card care-hero-card care-hero-integrated">
+        <div className="care-hero-main">
           <div className={`care-score-ring ${getScoreColorClass(healthReport.healthScore)}`}>
             <span className="care-score-number">{healthReport.healthScore}</span>
             <span className="care-score-max">/100</span>
           </div>
 
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: 'var(--space-xs)' }}>
-              <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 600 }}>
+          <div className="care-hero-text">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', flexWrap: 'wrap', marginBottom: '4px' }}>
+              <h2 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 700 }}>
                 {healthReport.healthScore >= 90 ? t('care_ov_hero_optimal') :
                  healthReport.healthScore >= 75 ? t('care_ov_hero_good') :
                  healthReport.healthScore >= 50 ? t('care_ov_hero_advised') : t('care_ov_hero_attention')}
@@ -636,96 +641,134 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
               {healthReport.overallStatus === 'critical' && <span className="badge badge-ruby">{t('care_ov_sev_critical')}</span>}
             </div>
 
-            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: '580px', lineHeight: 1.5 }}>
+            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.86rem', maxWidth: '540px', lineHeight: 1.48 }}>
               {t('care_ov_hero_desc')}
             </p>
 
             {/* SEPARATED DIAGNOSTIC COVERAGE INDICATOR */}
             {healthReport.diagnosticCoverage && (
-              <div style={{ marginTop: 'var(--space-xs)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('care_ov_cov_label')}</span>
-                  <span
-                    className={`badge ${
+              <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('care_ov_cov_label')}</span>
+                <span
+                  className={`badge ${
+                    healthReport.diagnosticCoverage.level === 'full'
+                      ? 'badge-emerald'
+                      : healthReport.diagnosticCoverage.level === 'partial'
+                      ? 'badge-cyan'
+                      : 'badge-amber'
+                  }`}
+                  style={{ fontSize: '0.7rem' }}
+                  title={t('care_ov_cov_disclaimer')}
+                >
+                  {t('care_ov_cov_active', {
+                    level:
                       healthReport.diagnosticCoverage.level === 'full'
-                        ? 'badge-emerald'
+                        ? t('care_ov_cov_full')
                         : healthReport.diagnosticCoverage.level === 'partial'
-                        ? 'badge-cyan'
-                        : 'badge-amber'
-                    }`}
-                    style={{ fontSize: '0.72rem' }}
-                  >
-                    {t('care_ov_cov_active', {
-                      level:
-                        healthReport.diagnosticCoverage.level === 'full'
-                          ? t('care_ov_cov_full')
-                          : healthReport.diagnosticCoverage.level === 'partial'
-                          ? t('care_ov_cov_partial')
-                          : t('care_ov_cov_minimal'),
-                      avail: healthReport.diagnosticCoverage.availableChannels,
-                      total: healthReport.diagnosticCoverage.totalChannels,
-                    })}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-xs"
-                    onClick={() => setShowCoverageDetails(!showCoverageDetails)}
-                    style={{ fontSize: '0.72rem', textDecoration: 'underline', padding: '1px 6px', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '2px' }}
-                  >
-                    {showCoverageDetails ? (
-                      <>
-                        <span>{t('care_ov_cov_hide')}</span>
-                        <ChevronUp size={12} />
-                      </>
-                    ) : (
-                      <>
-                        <span>{t('care_ov_cov_show', { avail: healthReport.diagnosticCoverage.availableChannels, total: healthReport.diagnosticCoverage.totalChannels })}</span>
-                        <ChevronDown size={12} />
-                      </>
-                    )}
-                  </button>
-                </div>
-                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.4, maxWidth: '640px' }}>
-                  <em>{t('care_ov_cov_disclaimer')}</em>
-                </div>
+                        ? t('care_ov_cov_partial')
+                        : t('care_ov_cov_minimal'),
+                    avail: healthReport.diagnosticCoverage.availableChannels,
+                    total: healthReport.diagnosticCoverage.totalChannels,
+                  })}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-xs"
+                  onClick={() => setShowCoverageDetails(!showCoverageDetails)}
+                  style={{ fontSize: '0.72rem', textDecoration: 'underline', padding: '1px 6px', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '2px' }}
+                >
+                  {showCoverageDetails ? (
+                    <>
+                      <span>{t('care_ov_cov_hide')}</span>
+                      <ChevronUp size={12} />
+                    </>
+                  ) : (
+                    <>
+                      <span>{t('care_ov_cov_show', { avail: healthReport.diagnosticCoverage.availableChannels, total: healthReport.diagnosticCoverage.totalChannels })}</span>
+                      <ChevronDown size={12} />
+                    </>
+                  )}
+                </button>
               </div>
             )}
+
+            <div className="care-hero-actions">
+              <button
+                type="button"
+                className="calm-pill-btn micro-press"
+                onClick={() => handleExportReport('markdown')}
+                title={t('care_export_report_desc')}
+              >
+                <Download size={13} color="var(--accent-primary)" />
+                <span>{t('care_export_report_btn')}</span>
+              </button>
+              <button
+                type="button"
+                className="calm-pill-btn micro-press"
+                onClick={() => handleExportReport('json')}
+                title={t('care_ov_export_json_tip')}
+              >
+                <span>JSON</span>
+              </button>
+              <button
+                type="button"
+                className="calm-pill-btn micro-press"
+                onClick={onRefreshFacts}
+              >
+                <RefreshCw size={13} />
+                <span>{t('care_ov_rescan_btn')}</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap' }}>
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={() => handleExportReport('markdown')}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-xs)' }}
-            title={t('care_export_report_desc')}
-          >
-            <Download size={14} color="var(--accent-primary)" />
-            <span>{t('care_export_report_btn')}</span>
-          </button>
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={() => handleExportReport('json')}
-            style={{ fontSize: '0.78rem' }}
-            title={t('care_ov_export_json_tip')}
-          >
-            JSON
-          </button>
+        {/* Matrice 2x2 Severità Integrata a Destra */}
+        <div className="care-hero-severity-grid">
+          <div className={`care-sev-tile ${healthReport.summary.criticalCount > 0 ? 'is-ruby' : ''}`}>
+            <span className="care-sev-label">
+              <AlertCircle size={13} color="var(--accent-ruby)" />
+              <span>{t('care_ov_pill_critical')}</span>
+            </span>
+            <span className="care-sev-count font-mono" style={healthReport.summary.criticalCount > 0 ? { color: 'var(--accent-ruby)' } : undefined}>
+              {healthReport.summary.criticalCount}
+            </span>
+          </div>
 
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={onRefreshFacts}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-xs)' }}
-          >
-            <RefreshCw size={14} />
-            <span>{t('care_ov_rescan_btn')}</span>
-          </button>
+          <div className={`care-sev-tile ${healthReport.summary.warningCount > 0 ? 'is-amber' : ''}`}>
+            <span className="care-sev-label">
+              <AlertTriangle size={13} color="var(--accent-amber)" />
+              <span>{t('care_ov_pill_warning')}</span>
+            </span>
+            <span className="care-sev-count font-mono" style={healthReport.summary.warningCount > 0 ? { color: 'var(--accent-amber)' } : undefined}>
+              {healthReport.summary.warningCount}
+            </span>
+          </div>
+
+          <div className="care-sev-tile">
+            <span className="care-sev-label">
+              <Info size={13} color="var(--accent-primary)" />
+              <span>{t('care_ov_pill_attention')}</span>
+            </span>
+            <span className="care-sev-count font-mono" style={{ color: 'var(--accent-primary)' }}>
+              {healthReport.summary.attentionCount}
+            </span>
+          </div>
+
+          <div className={`care-sev-tile ${healthReport.summary.goodCount > 0 ? 'is-emerald' : ''}`}>
+            <span className="care-sev-label">
+              <CheckCircle2 size={13} color="var(--accent-emerald)" />
+              <span>{t('care_ov_pill_good')}</span>
+            </span>
+            <span className="care-sev-count font-mono" style={{ color: 'var(--accent-emerald)' }}>
+              {healthReport.summary.goodCount}
+            </span>
+          </div>
         </div>
       </div>
 
       {/* DROPDOWN DETTAGLIO COPERTURA CANALI DIAGNOSTICI */}
       {showCoverageDetails && healthReport.diagnosticCoverage && (
-        <div className="card" style={{ padding: 'var(--space-md)', background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)' }}>
+        <div className="calm-card" style={{ padding: 'var(--space-md)' }}>
           <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 'var(--space-xs)' }}>
             {t('care_ov_cov_panel_title', {
               avail: healthReport.diagnosticCoverage.availableChannels,
@@ -739,7 +782,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                 style={{
                   padding: '6px 10px',
                   borderRadius: 'var(--radius-sm)',
-                  background: 'var(--bg-input)',
+                  background: 'var(--surface-recessed)',
                   border: '1px solid var(--border-subtle)',
                   display: 'flex',
                   alignItems: 'center',
@@ -786,49 +829,6 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         </div>
       )}
 
-      {/* 2. STATS SUMMARY PILLS */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 'var(--space-md)' }}>
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', padding: 'var(--space-md)' }}>
-          <div className="stat-icon-badge" style={{ backgroundColor: 'var(--accent-ruby-subtle)', color: 'var(--accent-ruby)' }}>
-            <AlertCircle size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{healthReport.summary.criticalCount}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('care_ov_pill_critical')}</div>
-          </div>
-        </div>
-
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', padding: 'var(--space-md)' }}>
-          <div className="stat-icon-badge" style={{ backgroundColor: 'var(--accent-amber-subtle)', color: 'var(--accent-amber)' }}>
-            <AlertTriangle size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{healthReport.summary.warningCount}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('care_ov_pill_warning')}</div>
-          </div>
-        </div>
-
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', padding: 'var(--space-md)' }}>
-          <div className="stat-icon-badge" style={{ backgroundColor: 'var(--accent-cyan-subtle)', color: 'var(--accent-cyan)' }}>
-            <Info size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{healthReport.summary.attentionCount}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('care_ov_pill_attention')}</div>
-          </div>
-        </div>
-
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', padding: 'var(--space-md)' }}>
-          <div className="stat-icon-badge" style={{ backgroundColor: 'var(--accent-emerald-subtle)', color: 'var(--accent-emerald)' }}>
-            <CheckCircle2 size={18} />
-          </div>
-          <div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{healthReport.summary.goodCount}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('care_ov_pill_good')}</div>
-          </div>
-        </div>
-      </div>
-
       {/* 2.3 DIAGNOSTICA NATIVA DI SISTEMA (5 CANALI) */}
       <CareNativeDiagnosticsGrid
         activeDiagnostics={activeDiagnostics ?? undefined}
@@ -838,27 +838,22 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         onInspectServices={() => onOpenServices?.(activeDiagnostics?.systemServices)}
       />
 
-      {/* 2.5 PROSSIMI PROMEMORIA (SMART MAINTENANCE SCHEDULER) */}
-      <div className="care-reminders-container" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
-            <Calendar size={18} color="var(--accent-cyan)" />
-            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>
-              {t('care_ov_rem_title')} {maintenanceReminders.length > 0 && `(${maintenanceReminders.length})`}
-            </h3>
+      {/* 2.5 PROMEMORIA DEDICATI (Solo promemoria fisici/verifica non già presenti nelle Ottimizzazioni Consigliate) */}
+      {standaloneReminders.length > 0 && (
+        <div className="care-reminders-container" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
+              <Calendar size={17} color="var(--accent-primary)" />
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
+                {t('care_ov_rem_title')} ({standaloneReminders.length})
+              </h3>
+            </div>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              {t('care_ov_rem_scheduler_on')}
+            </span>
           </div>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            {t('care_ov_rem_scheduler_on')}
-          </span>
-        </div>
 
-        {maintenanceReminders.length === 0 ? (
-          <div className="care-reminders-empty">
-            <CheckCircle2 size={16} color="var(--accent-emerald)" />
-            <span>{t('care_ov_rem_empty')}</span>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {displayedReminders.map((reminder) => {
               const targetRec = reminder.recommendationId
                 ? allRecommendations.find((r) => r.id === reminder.recommendationId)
@@ -873,73 +868,41 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
               return (
                 <div
                   key={reminder.id}
-                  className="card care-reminder-card"
-                  style={{
-                    padding: 'var(--space-md)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 'var(--space-xs)',
-                    borderLeft: getReminderAccentBorder(reminder.urgency),
-                  }}
+                  className="care-opt-compact-card"
                 >
-                  {/* Riga Superiore: Titolo, Icona, Urgenza, Target, Scadenza */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 'var(--space-xs)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap' }}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          width: '26px',
-                          height: '26px',
-                          borderRadius: 'var(--radius-sm)',
-                          backgroundColor: 'var(--bg-input)',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {getReminderIcon(reminder.type)}
-                      </div>
-                      <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {reminder.title}
-                      </h4>
-                      {getReminderUrgencyBadge(reminder.urgency)}
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      {reminder.target && (
-                        <span className="category-chip" style={{ fontSize: '0.72rem', padding: '1px 6px' }}>
-                          {reminder.target}
+                  <div className="care-opt-compact-top">
+                    <div className="care-opt-compact-main">
+                      <div className="care-opt-title-row">
+                        <span className="care-rem-icon-box">{getReminderIcon(reminder.type)}</span>
+                        <h4 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                          {reminder.title}
+                        </h4>
+                        {getReminderUrgencyBadge(reminder.urgency)}
+                        <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                          · {getReminderTemporalText(reminder)}
                         </span>
-                      )}
-                      <span>· {getReminderTemporalText(reminder)}</span>
+                      </div>
+                      <p style={{ margin: '3px 0 0', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
+                        {reminder.explanation || reminder.description}
+                      </p>
                     </div>
-                  </div>
 
-                  {/* Descrizione / Spiegazione */}
-                  <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                    {reminder.explanation || reminder.description}
-                  </p>
-
-                  {/* Riga Inferiore: Dettagli (sx) e Azioni/Snooze (dx) */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-xs)', marginTop: '4px', paddingTop: '6px', borderTop: '1px solid var(--border-subtle)' }}>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-xs"
-                      onClick={() => setExpandedReminderId((prev) => (prev === reminder.id ? null : reminder.id))}
-                      aria-expanded={isExpanded}
-                      style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 6px' }}
-                    >
-                      <span>{isExpanded ? t('care_ov_details_hide') : t('care_ov_details_show')}</span>
-                      {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                    </button>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
+                    <div className="care-opt-compact-actions">
                       <button
                         type="button"
-                        className="btn btn-ghost btn-xs"
+                        className="rig-mini-action-btn rig-mini-action-text micro-press"
+                        onClick={() => setExpandedReminderId((prev) => (prev === reminder.id ? null : reminder.id))}
+                        aria-expanded={isExpanded}
+                      >
+                        <span>{isExpanded ? t('care_ov_details_hide') : t('care_ov_details_show')}</span>
+                        {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="rig-mini-action-btn rig-mini-action-text micro-press"
                         onClick={() => handleSnooze(reminder, 7)}
                         title={t('care_ov_snooze_tip')}
-                        style={{ fontSize: '0.75rem', color: 'var(--text-muted)', padding: '2px 8px' }}
                       >
                         {t('care_ov_snooze_btn')}
                       </button>
@@ -947,16 +910,10 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                       {actionLabel && (
                         <button
                           type="button"
-                          className="btn btn-secondary btn-xs"
+                          className="calm-pill-btn-primary micro-press"
                           onClick={() => handleReminderAction(reminder)}
                           disabled={isActionExecuting}
-                          style={{
-                            fontSize: '0.75rem',
-                            padding: '3px 10px',
-                            fontWeight: 600,
-                            borderColor: 'var(--accent-primary-border)',
-                            color: 'var(--accent-primary)',
-                          }}
+                          style={{ padding: '5px 12px', fontSize: '12px' }}
                         >
                           {isActionExecuting ? t('care_ov_running_short') : actionLabel}
                         </button>
@@ -964,22 +921,8 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     </div>
                   </div>
 
-                  {/* Pannello Dettaglio Espandibile */}
                   {isExpanded && (
-                    <div
-                      style={{
-                        marginTop: 'var(--space-2xs)',
-                        padding: 'var(--space-sm)',
-                        borderRadius: 'var(--radius-sm)',
-                        backgroundColor: 'var(--bg-input)',
-                        border: '1px solid var(--border-subtle)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '6px',
-                        fontSize: '0.78rem',
-                        color: 'var(--text-secondary)',
-                      }}
-                    >
+                    <div className="care-opt-details-drawer">
                       <div>
                         <strong style={{ color: 'var(--text-primary)' }}>{t('care_ov_why_label')} </strong>
                         <span>{reminder.explanation}</span>
@@ -993,7 +936,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                       {reminder.dueDate && (
                         <div>
                           <strong style={{ color: 'var(--text-primary)' }}>{t('care_ov_due_label')} </strong>
-                          <span style={{ fontFamily: 'var(--font-mono)' }}>{formatDate(reminder.dueDate, settings.dateFormat)}</span>
+                          <span className="font-mono">{formatDate(reminder.dueDate, settings.dateFormat)}</span>
                         </div>
                       )}
                       {(targetRec?.lastExecution || histRecord) && (
@@ -1007,111 +950,76 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                           </span>
                         </div>
                       )}
-                      {targetRec?.actionDescription && (
-                        <div>
-                          <strong style={{ color: 'var(--accent-cyan)' }}>{t('care_ov_sys_action_label')} </strong>
-                          <span>{targetRec.actionDescription}</span>
-                        </div>
-                      )}
-                      {(targetRec?.verificationMethod || histRecord?.verificationMethod) && (
-                        <div>
-                          <strong style={{ color: 'var(--text-muted)' }}>{t('care_ov_verify_eff_label')} </strong>
-                          <span style={{ fontStyle: 'italic' }}>{targetRec?.verificationMethod || histRecord?.verificationMethod}</span>
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>
               );
             })}
 
-            {maintenanceReminders.length > 3 && (
+            {standaloneReminders.length > 3 && (
               <button
                 type="button"
                 className="btn btn-ghost btn-xs"
                 onClick={() => setShowAllReminders(!showAllReminders)}
-                style={{
-                  alignSelf: 'flex-start',
-                  color: 'var(--accent-cyan)',
-                  fontSize: '0.78rem',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '4px 8px',
-                }}
+                style={{ alignSelf: 'flex-start', color: 'var(--accent-primary)', fontSize: '0.78rem', padding: '4px 8px' }}
               >
-                <span>{showAllReminders ? t('care_ov_show_less') : t('care_ov_show_all', { count: maintenanceReminders.length })}</span>
+                <span>{showAllReminders ? t('care_ov_show_less') : t('care_ov_show_all', { count: standaloneReminders.length })}</span>
                 {showAllReminders ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
               </button>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* 3. RACCOMANDAZIONI MOTIVATE DI OTTIMIZZAZIONE */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+      {/* 3. OTTIMIZZAZIONI CONSIGLIATE & PROMEMORIA UNIFICATI (Compatte con dettagli espandibili on-demand) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
-            <Sparkles size={18} color="var(--accent-cyan)" />
-            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>
+            <Sparkles size={17} color="var(--accent-primary)" />
+            <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600 }}>
               {t('care_ov_opt_title', { count: optReport.totalCount })}
             </h3>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap' }}>
-            {/* View filter: Da applicare vs In Cooldown / Risolte */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             {optReport.resolvedOrCooldownRecommendations && optReport.resolvedOrCooldownRecommendations.length > 0 && (
-              <div style={{ display: 'flex', gap: '4px', backgroundColor: 'rgba(255,255,255,0.03)', padding: '2px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
+              <div className="mode-segmented-control">
                 <button
                   type="button"
-                  className="btn btn-xs"
-                  style={{
-                    fontSize: '0.72rem',
-                    padding: '2px 8px',
-                    backgroundColor: recViewFilter === 'actionable' ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
-                    color: recViewFilter === 'actionable' ? 'var(--accent-cyan)' : 'var(--text-muted)',
-                    border: 'none',
-                  }}
+                  className={`mode-segment-btn ${recViewFilter === 'actionable' ? 'active' : ''}`}
                   onClick={() => setRecViewFilter('actionable')}
                 >
                   {t('care_ov_opt_tab_actionable', { count: optReport.totalCount })}
                 </button>
                 <button
                   type="button"
-                  className="btn btn-xs"
-                  style={{
-                    fontSize: '0.72rem',
-                    padding: '2px 8px',
-                    backgroundColor: recViewFilter === 'resolved' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                    color: recViewFilter === 'resolved' ? 'var(--accent-emerald)' : 'var(--text-muted)',
-                    border: 'none',
-                  }}
+                  className={`mode-segment-btn ${recViewFilter === 'resolved' ? 'active' : ''}`}
                   onClick={() => setRecViewFilter('resolved')}
                 >
                   {t('care_ov_opt_tab_resolved', { count: optReport.resolvedOrCooldownRecommendations.length })}
                 </button>
               </div>
             )}
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               {t('care_ov_opt_memory')}
             </span>
           </div>
         </div>
 
         {displayedRecommendations.length === 0 ? (
-          <div className="card" style={{ padding: 'var(--space-xl)', textAlign: 'center', color: 'var(--text-secondary)' }}>
-            <CheckCircle2 size={32} color="var(--accent-emerald)" style={{ margin: '0 auto var(--space-sm)' }} />
+          <div className="calm-card" style={{ padding: '28px 20px', textAlign: 'center', color: 'var(--text-secondary)' }}>
+            <CheckCircle2 size={28} color="var(--accent-emerald)" style={{ margin: '0 auto 8px' }} />
             <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
               {recViewFilter === 'actionable'
                 ? t('care_ov_opt_empty_actionable')
                 : t('care_ov_opt_empty_cooldown')}
             </div>
-            <div style={{ fontSize: '0.85rem', marginTop: 'var(--space-xs)', maxWidth: '520px', margin: 'var(--space-xs) auto 0' }}>
+            <div style={{ fontSize: '0.84rem', marginTop: '6px', maxWidth: '520px', margin: '6px auto 0' }}>
               {recViewFilter === 'actionable' ? (
                 <>
                   {t('care_ov_opt_empty_ok_desc')}
                   {optReport.resolvedOrCooldownRecommendations && optReport.resolvedOrCooldownRecommendations.length > 0 && (
-                    <div style={{ marginTop: 'var(--space-sm)' }}>
+                    <div style={{ marginTop: '8px' }}>
                       <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
                         {t('care_ov_opt_empty_cd_note', { count: optReport.resolvedOrCooldownRecommendations.length })}{' '}
                       </span>
@@ -1119,7 +1027,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                         type="button"
                         className="btn btn-ghost btn-xs"
                         onClick={() => setRecViewFilter('resolved')}
-                        style={{ fontSize: '0.75rem', textDecoration: 'underline', color: 'var(--accent-cyan)', padding: 0 }}
+                        style={{ fontSize: '0.75rem', textDecoration: 'underline', color: 'var(--accent-primary)', padding: 0 }}
                       >
                         {t('care_ov_opt_view_cd_btn')}
                       </button>
@@ -1132,136 +1040,142 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
             </div>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-            {displayedRecommendations.map((rec) => (
-              <div key={rec.id} className="card care-rec-card" style={{ padding: 'var(--space-lg)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 'var(--space-sm)', marginBottom: 'var(--space-sm)' }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap', marginBottom: 'var(--space-2xs)' }}>
-                      <span className="care-category-tag">{getOptimizationCategoryLabel(rec.category)}</span>
-                      <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {resolveDescriptorWithT(rec.descriptors?.title, rec.title, t)}
-                      </h4>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {displayedRecommendations.map((rec) => {
+              const linkedReminder = reminderByRecId.get(rec.id);
+              const isRecExpanded = expandedRecId === rec.id;
+
+              return (
+                <div key={rec.id} className="care-opt-compact-card">
+                  <div className="care-opt-compact-top">
+                    <div className="care-opt-compact-main">
+                      <div className="care-opt-title-row">
+                        <span className="care-category-tag">{getOptimizationCategoryLabel(rec.category)}</span>
+                        <h4 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                          {resolveDescriptorWithT(rec.descriptors?.title, rec.title, t)}
+                        </h4>
+                        {getRiskBadge(rec.risk)}
+                        {getEligibilityBadge(rec)}
+                        {getActionAvailabilityBadge(rec.actionAvailability)}
+                      </div>
+                      <p style={{ margin: '4px 0 0', fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.42 }}>
+                        {resolveDescriptorWithT(rec.descriptors?.reason, rec.reason, t)}
+                      </p>
                     </div>
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                      {resolveDescriptorWithT(rec.descriptors?.reason, rec.reason, t)}
-                    </div>
-                  </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap' }}>
-                    {getEligibilityBadge(rec)}
-                    {getRiskBadge(rec.risk)}
-                    {getActionAvailabilityBadge(rec.actionAvailability)}
-                  </div>
-                </div>
+                    <div className="care-opt-compact-actions">
+                      <button
+                        type="button"
+                        className="rig-mini-action-btn rig-mini-action-text micro-press"
+                        onClick={() => setExpandedRecId((prev) => (prev === rec.id ? null : rec.id))}
+                        aria-expanded={isRecExpanded}
+                      >
+                        <span>{isRecExpanded ? t('care_ov_details_hide') : t('care_ov_details_show')}</span>
+                        {isRecExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                      </button>
 
-                <div className="care-rec-details-box" style={{ background: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', padding: 'var(--space-sm) var(--space-md)', margin: 'var(--space-sm) 0', fontSize: '0.825rem' }}>
-                  <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: 'var(--space-2xs)' }}>
-                    <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>{t('care_ov_fact_label')}</span>
-                    <span style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
-                      {resolveDescriptorWithT(rec.descriptors?.evidence, rec.evidence, t)}
-                    </span>
-                  </div>
-                  <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: 'var(--space-2xs)' }}>
-                    <span style={{ color: 'var(--accent-emerald)', minWidth: '110px' }}>{t('care_ov_benefit_label')}</span>
-                    <span style={{ color: 'var(--text-secondary)' }}>
-                      {resolveDescriptorWithT(rec.descriptors?.expectedBenefit, rec.expectedBenefit, t)}
-                    </span>
-                  </div>
-
-                  {/* Contesto Storico e Memoria del Ciclo di Vita (Tranche 5) */}
-                  {rec.historyExplanation && (
-                    <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: 'var(--space-2xs)' }}>
-                      <span style={{
-                        color: rec.eligibility === 'RECURRING_ACTIVE'
-                          ? 'var(--accent-amber)'
-                          : rec.eligibility === 'PENDING_VERIFICATION'
-                          ? 'var(--accent-cyan)'
-                          : 'var(--text-muted)',
-                        minWidth: '110px',
-                        fontWeight: rec.eligibility === 'RECURRING_ACTIVE' ? 600 : 400
-                      }}>
-                        {t('care_ov_history_mem_label')}
-                      </span>
-                      <span style={{
-                        color: rec.eligibility === 'RECURRING_ACTIVE'
-                          ? 'var(--text-primary)'
-                          : 'var(--text-secondary)',
-                        lineHeight: 1.4
-                      }}>
-                        {rec.historyExplanation}
-                      </span>
-                    </div>
-                  )}
-
-                  {rec.lastExecution && (
-                    <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: rec.actionDescription ? 'var(--space-2xs)' : '0' }}>
-                      <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>{t('care_ov_last_action_label')}</span>
-                      <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
-                        {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleDateString(bcp47, { day: '2-digit', month: '2-digit', year: 'numeric' })} {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleTimeString(bcp47, { hour: '2-digit', minute: '2-digit' })} ({getOutcomeLabel(rec.lastExecution.outcome, currentLocale)})
-                      </span>
-                    </div>
-                  )}
-
-                  {rec.actionDescription && (
-                    <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: rec.verificationMethod ? 'var(--space-2xs)' : '0' }}>
-                      <span style={{ color: 'var(--accent-cyan)', minWidth: '110px' }}>{t('care_ov_action_label')}</span>
-                      <span style={{ color: 'var(--text-secondary)' }}>
-                        {resolveDescriptorWithT(rec.descriptors?.actionDescription, rec.actionDescription, t)}
-                      </span>
-                    </div>
-                  )}
-                  {rec.verificationMethod && (
-                    <div style={{ display: 'flex', gap: 'var(--space-xs)' }}>
-                      <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>{t('care_ov_verify_label')}</span>
-                      <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                        {resolveDescriptorWithT(rec.descriptors?.verificationMethod, rec.verificationMethod, t)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-sm)' }}>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    {t('care_ov_rollback_label')}{' '}
-                    <strong style={{ color: 'var(--text-secondary)' }}>{getRollbackLabel(rec.rollbackAvailability)}</strong>
-                  </div>
-
-                  {rec.actionId && (
-                    <button
-                      className={`btn ${rec.eligibility === 'RECURRING_ACTIVE' ? 'btn-primary' : rec.eligibility === 'COOLDOWN' ? 'btn-secondary' : 'btn-primary'} btn-sm`}
-                      onClick={() => handleActionClick(rec)}
-                      disabled={executingActionId === rec.id || rec.eligibility === 'COOLDOWN'}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-xs)' }}
-                    >
-                      {executingActionId === rec.id ? (
-                        <>
-                          <RefreshCw size={13} className="spin" />
-                          <span>{t('care_ov_btn_running')}</span>
-                        </>
-                      ) : (
-                        <>
-                          <ArrowRight size={13} />
-                          <span>
-                            {rec.eligibility === 'RECURRING_ACTIVE'
-                              ? t('care_ov_btn_retry')
-                              : rec.eligibility === 'PENDING_VERIFICATION'
-                              ? t('care_ov_btn_verify')
-                              : rec.eligibility === 'COOLDOWN'
-                              ? t('care_ov_btn_paused', { period: rec.cooldownRemainingDays ? `${rec.cooldownRemainingDays}d` : 'cooldown' })
-                              : rec.actionAvailability === 'MANUAL' || rec.actionAvailability === 'MANUAL_GUIDED'
-                              ? t('care_ov_btn_open_section')
-                              : rec.actionAvailability === 'USER_CONFIRMED'
-                              ? t('care_ov_btn_confirm_req')
-                              : t('care_ov_btn_apply')}
-                          </span>
-                        </>
+                      {linkedReminder && (
+                        <button
+                          type="button"
+                          className="rig-mini-action-btn rig-mini-action-text micro-press"
+                          onClick={() => handleSnooze(linkedReminder, 7)}
+                          title={t('care_ov_snooze_tip')}
+                        >
+                          {t('care_ov_snooze_btn')}
+                        </button>
                       )}
-                    </button>
+
+                      {rec.actionId && (
+                        <button
+                          type="button"
+                          className={
+                            rec.eligibility === 'COOLDOWN'
+                              ? 'calm-pill-btn micro-press'
+                              : 'calm-pill-btn-primary micro-press'
+                          }
+                          onClick={() => handleActionClick(rec)}
+                          disabled={executingActionId === rec.id || rec.eligibility === 'COOLDOWN'}
+                          style={{ padding: '6px 13px', fontSize: '12px' }}
+                        >
+                          {executingActionId === rec.id ? (
+                            <>
+                              <RefreshCw size={12} className="spin" />
+                              <span>{t('care_ov_btn_running')}</span>
+                            </>
+                          ) : (
+                            <>
+                              <ArrowRight size={12} />
+                              <span>
+                                {rec.eligibility === 'RECURRING_ACTIVE'
+                                  ? t('care_ov_btn_retry')
+                                  : rec.eligibility === 'PENDING_VERIFICATION'
+                                  ? t('care_ov_btn_verify')
+                                  : rec.eligibility === 'COOLDOWN'
+                                  ? t('care_ov_btn_paused', { period: rec.cooldownRemainingDays ? `${rec.cooldownRemainingDays}d` : 'cooldown' })
+                                  : rec.actionAvailability === 'MANUAL' || rec.actionAvailability === 'MANUAL_GUIDED'
+                                  ? t('care_ov_btn_open_section')
+                                  : rec.actionAvailability === 'USER_CONFIRMED'
+                                  ? t('care_ov_btn_confirm_req')
+                                  : t('care_ov_btn_apply')}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Drawer Tecnico On-Demand (Collassato di default per ridurre lo scroll del 50%) */}
+                  {isRecExpanded && (
+                    <div className="care-opt-details-drawer">
+                      <div className="care-opt-kv-row">
+                        <span className="care-opt-kv-key">{t('care_ov_fact_label')}</span>
+                        <span className="font-mono" style={{ color: 'var(--text-primary)' }}>
+                          {resolveDescriptorWithT(rec.descriptors?.evidence, rec.evidence, t)}
+                        </span>
+                      </div>
+                      <div className="care-opt-kv-row">
+                        <span className="care-opt-kv-key" style={{ color: 'var(--accent-emerald)' }}>{t('care_ov_benefit_label')}</span>
+                        <span>{resolveDescriptorWithT(rec.descriptors?.expectedBenefit, rec.expectedBenefit, t)}</span>
+                      </div>
+                      {rec.historyExplanation && (
+                        <div className="care-opt-kv-row">
+                          <span className="care-opt-kv-key">{t('care_ov_history_mem_label')}</span>
+                          <span>{rec.historyExplanation}</span>
+                        </div>
+                      )}
+                      {rec.lastExecution && (
+                        <div className="care-opt-kv-row">
+                          <span className="care-opt-kv-key">{t('care_ov_last_action_label')}</span>
+                          <span className="font-mono" style={{ fontSize: '0.76rem' }}>
+                            {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleDateString(bcp47, { day: '2-digit', month: '2-digit', year: 'numeric' })}{' '}
+                            ({getOutcomeLabel(rec.lastExecution.outcome, currentLocale)})
+                          </span>
+                        </div>
+                      )}
+                      {rec.actionDescription && (
+                        <div className="care-opt-kv-row">
+                          <span className="care-opt-kv-key" style={{ color: 'var(--accent-primary)' }}>{t('care_ov_action_label')}</span>
+                          <span>{resolveDescriptorWithT(rec.descriptors?.actionDescription, rec.actionDescription, t)}</span>
+                        </div>
+                      )}
+                      {rec.verificationMethod && (
+                        <div className="care-opt-kv-row">
+                          <span className="care-opt-kv-key">{t('care_ov_verify_label')}</span>
+                          <span style={{ fontStyle: 'italic', color: 'var(--text-muted)' }}>
+                            {resolveDescriptorWithT(rec.descriptors?.verificationMethod, rec.verificationMethod, t)}
+                          </span>
+                        </div>
+                      )}
+                      <div className="care-opt-kv-row">
+                        <span className="care-opt-kv-key">{t('care_ov_rollback_label')}</span>
+                        <strong style={{ color: 'var(--text-secondary)' }}>{getRollbackLabel(rec.rollbackAvailability)}</strong>
+                      </div>
+                    </div>
                   )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
