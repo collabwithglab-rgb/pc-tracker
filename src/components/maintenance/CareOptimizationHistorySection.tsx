@@ -37,7 +37,7 @@ export const CareOptimizationHistorySection: React.FC<CareOptimizationHistorySec
   onRequestClearHistory,
   onSelectRecord,
 }) => {
-  const { t } = useTranslation();
+  const { t, currentLocale } = useTranslation();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
@@ -185,10 +185,10 @@ export const CareOptimizationHistorySection: React.FC<CareOptimizationHistorySec
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
                     <span className={`badge ${getOutcomeBadgeClass(rec.outcome)}`} style={{ fontSize: '0.68rem', padding: '1px 6px' }}>
-                      {getOutcomeLabel(rec.outcome)}
+                      {getOutcomeLabel(rec.outcome, currentLocale)}
                     </span>
                     <span className={`badge ${getVerificationStatusBadgeClass(rec.verificationStatus)}`} style={{ fontSize: '0.68rem', padding: '1px 6px' }}>
-                      {t('care_ov_verify_label')} {getVerificationStatusLabel(rec.verificationStatus)}
+                      {t('care_ov_verify_label')} {getVerificationStatusLabel(rec.verificationStatus, currentLocale)}
                     </span>
                     <ArrowRight size={14} color="var(--text-muted)" />
                   </div>

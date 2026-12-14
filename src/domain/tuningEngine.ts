@@ -1,4 +1,15 @@
-import { TuningProfile, TuningType, TUNING_TYPE_LABELS, TuningStability, TUNING_STABILITY_LABELS, ComponentCategory } from '../types';
+import {
+  TuningProfile,
+  TuningType,
+  TUNING_TYPE_LABELS,
+  TuningStability,
+  TUNING_STABILITY_LABELS,
+  ComponentCategory,
+  SupportedLocale,
+} from '../types';
+import { translate } from '../locales/translator';
+import { getTuningTypeLabel } from '../locales/domainLabels';
+import { TranslationKey, TranslationParams } from '../locales/types';
 import { isValidISODateString } from './validators';
 
 /**
@@ -57,48 +68,49 @@ export function groupTuningProfilesByCategory(
  * Valida un profilo di tuning prima del salvataggio.
  */
 export function validateTuningProfile(
-  profile: Partial<TuningProfile>
+  profile: Partial<TuningProfile>,
+  locale: SupportedLocale = 'it'
 ): { isValid: boolean; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
 
   if (!profile.name || typeof profile.name !== 'string' || profile.name.trim().length === 0) {
-    errors.name = 'Il nome del profilo di tuning è obbligatorio.';
+    errors.name = translate(locale, 'tuning_err_name_required');
   } else if (profile.name.trim().length > 100) {
-    errors.name = 'Il nome non può superare i 100 caratteri.';
+    errors.name = translate(locale, 'tuning_err_name_max');
   }
 
   if (!profile.date || !isValidISODateString(profile.date)) {
-    errors.date = 'Inserisci una data valida nel formato YYYY-MM-DD.';
+    errors.date = translate(locale, 'tuning_err_date_invalid');
   }
 
   if (!profile.type || !(profile.type in TUNING_TYPE_LABELS)) {
-    errors.type = 'Seleziona una tipologia di tuning valida.';
+    errors.type = translate(locale, 'tuning_err_type_invalid');
   }
 
   if (!profile.stability || !(profile.stability in TUNING_STABILITY_LABELS)) {
-    errors.stability = 'Seleziona un livello di stabilità valido.';
+    errors.stability = translate(locale, 'tuning_err_stab_invalid');
   }
 
   if (profile.observedPowerWatts !== undefined && profile.observedPowerWatts !== null) {
     if (typeof profile.observedPowerWatts !== 'number' || isNaN(profile.observedPowerWatts) || profile.observedPowerWatts < 0) {
-      errors.observedPowerWatts = 'La potenza osservata deve essere un numero positivo o zero.';
+      errors.observedPowerWatts = translate(locale, 'tuning_err_power_positive');
     }
   }
 
   if (profile.biosVersion !== undefined && profile.biosVersion !== null) {
     if (typeof profile.biosVersion !== 'string') {
-      errors.biosVersion = 'La versione del BIOS deve essere una stringa valida.';
+      errors.biosVersion = translate(locale, 'tuning_err_bios_string');
     } else if (profile.biosVersion.trim().length > 60) {
-      errors.biosVersion = 'La versione del BIOS non può superare i 60 caratteri.';
+      errors.biosVersion = translate(locale, 'tuning_err_bios_max');
     }
   }
 
   if (profile.temperatures) {
     if (profile.temperatures.idle !== undefined && (typeof profile.temperatures.idle !== 'number' || isNaN(profile.temperatures.idle))) {
-      errors.idleTemp = 'La temperatura idle deve essere un valore numerico valido.';
+      errors.idleTemp = translate(locale, 'tuning_err_idle_temp');
     }
     if (profile.temperatures.load !== undefined && (typeof profile.temperatures.load !== 'number' || isNaN(profile.temperatures.load))) {
-      errors.loadTemp = 'La temperatura load deve essere un valore numerico valido.';
+      errors.loadTemp = translate(locale, 'tuning_err_load_temp');
     }
   }
 
@@ -168,83 +180,99 @@ export interface TuningTemplate {
 }
 
 /**
- * Template contestuali per la compilazione rapida e standardizzata dei parametri di tuning.
+ * Genera i template contestuali localizzati per la compilazione rapida dei parametri di tuning.
  */
-export const TUNING_TEMPLATES: Record<string, TuningTemplate> = {
-  cpu_curve_optimizer: {
-    id: 'cpu_curve_optimizer',
-    name: 'CPU — AMD Curve Optimizer & PBO',
-    category: 'cpu',
-    type: 'curve_optimizer',
-    defaultParameters: {
-      'Curve Optimizer Offset': '-25',
-      'Boost Clock Override (MHz)': '+100',
-      'PPT (W)': '142',
-      'TDC (A)': '110',
-      'EDC (A)': '150',
-      'Core Voltage Offset (mV)': '0',
+export function getTuningTemplates(
+  locale: SupportedLocale = 'it'
+): Record<string, TuningTemplate> {
+  return {
+    cpu_curve_optimizer: {
+      id: 'cpu_curve_optimizer',
+      name: translate(locale, 'tuning_tpl_cpu_co_name'),
+      category: 'cpu',
+      type: 'curve_optimizer',
+      defaultParameters: {
+        'Curve Optimizer Offset': '-25',
+        'Boost Clock Override (MHz)': '+100',
+        'PPT (W)': '142',
+        'TDC (A)': '110',
+        'EDC (A)': '150',
+        'Core Voltage Offset (mV)': '0',
+      },
+      description: translate(locale, 'tuning_tpl_cpu_co_desc'),
     },
-    description: 'Template per ottimizzazione PBO e Curve Optimizer su processori AMD Ryzen',
-  },
-  cpu_intel_undervolt: {
-    id: 'cpu_intel_undervolt',
-    name: 'CPU — Intel Core Undervolt & Power Limits',
-    category: 'cpu',
-    type: 'cpu_undervolt',
-    defaultParameters: {
-      'Vcore Offset (mV)': '-80',
-      'PL1 / Long Duration (W)': '125',
-      'PL2 / Short Duration (W)': '253',
-      'Tau (s)': '56',
-      'LLC (Load-Line Calibration)': 'Level 4',
+    cpu_intel_undervolt: {
+      id: 'cpu_intel_undervolt',
+      name: translate(locale, 'tuning_tpl_intel_uv_name'),
+      category: 'cpu',
+      type: 'cpu_undervolt',
+      defaultParameters: {
+        'Vcore Offset (mV)': '-80',
+        'PL1 / Long Duration (W)': '125',
+        'PL2 / Short Duration (W)': '253',
+        'Tau (s)': '56',
+        'LLC (Load-Line Calibration)': 'Level 4',
+      },
+      description: translate(locale, 'tuning_tpl_intel_uv_desc'),
     },
-    description: 'Template per undervolt offset e limiti di potenza PL1/PL2 Intel Core',
-  },
-  gpu_undervolt: {
-    id: 'gpu_undervolt',
-    name: 'GPU — Undervolt & Frequenza / Memoria',
-    category: 'gpu',
-    type: 'gpu_undervolt',
-    defaultParameters: {
-      'Target Voltage (mV)': '950',
-      'Core Clock (MHz)': '2650',
-      'Power Limit (%)': '100',
-      'VRAM Clock Offset (MHz)': '+1000',
-      'V/F Note': 'Curva bloccata a 950mV',
+    gpu_undervolt: {
+      id: 'gpu_undervolt',
+      name: translate(locale, 'tuning_tpl_gpu_uv_name'),
+      category: 'gpu',
+      type: 'gpu_undervolt',
+      defaultParameters: {
+        'Target Voltage (mV)': '950',
+        'Core Clock (MHz)': '2650',
+        'Power Limit (%)': '100',
+        'VRAM Clock Offset (MHz)': '+1000',
+        'V/F Note': translate(locale, 'tuning_tpl_gpu_vf_note'),
+      },
+      description: translate(locale, 'tuning_tpl_gpu_uv_desc'),
     },
-    description: 'Template per undervolt e overclock memoria GPU',
-  },
-  ram_timings: {
-    id: 'ram_timings',
-    name: 'RAM — Frequenza, Timings & Voltaggi (XMP/EXPO)',
-    category: 'ram',
-    type: 'memory_xmp_expo',
-    defaultParameters: {
-      'Frequency (MT/s)': '6000',
-      'Profile': 'EXPO I',
-      'tCL': '30',
-      'tRCD': '38',
-      'tRP': '38',
-      'tRAS': '96',
-      'VDD (V)': '1.35',
-      'VDDQ (V)': '1.35',
-      'SoC Voltage (V)': '1.20',
+    ram_timings: {
+      id: 'ram_timings',
+      name: translate(locale, 'tuning_tpl_ram_name'),
+      category: 'ram',
+      type: 'memory_xmp_expo',
+      defaultParameters: {
+        'Frequency (MT/s)': '6000',
+        'Profile': 'EXPO I',
+        'tCL': '30',
+        'tRCD': '38',
+        'tRP': '38',
+        'tRAS': '96',
+        'VDD (V)': '1.35',
+        'VDDQ (V)': '1.35',
+        'SoC Voltage (V)': '1.20',
+      },
+      description: translate(locale, 'tuning_tpl_ram_desc'),
     },
-    description: 'Template per frequenze, primary timings e tensioni controller di memoria',
-  },
-  fan_curve: {
-    id: 'fan_curve',
-    name: 'FAN — Curva Ventole / Dissipatore',
-    category: 'cooling',
-    type: 'fan_profile',
-    defaultParameters: {
-      'Target Temp (°C)': '65',
-      'PWM Min (%)': '35',
-      'PWM Max (%)': '80',
-      'Profilo': 'Silent / Custom',
+    fan_curve: {
+      id: 'fan_curve',
+      name: translate(locale, 'tuning_tpl_fan_name'),
+      category: 'cooling',
+      type: 'fan_profile',
+      defaultParameters: {
+        'Target Temp (°C)': '65',
+        'PWM Min (%)': '35',
+        'PWM Max (%)': '80',
+        'Profile': 'Silent / Custom',
+      },
+      description: translate(locale, 'tuning_tpl_fan_desc'),
     },
-    description: 'Template per curve PWM ventole e soglie di temperatura',
-  },
+  };
+}
+
+/**
+ * Template contestuali di default (locale 'it') per retrocompatibilità.
+ */
+export const TUNING_TEMPLATES: Record<string, TuningTemplate> = getTuningTemplates('it');
+
+const BIOS_STABILITY_KEY_MAP: Record<TuningStability, TranslationKey> = {
+  daily: 'bios_stab_daily',
+  stable: 'bios_stab_stable',
+  testing: 'bios_stab_testing',
+  unstable: 'bios_stab_unstable',
 };
 
 /**
@@ -253,31 +281,37 @@ export const TUNING_TEMPLATES: Record<string, TuningTemplate> = {
  */
 export function generateBiosParameterCardMarkdown(
   profile: TuningProfile,
-  componentName?: string
+  componentName?: string,
+  locale: SupportedLocale = 'it'
 ): string {
+  const t = (key: TranslationKey, params?: TranslationParams): string =>
+    translate(locale, key, params);
+  const stabilityKey = BIOS_STABILITY_KEY_MAP[profile.stability];
+  const stabilityLabel = stabilityKey ? t(stabilityKey) : profile.stability;
+
   const lines: string[] = [];
-  lines.push(`# Scheda Parametri Hardware & BIOS`);
-  lines.push(``);
-  lines.push(`- **Profilo**: ${profile.name}`);
-  lines.push(`- **Componente**: ${componentName || 'Non specificato'}`);
-  lines.push(`- **Tipologia**: ${TUNING_TYPE_LABELS[profile.type] || profile.type}`);
-  lines.push(`- **Stabilità Dichiarata**: ${TUNING_STABILITY_LABELS[profile.stability] || profile.stability}`);
-  lines.push(`- **Data Configurazione**: ${profile.date}`);
+  lines.push(t('bios_md_title'));
+  lines.push('');
+  lines.push(t('bios_md_profile', { name: profile.name }));
+  lines.push(t('bios_md_component', { component: componentName || t('common_not_specified') }));
+  lines.push(t('bios_md_type', { type: getTuningTypeLabel(profile.type, t) }));
+  lines.push(t('bios_md_stability', { stability: stabilityLabel }));
+  lines.push(t('bios_md_date', { date: profile.date }));
   if (profile.biosVersion && profile.biosVersion.trim()) {
-    lines.push(`- **Versione BIOS / AGESA**: ${profile.biosVersion.trim()}`);
+    lines.push(t('bios_md_bios_ver', { version: profile.biosVersion.trim() }));
   }
-  lines.push(``);
+  lines.push('');
 
   const paramEntries = Object.entries(profile.parameters || {});
   if (paramEntries.length > 0) {
-    lines.push(`## Parametri Registrati`);
-    lines.push(``);
-    lines.push(`| Parametro | Valore Configurato |`);
-    lines.push(`| :--- | :--- |`);
+    lines.push(t('bios_md_params_sec'));
+    lines.push('');
+    lines.push(t('bios_md_table_header'));
+    lines.push('| :--- | :--- |');
     for (const [k, v] of paramEntries) {
       lines.push(`| ${k} | ${String(v)} |`);
     }
-    lines.push(``);
+    lines.push('');
   }
 
   const hasTemps = profile.temperatures && (
@@ -289,43 +323,43 @@ export function generateBiosParameterCardMarkdown(
   const hasBench = profile.benchmarks && profile.benchmarks.length > 0;
 
   if (hasTemps || hasPower || hasBench) {
-    lines.push(`## Rilevamenti, Temperature & Benchmark`);
-    lines.push(``);
+    lines.push(t('bios_md_telemetry_sec'));
+    lines.push('');
 
     if (hasTemps) {
-      const t = profile.temperatures!;
+      const temps = profile.temperatures!;
       const parts: string[] = [];
-      if (t.idle !== undefined) parts.push(`Idle: ${t.idle}°C`);
-      if (t.load !== undefined) parts.push(`Load: ${t.load}°C`);
-      if (t.ambient !== undefined) parts.push(`Ambiente: ${t.ambient}°C`);
+      if (temps.idle !== undefined) parts.push(t('bios_md_temp_idle', { temp: temps.idle }));
+      if (temps.load !== undefined) parts.push(t('bios_md_temp_load', { temp: temps.load }));
+      if (temps.ambient !== undefined) parts.push(t('bios_md_temp_ambient', { temp: temps.ambient }));
       if (parts.length > 0) {
-        lines.push(`- **Temperature Rilevate**: ${parts.join(' | ')}`);
+        lines.push(t('bios_md_temps', { parts: parts.join(' | ') }));
       }
     }
 
     if (hasPower) {
-      lines.push(`- **Potenza Assorbita Osservata**: ${profile.observedPowerWatts} W`);
+      lines.push(t('bios_md_power', { watts: profile.observedPowerWatts as number }));
     }
 
     if (hasBench) {
-      lines.push(`- **Benchmark & Risultati**:`);
+      lines.push(t('bios_md_bench_sec'));
       for (const b of profile.benchmarks!) {
         const n = b.notes ? ` (${b.notes})` : '';
         lines.push(`  - ${b.name}: **${b.score}**${n}`);
       }
     }
-    lines.push(``);
+    lines.push('');
   }
 
   if (profile.notes && profile.notes.trim()) {
-    lines.push(`## Note & Commenti di Stabilità`);
-    lines.push(``);
+    lines.push(t('bios_md_notes_sec'));
+    lines.push('');
     lines.push(profile.notes.trim());
-    lines.push(``);
+    lines.push('');
   }
 
-  lines.push(`---`);
-  lines.push(`*Scheda generata con PC Tracker — Centro Operativo Hardware*`);
+  lines.push('---');
+  lines.push(t('bios_md_footer'));
 
   return lines.join('\n');
 }

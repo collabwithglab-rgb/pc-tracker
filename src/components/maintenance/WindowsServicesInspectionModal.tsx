@@ -11,6 +11,10 @@ import {
   WindowsServiceOperationalModel,
 } from '../../types/diagnostics';
 import { Modal } from '../common/Modal';
+import { useTranslation } from '../../locales';
+import { TranslationKey, TranslationParams } from '../../locales/types';
+
+type TranslateFn = (key: TranslationKey, params?: TranslationParams) => string;
 
 interface WindowsServicesInspectionModalProps {
   isOpen: boolean;
@@ -21,7 +25,7 @@ interface WindowsServicesInspectionModalProps {
 /**
  * Valutazione deterministica e oggettiva dello stato del servizio basata sul Modello a 3 Classi (Sezione 2.7).
  */
-function evaluateServiceHealth(fact: WindowsServiceNativeFact): {
+function evaluateServiceHealth(fact: WindowsServiceNativeFact, t: TranslateFn): {
   isProblematic: boolean;
   statusBadgeClass: string;
   statusLabel: string;
@@ -32,8 +36,8 @@ function evaluateServiceHealth(fact: WindowsServiceNativeFact): {
     return {
       isProblematic: false,
       statusBadgeClass: 'badge-subtle',
-      statusLabel: 'Non Rilevato',
-      explanation: 'Stato del servizio non ancora campionato o non disponibile nella sessione corrente.',
+      statusLabel: t('win_svc_stat_unknown'),
+      explanation: t('win_svc_stat_unknown_desc'),
     };
   }
 
@@ -43,23 +47,23 @@ function evaluateServiceHealth(fact: WindowsServiceNativeFact): {
       return {
         isProblematic: true,
         statusBadgeClass: 'badge-ruby',
-        statusLabel: 'Arrestato (Anomalia)',
-        explanation: 'Servizio di sistema essenziale non in esecuzione. Compromette la registrazione log o la telemetria WMI.',
+        statusLabel: t('win_svc_stat_stopped_crit'),
+        explanation: t('win_svc_stat_stopped_crit_desc'),
       };
     }
     if (fact.startType === 'disabled') {
       return {
         isProblematic: true,
         statusBadgeClass: 'badge-amber',
-        statusLabel: 'Disabilitato (Avviso)',
-        explanation: 'Il tipo di avvio è disabilitato, impedendone il normale avvio automatico con Windows.',
+        statusLabel: t('win_svc_stat_disabled_warn'),
+        explanation: t('win_svc_stat_disabled_warn_desc'),
       };
     }
     return {
       isProblematic: false,
       statusBadgeClass: 'badge-emerald',
-      statusLabel: 'In Esecuzione',
-      explanation: 'Servizio di sistema primario attivo e operativo con esito nominale.',
+      statusLabel: t('win_svc_stat_running'),
+      explanation: t('win_svc_stat_running_ok_desc'),
     };
   }
 
@@ -69,31 +73,31 @@ function evaluateServiceHealth(fact: WindowsServiceNativeFact): {
       return {
         isProblematic: true,
         statusBadgeClass: 'badge-amber',
-        statusLabel: 'Disabilitato',
-        explanation: 'Il servizio è disabilitato. Windows non potrà avviare aggiornamenti, componenti o punti di ripristino su richiesta.',
+        statusLabel: t('win_svc_stat_disabled'),
+        explanation: t('win_svc_stat_ondemand_disabled_desc'),
       };
     }
     if (fact.win32ExitCode !== 0 && fact.currentState === 'stopped') {
       return {
         isProblematic: true,
         statusBadgeClass: 'badge-amber',
-        statusLabel: `Errore Uscita (${fact.win32ExitCode})`,
-        explanation: `Il servizio si è arrestato con codice Win32 ${fact.win32ExitCode}.`,
+        statusLabel: t('win_svc_stat_exit_err', { code: fact.win32ExitCode }),
+        explanation: t('win_svc_stat_exit_err_desc', { code: fact.win32ExitCode }),
       };
     }
     if (fact.currentState === 'running') {
       return {
         isProblematic: false,
         statusBadgeClass: 'badge-cyan',
-        statusLabel: 'In Esecuzione (Attivo)',
-        explanation: 'Il servizio è attualmente attivo per gestire richieste di sistema o installazioni in corso.',
+        statusLabel: t('win_svc_stat_running_active'),
+        explanation: t('win_svc_stat_ondemand_running_desc'),
       };
     }
     return {
       isProblematic: false,
       statusBadgeClass: 'badge-subtle',
-      statusLabel: 'A Riposo (Normale)',
-      explanation: 'Normale stato a riposo per un servizio su richiesta. Verrà avviato da Windows quando necessario.',
+      statusLabel: t('win_svc_stat_idle_normal'),
+      explanation: t('win_svc_stat_idle_normal_desc'),
     };
   }
 
@@ -103,15 +107,15 @@ function evaluateServiceHealth(fact: WindowsServiceNativeFact): {
       return {
         isProblematic: false,
         statusBadgeClass: 'badge-subtle',
-        statusLabel: 'Arrestato (Contestuale)',
-        explanation: 'Normale se nel sistema è presente e registrato un antivirus/EDR di terze parti attivo in Windows Security Center.',
+        statusLabel: t('win_svc_stat_stopped_ctx'),
+        explanation: t('win_svc_stat_ctx_stopped_desc'),
       };
     }
     return {
       isProblematic: false,
       statusBadgeClass: 'badge-emerald',
-      statusLabel: 'In Esecuzione (Attivo)',
-      explanation: 'Protezione integrata Microsoft Defender attiva in tempo reale.',
+      statusLabel: t('win_svc_stat_running_active'),
+      explanation: t('win_svc_stat_defender_ok_desc'),
     };
   }
 
@@ -119,7 +123,7 @@ function evaluateServiceHealth(fact: WindowsServiceNativeFact): {
     isProblematic: false,
     statusBadgeClass: 'badge-subtle',
     statusLabel: fact.currentState,
-    explanation: 'Stato rilevato dal Service Control Manager di Windows.',
+    explanation: t('win_svc_stat_generic_desc'),
   };
 }
 
@@ -128,6 +132,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
   onClose,
   servicesSnapshot,
 }) => {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [modelFilter, setModelFilter] = useState<string>('all');
 
@@ -156,12 +161,12 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
     for (const s of servicesList) {
       if (s.currentState === 'running') running++;
       else if (s.currentState === 'stopped') stopped++;
-      const evalHealth = evaluateServiceHealth(s);
+      const evalHealth = evaluateServiceHealth(s, t);
       if (evalHealth.isProblematic) problematic++;
     }
 
     return { total: servicesList.length, running, stopped, problematic };
-  }, [servicesList]);
+  }, [servicesList, t]);
 
   // Filtro di ricerca
   const filteredServices = useMemo(() => {
@@ -181,30 +186,30 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
   const getOperationalModelLabel = (model: WindowsServiceOperationalModel) => {
     switch (model) {
       case 'always_running':
-        return 'Sempre Attivo (Kernel Core)';
+        return t('win_svc_model_always');
       case 'on_demand':
-        return 'Su Richiesta (A Riposo)';
+        return t('win_svc_model_ondemand');
       case 'contextual':
-        return 'Contestuale (Sicurezza)';
+        return t('win_svc_model_ctx');
     }
   };
 
   const getStartTypeLabel = (startType: string) => {
     switch (startType) {
       case 'auto':
-        return 'Automatico';
+        return t('win_svc_start_auto');
       case 'auto_delayed':
-        return 'Automatico (Avvio Ritardato)';
+        return t('win_svc_start_auto_delayed');
       case 'demand':
-        return 'Manuale (Su Richiesta)';
+        return t('win_svc_start_manual');
       case 'disabled':
-        return 'Disabilitato';
+        return t('win_svc_stat_disabled');
       case 'boot':
-        return 'Boot Driver';
+        return t('win_svc_start_boot');
       case 'system':
-        return 'Sistema';
+        return t('win_svc_start_system');
       default:
-        return startType || 'Non specificato';
+        return startType || t('common_not_specified');
     }
   };
 
@@ -212,8 +217,8 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Servizi di Sistema Windows (SCM Diagnostics)"
-      subtitle="Interrogazione diretta Service Control Manager (Advapi32.dll) — 6 Servizi Critici"
+      title={t('win_svc_modal_title')}
+      subtitle={t('win_svc_modal_subtitle')}
       maxWidth="780px"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
@@ -231,9 +236,9 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
         >
           <Info size={18} color="var(--accent-cyan)" style={{ flexShrink: 0, marginTop: '2px' }} />
           <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-            <strong style={{ color: 'var(--text-primary)' }}>Modello Diagnostico a 3 Classi Operative:</strong>
+            <strong style={{ color: 'var(--text-primary)' }}>{t('win_svc_model_intro_strong')}</strong>
             <p style={{ margin: '4px 0 0' }}>
-              I servizi <em>on-demand</em> (Windows Update, Moduli di Installazione, Volume Shadow Copy) sono fisiologicamente arrestati a riposo e non costituiscono anomalia. Solo arresti anomali di servizi sempre attivi (Event Log, WMI) o tipi di avvio disabilitati vengono considerati problemi.
+              {t('win_svc_model_intro_body')}
             </p>
           </div>
         </div>
@@ -253,7 +258,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
               }}
               onClick={() => setModelFilter('all')}
             >
-              Tutti ({summaryCounts.total})
+              {t('evlog_filter_all', { count: summaryCounts.total })}
             </button>
             <button
               type="button"
@@ -267,7 +272,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
               }}
               onClick={() => setModelFilter('always_running')}
             >
-              Sempre Attivi
+              {t('win_svc_filter_always')}
             </button>
             <button
               type="button"
@@ -281,7 +286,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
               }}
               onClick={() => setModelFilter('on_demand')}
             >
-              On Demand (Su Richiesta)
+              {t('win_svc_filter_ondemand')}
             </button>
             <button
               type="button"
@@ -295,7 +300,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
               }}
               onClick={() => setModelFilter('contextual')}
             >
-              Contestuali
+              {t('win_svc_filter_ctx')}
             </button>
           </div>
 
@@ -307,7 +312,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
             <input
               type="text"
               className="input-field"
-              placeholder="Cerca servizio..."
+              placeholder={t('win_svc_search_ph')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ paddingLeft: '28px', height: '30px', fontSize: '0.78rem' }}
@@ -318,7 +323,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
         {/* Griglia o lista dei 6 servizi */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' }}>
           {filteredServices.map((service) => {
-            const evaluation = evaluateServiceHealth(service);
+            const evaluation = evaluateServiceHealth(service, t);
 
             return (
               <div
@@ -347,7 +352,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
                       </code>
                     </div>
                     <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                      Modello: {getOperationalModelLabel(service.operationalModel)}
+                      {t('win_svc_model_prefix', { model: getOperationalModelLabel(service.operationalModel) })}
                     </div>
                   </div>
 
@@ -380,7 +385,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
                 >
                   <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                     <span>
-                      Tipo Avvio: <strong style={{ color: service.startType === 'disabled' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>{getStartTypeLabel(service.startType)}</strong>
+                      {t('win_svc_start_type_prefix')} <strong style={{ color: service.startType === 'disabled' ? 'var(--accent-amber)' : 'var(--text-secondary)' }}>{getStartTypeLabel(service.startType)}</strong>
                     </span>
                     {service.processId !== null && service.processId !== undefined && (
                       <span>
@@ -395,7 +400,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
                   {evaluation.isProblematic && (
                     <span style={{ color: 'var(--accent-amber)', fontSize: '0.72rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <AlertTriangle size={11} />
-                      <span>Richiede revisione in services.msc</span>
+                      <span>{t('win_svc_review_msc')}</span>
                     </span>
                   )}
                 </div>
@@ -406,7 +411,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 'var(--space-xs)' }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-            Chiudi
+            {t('action_close')}
           </button>
         </div>
       </div>

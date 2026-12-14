@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import {
-  mapProblemCode,
-  evaluateCommitPressure,
   applyEventCapAndSentinel,
   mapServiceState,
   mapServiceStartType,
@@ -16,6 +14,7 @@ import {
   WindowsServicesSnapshot,
   SystemDiagnosticsSnapshot,
 } from '../../types/diagnostics';
+import { mapProblemCode, evaluateCommitPressure } from '../../domain';
 import {
   getSystemDiagnosticsSnapshot,
   UNSUPPORTED_WEB_DIAGNOSTICS_SNAPSHOT,
@@ -69,6 +68,13 @@ describe('Tranche 7A — Native Facts & Contracts Verification', () => {
       expect(pUnk.label).toBe('Codice dispositivo Windows 9999');
       expect(pUnk.description).toContain('9999');
       expect(pUnk.severity).toBe('attention');
+
+      // 6-locale check
+      const p43En = mapProblemCode(43, 'en');
+      expect(p43En.label).toBe('CM_PROB_FAILED_POST (Code 43)');
+      expect(p43En.description).toContain('Windows has stopped this device');
+      expect(mapProblemCode(43, 'de').label).toBe('CM_PROB_FAILED_POST (Code 43)');
+      expect(mapProblemCode(43, 'zh').label).toContain('代码 43');
     });
 
     it('A.1: Handles API failure gracefully without claiming device is healthy', () => {

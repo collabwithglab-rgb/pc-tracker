@@ -133,6 +133,12 @@ describe('windowsToolsEngine', () => {
       expect(auditDegraded.isOptimal).toBe(false);
       expect(auditDegraded.score).toBe(0);
       expect(auditDegraded.recommendations.length).toBeGreaterThanOrEqual(4);
+
+      const auditDegradedEn = evaluateSecurityAuditStatus(degraded, 'en');
+      expect(auditDegradedEn.recommendations[0]).toContain('Secure Boot disabled');
+      expect(formatDurationMs(4200, 'en')).toBe('4.2 s');
+      expect(formatWearPercentage(15, 'en')).toBe('15% worn (85% remaining life)');
+      expect(formatTemperatureCelsius(undefined, 'de')).toBe('k. A.');
     });
   });
 });

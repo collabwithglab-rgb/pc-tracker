@@ -5,7 +5,9 @@ import {
   OptimizationVerificationType,
   OptimizationVerificationStatus,
   OptimizationRecommendation,
+  SupportedLocale,
 } from '../types';
+import { translate } from '../locales/translator';
 import { generateId } from '../utils/id';
 
 /**
@@ -128,50 +130,53 @@ export function createOptimizationExecutionRecord(
 /**
  * Valida la conformità strutturale di un record di esecuzione storica.
  */
-export function validateOptimizationExecutionRecord(record: unknown): {
+export function validateOptimizationExecutionRecord(
+  record: unknown,
+  locale: SupportedLocale = 'it'
+): {
   isValid: boolean;
   error?: string;
 } {
   if (!record || typeof record !== 'object') {
-    return { isValid: false, error: 'Il record deve essere un oggetto definito.' };
+    return { isValid: false, error: translate(locale, 'opthist_err_invalid_obj') };
   }
 
   const r = record as Partial<OptimizationExecutionRecord>;
 
   if (!r.id || typeof r.id !== 'string' || r.id.trim() === '') {
-    return { isValid: false, error: 'Campo obbligatorio mancante o non valido: id' };
+    return { isValid: false, error: translate(locale, 'opthist_err_missing_field', { field: 'id' }) };
   }
 
   if (!r.recommendationId || typeof r.recommendationId !== 'string') {
-    return { isValid: false, error: 'Campo obbligatorio mancante o non valido: recommendationId' };
+    return { isValid: false, error: translate(locale, 'opthist_err_missing_field', { field: 'recommendationId' }) };
   }
 
   if (!r.recommendationTitle || typeof r.recommendationTitle !== 'string') {
-    return { isValid: false, error: 'Campo obbligatorio mancante o non valido: recommendationTitle' };
+    return { isValid: false, error: translate(locale, 'opthist_err_missing_field', { field: 'recommendationTitle' }) };
   }
 
   if (!r.timestampStarted || typeof r.timestampStarted !== 'string' || isNaN(Date.parse(r.timestampStarted))) {
-    return { isValid: false, error: 'Timestamp ISO di inizio non valido: timestampStarted' };
+    return { isValid: false, error: translate(locale, 'opthist_err_invalid_ts_start') };
   }
 
   if (!r.timestampCompleted || typeof r.timestampCompleted !== 'string' || isNaN(Date.parse(r.timestampCompleted))) {
-    return { isValid: false, error: 'Timestamp ISO di completamento non valido: timestampCompleted' };
+    return { isValid: false, error: translate(locale, 'opthist_err_invalid_ts_end') };
   }
 
   if (!r.outcome || !VALID_OPTIMIZATION_OUTCOMES.includes(r.outcome)) {
-    return { isValid: false, error: `Valore non consentito per outcome: ${r.outcome}` };
+    return { isValid: false, error: translate(locale, 'opthist_err_invalid_outcome', { val: String(r.outcome) }) };
   }
 
   if (!r.verificationType || !VALID_VERIFICATION_TYPES.includes(r.verificationType)) {
-    return { isValid: false, error: `Valore non consentito per verificationType: ${r.verificationType}` };
+    return { isValid: false, error: translate(locale, 'opthist_err_invalid_vtype', { val: String(r.verificationType) }) };
   }
 
   if (!r.verificationStatus || !VALID_VERIFICATION_STATUSES.includes(r.verificationStatus)) {
-    return { isValid: false, error: `Valore non consentito per verificationStatus: ${r.verificationStatus}` };
+    return { isValid: false, error: translate(locale, 'opthist_err_invalid_vstatus', { val: String(r.verificationStatus) }) };
   }
 
   if (typeof r.schemaVersion !== 'number' || r.schemaVersion < 1) {
-    return { isValid: false, error: 'schemaVersion non valido o mancante' };
+    return { isValid: false, error: translate(locale, 'opthist_err_invalid_schema') };
   }
 
   return { isValid: true };
@@ -236,16 +241,19 @@ export function filterOptimizationRecords(
 /**
  * Helper per etichette leggibili e classi badge di stile (Dark Hardware Enthusiast).
  */
-export function getOutcomeLabel(outcome: OptimizationOutcome): string {
+export function getOutcomeLabel(
+  outcome: OptimizationOutcome,
+  locale: SupportedLocale = 'it'
+): string {
   switch (outcome) {
     case 'success':
-      return 'Riuscita';
+      return translate(locale, 'opthist_outcome_success');
     case 'cancelled':
-      return 'Annullata';
+      return translate(locale, 'opthist_outcome_cancelled');
     case 'failed':
-      return 'Fallita';
+      return translate(locale, 'opthist_outcome_failed');
     case 'skipped':
-      return 'Ignorata';
+      return translate(locale, 'opthist_outcome_skipped');
   }
 }
 
@@ -262,18 +270,21 @@ export function getOutcomeBadgeClass(outcome: OptimizationOutcome): string {
   }
 }
 
-export function getVerificationStatusLabel(status: OptimizationVerificationStatus): string {
+export function getVerificationStatusLabel(
+  status: OptimizationVerificationStatus,
+  locale: SupportedLocale = 'it'
+): string {
   switch (status) {
     case 'verified':
-      return 'Verificato';
+      return translate(locale, 'opthist_vstatus_verified');
     case 'pending':
-      return 'In attesa';
+      return translate(locale, 'opthist_vstatus_pending');
     case 'not_applicable':
-      return 'N/A';
+      return translate(locale, 'opthist_vstatus_na');
     case 'inconclusive':
-      return 'Inconclusivo';
+      return translate(locale, 'opthist_vstatus_inconclusive');
     case 'failed':
-      return 'Non risolto';
+      return translate(locale, 'opthist_vstatus_failed');
   }
 }
 
@@ -292,15 +303,18 @@ export function getVerificationStatusBadgeClass(status: OptimizationVerification
   }
 }
 
-export function getVerificationTypeLabel(type: OptimizationVerificationType): string {
+export function getVerificationTypeLabel(
+  type: OptimizationVerificationType,
+  locale: SupportedLocale = 'it'
+): string {
   switch (type) {
     case 'quantitative':
-      return 'Quantitativa';
+      return translate(locale, 'opthist_vtype_quantitative');
     case 'state_based':
-      return 'Di Stato';
+      return translate(locale, 'opthist_vtype_state_based');
     case 'command_based':
-      return 'Da Comando';
+      return translate(locale, 'opthist_vtype_command_based');
     case 'manual':
-      return 'Manuale';
+      return translate(locale, 'opthist_vtype_manual');
   }
 }

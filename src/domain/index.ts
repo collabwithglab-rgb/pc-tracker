@@ -26,4 +26,5 @@ export * from './careReportExportEngine';
 export * from './aiContextEngine';
 export * from './aiPatchEngine';
 export * from './aiWorkspaceEngine';
+export * from './diagnosticsHelpers';
 

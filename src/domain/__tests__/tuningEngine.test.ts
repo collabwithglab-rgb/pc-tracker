@@ -225,5 +225,14 @@ describe('tuningEngine', () => {
     expect(md).not.toContain('Rilevamenti, Temperature & Benchmark');
     expect(md).not.toContain('Note & Commenti di Stabilità');
     expect(md).toContain('| voltageMv | 925 |');
+
+    const mdEn = generateBiosParameterCardMarkdown(minimalProfile, 'RTX 4080', 'en');
+    expect(mdEn).toContain('# Hardware & BIOS Parameter Card');
+    expect(mdEn).toContain('- **Component**: RTX 4080');
+    expect(mdEn).not.toContain('Scheda Parametri');
+
+    const mdZh = generateBiosParameterCardMarkdown(minimalProfile, undefined, 'zh');
+    expect(mdZh).toContain('# 硬件与 BIOS 参数配置卡');
+    expect(mdZh).toContain('未指定');
   });
 });

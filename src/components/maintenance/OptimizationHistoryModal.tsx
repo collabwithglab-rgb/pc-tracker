@@ -29,7 +29,7 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
   onClose,
   onDeleteRecord,
 }) => {
-  const { currentLocale } = useTranslation();
+  const { t, currentLocale } = useTranslation();
   if (!record) return null;
 
   const formatDate = (iso: string) => {
@@ -60,7 +60,7 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
     <Modal
       isOpen={true}
       onClose={onClose}
-      title="Dettaglio Esecuzione Ottimizzazione"
+      title={t('opthist_modal_title')}
       subtitle={`${record.recommendationTitle} — ${formatDate(record.timestampStarted)}`}
       maxWidth="680px"
     >
@@ -68,13 +68,13 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
         {/* HEADER META PILLS */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-xs)', alignItems: 'center' }}>
           <span className={`badge ${getOutcomeBadgeClass(record.outcome)}`}>
-            {getOutcomeLabel(record.outcome)}
+            {getOutcomeLabel(record.outcome, currentLocale)}
           </span>
           <span className={`badge ${getVerificationStatusBadgeClass(record.verificationStatus)}`}>
-            Verifica: {getVerificationStatusLabel(record.verificationStatus)}
+            {t('opthist_modal_verify_prefix', { label: getVerificationStatusLabel(record.verificationStatus, currentLocale) })}
           </span>
           <span className="badge badge-subtle">
-            Tipo: {getVerificationTypeLabel(record.verificationType)}
+            {t('opthist_modal_type_prefix', { label: getVerificationTypeLabel(record.verificationType, currentLocale) })}
           </span>
           <span className="badge badge-cyan" style={{ textTransform: 'uppercase' }}>
             {record.category}
@@ -89,13 +89,13 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
         {/* 1. PERCHÉ: TRIGGER & MOTIVAZIONE */}
         <div className="card" style={{ padding: 'var(--space-md)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-            Perché è stata proposta
+            {t('opthist_modal_why_title')}
           </div>
           <div style={{ fontSize: '0.875rem', color: 'var(--text-primary)', lineHeight: 1.4 }}>
             {record.triggerReason}
           </div>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', gap: '6px', alignItems: 'center', marginTop: '2px' }}>
-            <span style={{ color: 'var(--text-muted)' }}>Evidenza rilevata:</span>
+            <span style={{ color: 'var(--text-muted)' }}>{t('opthist_modal_evidence_label')}</span>
             <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-cyan)' }}>{record.triggerEvidence}</span>
           </div>
         </div>
@@ -103,7 +103,7 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
         {/* 2. COSA È STATO ESEGUITO */}
         <div className="card" style={{ padding: 'var(--space-md)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-            Cosa è stato eseguito
+            {t('opthist_modal_what_title')}
           </div>
           <div style={{ fontSize: '0.875rem', color: 'var(--text-primary)', lineHeight: 1.4 }}>
             {record.actionDescription}
@@ -111,17 +111,17 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-md)', fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
             {record.target && (
               <div>
-                <span style={{ color: 'var(--text-muted)' }}>Target / Area: </span>
+                <span style={{ color: 'var(--text-muted)' }}>{t('opthist_modal_target_label')} </span>
                 <strong style={{ color: 'var(--text-primary)' }}>{record.target}</strong>
               </div>
             )}
             <div>
-              <span style={{ color: 'var(--text-muted)' }}>Disponibilità azione: </span>
+              <span style={{ color: 'var(--text-muted)' }}>{t('opthist_modal_avail_label')} </span>
               <strong style={{ color: 'var(--text-primary)' }}>{record.actionAvailability}</strong>
             </div>
             {record.actionId && (
               <div>
-                <span style={{ color: 'var(--text-muted)' }}>ID Azione: </span>
+                <span style={{ color: 'var(--text-muted)' }}>{t('opthist_modal_action_id_label')} </span>
                 <code style={{ fontSize: '0.75rem', color: 'var(--accent-amber)' }}>{record.actionId}</code>
               </div>
             )}
@@ -133,7 +133,7 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
           <div style={{ padding: 'var(--space-sm) var(--space-md)', backgroundColor: 'rgba(244, 63, 94, 0.1)', border: '1px solid var(--accent-ruby)', borderRadius: 'var(--radius-md)', display: 'flex', gap: 'var(--space-sm)', alignItems: 'flex-start' }}>
             <AlertCircle size={18} color="var(--accent-ruby)" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div>
-              <strong style={{ fontSize: '0.85rem', color: 'var(--accent-ruby)' }}>Errore Tecnico Rilevato</strong>
+              <strong style={{ fontSize: '0.85rem', color: 'var(--accent-ruby)' }}>{t('opthist_modal_err_title')}</strong>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px', fontFamily: 'var(--font-mono)' }}>
                 {record.errorMessage}
               </div>
@@ -145,7 +145,7 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
           <div style={{ padding: 'var(--space-sm) var(--space-md)', backgroundColor: 'rgba(245, 158, 11, 0.08)', border: '1px solid var(--accent-amber)', borderRadius: 'var(--radius-md)', display: 'flex', gap: 'var(--space-sm)', alignItems: 'flex-start' }}>
             <ShieldAlert size={18} color="var(--accent-amber)" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div>
-              <strong style={{ fontSize: '0.85rem', color: 'var(--accent-amber)' }}>Operazione Annullata</strong>
+              <strong style={{ fontSize: '0.85rem', color: 'var(--accent-amber)' }}>{t('opthist_modal_cancel_title')}</strong>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
                 {record.cancellationReason}
               </div>
@@ -157,7 +157,7 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
         <div className="card" style={{ padding: 'var(--space-md)', display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-              Verifica dell'Efficacia
+              {t('opthist_modal_efficacy_title')}
             </div>
             <span style={{ fontSize: '0.75rem', fontStyle: 'italic', color: 'var(--text-muted)' }}>
               {record.verificationMethod}
@@ -169,7 +169,7 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
             {beforeSummary && (
               <div style={{ padding: 'var(--space-sm)', backgroundColor: 'rgba(255, 255, 255, 0.02)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '4px' }}>
-                  Prima dell'azione
+                  {t('opthist_modal_before_label')}
                 </div>
                 <div style={{ fontSize: '0.825rem', fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                   {beforeSummary}
@@ -180,7 +180,7 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
             {afterSummary && (
               <div style={{ padding: 'var(--space-sm)', backgroundColor: 'rgba(16, 185, 129, 0.04)', borderRadius: 'var(--radius-sm)', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
                 <div style={{ fontSize: '0.7rem', color: 'var(--accent-emerald)', textTransform: 'uppercase', marginBottom: '4px' }}>
-                  Dopo l'azione
+                  {t('opthist_modal_after_label')}
                 </div>
                 <div style={{ fontSize: '0.825rem', fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                   {afterSummary}
@@ -204,7 +204,7 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', padding: '6px 10px', backgroundColor: 'rgba(245, 158, 11, 0.06)', borderRadius: 'var(--radius-sm)', border: '1px solid rgba(245, 158, 11, 0.25)' }}>
               <Info size={14} color="var(--accent-amber)" style={{ marginTop: '2px', flexShrink: 0 }} />
               <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                Verifica in attesa: questa ottimizzazione richiede verifica manuale, monitoraggio delle temperature successive o ispezione visiva da parte dell'utente.
+                {t('opthist_modal_pending_notice')}
               </span>
             </div>
           )}
@@ -221,15 +221,15 @@ export const OptimizationHistoryModal: React.FC<OptimizationHistoryModalProps> =
                 onClose();
               }}
               style={{ color: 'var(--accent-ruby)', border: '1px solid rgba(244, 63, 94, 0.3)' }}
-              title="Elimina questa registrazione dallo storico"
+              title={t('opthist_modal_delete_tooltip')}
             >
-              <Trash2 size={14} style={{ marginRight: '4px' }} /> Elimina Record
+              <Trash2 size={14} style={{ marginRight: '4px' }} /> {t('opthist_modal_delete_btn')}
             </button>
           )}
 
           <div style={{ display: 'flex', gap: 'var(--space-sm)', marginLeft: 'auto' }}>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-              Chiudi
+              {t('action_close')}
             </button>
           </div>
         </div>

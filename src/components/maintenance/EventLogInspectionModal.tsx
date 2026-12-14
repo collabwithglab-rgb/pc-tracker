@@ -9,6 +9,9 @@ import { EventLogDiagnosticsSnapshot } from '../../types/diagnostics';
 import { groupAndDeduplicateEvents, DiagnosticEventGroup } from '../../domain/diagnosticCorrelationEngine';
 import { Modal } from '../common/Modal';
 import { useTranslation, getBcp47 } from '../../locales';
+import { TranslationKey, TranslationParams } from '../../locales/types';
+
+type TranslateFn = (key: TranslationKey, params?: TranslationParams) => string;
 
 interface EventLogInspectionModalProps {
   isOpen: boolean;
@@ -21,7 +24,7 @@ interface EventLogInspectionModalProps {
  * Decodifica testuale controllata dell'evento nativo (senza PII e anti-ansia).
  * Rispetta rigorosamente le specifiche di Tranche 8A e Sezioni 2.1-2.5.
  */
-function getEventClassificationInfo(provider: string, eventId: number): {
+function getEventClassificationInfo(provider: string, eventId: number, t: TranslateFn): {
   label: string;
   category: 'whea' | 'kernel_power' | 'storage' | 'display' | 'other';
   severityBadgeClass: string;
@@ -36,8 +39,8 @@ function getEventClassificationInfo(provider: string, eventId: number): {
         label: 'WHEA-Logger 18 • Uncorrected MCE',
         category: 'whea',
         severityBadgeClass: 'badge-ruby',
-        severityLabel: 'Critico',
-        description: 'Errore hardware fatale/non corretto su core CPU o bus di sistema.',
+        severityLabel: t('evlog_sev_critical'),
+        description: t('evlog_whea18_desc'),
       };
     }
     if (eventId === 19) {
@@ -45,8 +48,8 @@ function getEventClassificationInfo(provider: string, eventId: number): {
         label: 'WHEA-Logger 19 • Corrected MCE',
         category: 'whea',
         severityBadgeClass: 'badge-amber',
-        severityLabel: 'Avviso',
-        description: 'Errore corretto dal processore (Machine Check). Frequente in presenza di undervolt spinto o degrado silicio.',
+        severityLabel: t('evlog_sev_warning'),
+        description: t('evlog_whea19_desc'),
       };
     }
     if (eventId === 17) {
@@ -54,8 +57,8 @@ function getEventClassificationInfo(provider: string, eventId: number): {
         label: 'WHEA-Logger 17 • Corrected PCIe Error',
         category: 'whea',
         severityBadgeClass: 'badge-cyan',
-        severityLabel: 'Nota',
-        description: 'Errore corretto sul bus di comunicazione PCIe periferica.',
+        severityLabel: t('evlog_sev_note'),
+        description: t('evlog_whea17_desc'),
       };
     }
     if (eventId === 47) {
@@ -63,39 +66,39 @@ function getEventClassificationInfo(provider: string, eventId: number): {
         label: 'WHEA-Logger 47 • Corrected Memory Error',
         category: 'whea',
         severityBadgeClass: 'badge-cyan',
-        severityLabel: 'Nota',
-        description: 'Errore corretto sui moduli di memoria con correzione di parità/ECC.',
+        severityLabel: t('evlog_sev_note'),
+        description: t('evlog_whea47_desc'),
       };
     }
   }
 
   if (normProv.includes('kernel-power') && eventId === 41) {
     return {
-      label: 'Kernel-Power 41 • Arresto Imprevisto',
+      label: t('evlog_kp41_label'),
       category: 'kernel_power',
       severityBadgeClass: 'badge-amber',
-      severityLabel: 'Avviso',
-      description: 'Il sistema si è riavviato senza un regolare arresto (interruzione alimentazione, freeze, crash o pressione tasto spegnimento).',
+      severityLabel: t('evlog_sev_warning'),
+      description: t('evlog_kp41_desc'),
     };
   }
 
   if (normProv === 'disk') {
     if (eventId === 7) {
       return {
-        label: 'disk 7 • Bad Block Rilevato',
+        label: t('evlog_disk7_label'),
         category: 'storage',
         severityBadgeClass: 'badge-ruby',
-        severityLabel: 'Critico',
-        description: 'Rilevato blocco di memoria difettoso sul dispositivo disco durante operazione I/O.',
+        severityLabel: t('evlog_sev_critical'),
+        description: t('evlog_disk7_desc'),
       };
     }
     if (eventId === 11) {
       return {
-        label: 'disk 11 • Errore Controller Storage',
+        label: t('evlog_disk11_label'),
         category: 'storage',
         severityBadgeClass: 'badge-amber',
-        severityLabel: 'Avviso',
-        description: 'Il driver del controller storage ha segnalato un errore sulla periferica.',
+        severityLabel: t('evlog_sev_warning'),
+        description: t('evlog_disk11_desc'),
       };
     }
     if (eventId === 51) {
@@ -103,8 +106,8 @@ function getEventClassificationInfo(provider: string, eventId: number): {
         label: 'disk 51 • Paging I/O Error',
         category: 'storage',
         severityBadgeClass: 'badge-cyan',
-        severityLabel: 'Nota',
-        description: 'Errore durante operazione di paging I/O. Spesso transitorio o causato da saturazione della coda di scrittura.',
+        severityLabel: t('evlog_sev_note'),
+        description: t('evlog_disk51_desc'),
       };
     }
   }
@@ -112,31 +115,31 @@ function getEventClassificationInfo(provider: string, eventId: number): {
   if (normProv === 'ntfs') {
     if (eventId === 55) {
       return {
-        label: 'Ntfs 55 • Corruzione Filesystem Offline',
+        label: t('evlog_ntfs55_label'),
         category: 'storage',
         severityBadgeClass: 'badge-ruby',
-        severityLabel: 'Critico',
-        description: 'La struttura del file system su disco è danneggiata e richiede riparazione offline con chkdsk.',
+        severityLabel: t('evlog_sev_critical'),
+        description: t('evlog_ntfs55_desc'),
       };
     }
     if (eventId === 98) {
       return {
-        label: 'Ntfs 98 • Verifica Integrità Filesystem',
+        label: t('evlog_ntfs98_label'),
         category: 'storage',
         severityBadgeClass: 'badge-amber',
-        severityLabel: 'Avviso',
-        description: 'Rilevata potenziale incoerenza nel file system NTFS; è consigliata una scansione online (chkdsk /scan).',
+        severityLabel: t('evlog_sev_warning'),
+        description: t('evlog_ntfs98_desc'),
       };
     }
   }
 
   if (normProv === 'display' && eventId === 4101) {
     return {
-      label: 'Display 4101 • Timeout Driver Grafico (TDR)',
+      label: t('evlog_tdr_label'),
       category: 'display',
       severityBadgeClass: 'badge-amber',
-      severityLabel: 'Avviso',
-      description: 'Il driver video non ha risposto in tempo ed è stato riavviato con successo dal sottosistema TDR di Windows.',
+      severityLabel: t('evlog_sev_warning'),
+      description: t('evlog_tdr_desc'),
     };
   }
 
@@ -144,8 +147,8 @@ function getEventClassificationInfo(provider: string, eventId: number): {
     label: `${provider} ${eventId}`,
     category: 'other',
     severityBadgeClass: 'badge-subtle',
-    severityLabel: 'Info',
-    description: `Evento registrato nel canale System da ${provider}.`,
+    severityLabel: t('evlog_sev_info'),
+    description: t('evlog_generic_desc', { provider }),
   };
 }
 
@@ -155,7 +158,7 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
   eventLogSnapshot,
   referenceDate,
 }) => {
-  const { currentLocale } = useTranslation();
+  const { t, currentLocale } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
@@ -179,19 +182,19 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
     const counts = { whea: 0, kernel_power: 0, storage: 0, display: 0, total: 0 };
     for (const g of groupedEvents) {
       counts.total += g.occurrenceCount;
-      const info = getEventClassificationInfo(g.provider, g.eventId);
+      const info = getEventClassificationInfo(g.provider, g.eventId, t);
       if (info.category === 'whea') counts.whea += g.occurrenceCount;
       else if (info.category === 'kernel_power') counts.kernel_power += g.occurrenceCount;
       else if (info.category === 'storage') counts.storage += g.occurrenceCount;
       else if (info.category === 'display') counts.display += g.occurrenceCount;
     }
     return counts;
-  }, [groupedEvents]);
+  }, [groupedEvents, t]);
 
   // Filtro di ricerca
   const filteredGroups = useMemo(() => {
     return groupedEvents.filter((g) => {
-      const info = getEventClassificationInfo(g.provider, g.eventId);
+      const info = getEventClassificationInfo(g.provider, g.eventId, t);
       if (categoryFilter !== 'all' && info.category !== categoryFilter) {
         return false;
       }
@@ -204,7 +207,7 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
         (g.targetContext && g.targetContext.toLowerCase().includes(q))
       );
     });
-  }, [groupedEvents, categoryFilter, searchQuery]);
+  }, [groupedEvents, categoryFilter, searchQuery, t]);
 
   const formatDateLabel = (isoDate: string) => {
     try {
@@ -224,8 +227,8 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Registro Eventi di Sistema (Windows System Log)"
-      subtitle="Diagnostica eventi nativi Windows (wevtapi.dll) — Canale System (168h)"
+      title={t('evlog_modal_title')}
+      subtitle={t('evlog_modal_subtitle')}
       maxWidth="780px"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
@@ -245,10 +248,10 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
             <AlertTriangle size={18} color="var(--accent-amber)" style={{ flexShrink: 0 }} />
             <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
               <strong style={{ color: 'var(--text-primary)' }}>
-                Almeno 50 eventi rilevati (campionamento limitato ai più recenti)
+                {t('evlog_trunc_title', { cap: eventLogSnapshot.maxEventsCap || 50 })}
               </strong>
               <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                Il cap a 50 eventi salvaguarda le risorse di memoria e IPC. I fatti mostrati rappresentano le anomalie più recenti estratte dal registro negli ultimi 7 giorni.
+                {t('evlog_trunc_desc', { cap: eventLogSnapshot.maxEventsCap || 50 })}
               </div>
             </div>
           </div>
@@ -267,9 +270,9 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
             <Info size={18} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
             <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
               <strong style={{ color: 'var(--text-primary)' }}>
-                {eventLogSnapshot.returnedEventCount} eventi analizzati (query esaustiva)
+                {t('evlog_analyzed_exhaustive', { count: eventLogSnapshot.returnedEventCount })}
               </strong>{' '}
-              nella finestra temporale degli ultimi 7 giorni (168 ore).
+              {t('evlog_analyzed_window')}
             </div>
           </div>
         ) : !eventLogSnapshot || eventLogSnapshot.availability !== 'available' ? (
@@ -286,9 +289,9 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
           >
             <Info size={18} color="var(--accent-cyan)" style={{ flexShrink: 0 }} />
             <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>Nessun dato di log campionato nella sessione:</strong>
+              <strong style={{ color: 'var(--text-primary)' }}>{t('evlog_no_data_strong')}</strong>
               <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                L'interrogazione del canale System (wevtapi.dll) viene eseguita automaticamente all'apertura del modulo Care Center nell'applicazione Desktop nativa.
+                {t('evlog_no_data_desc')}
               </div>
             </div>
           </div>
@@ -309,7 +312,7 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
               }}
               onClick={() => setCategoryFilter('all')}
             >
-              Tutti ({categoryCounts.total})
+              {t('evlog_filter_all', { count: categoryCounts.total })}
             </button>
             <button
               type="button"
@@ -337,7 +340,7 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
               }}
               onClick={() => setCategoryFilter('storage')}
             >
-              Dischi / NTFS ({categoryCounts.storage})
+              {t('evlog_filter_storage', { count: categoryCounts.storage })}
             </button>
             <button
               type="button"
@@ -377,7 +380,7 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
             <input
               type="text"
               className="input-field"
-              placeholder="Cerca evento..."
+              placeholder={t('evlog_search_ph')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ paddingLeft: '28px', height: '30px', fontSize: '0.78rem' }}
@@ -400,16 +403,16 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
           >
             <CheckCircle2 size={32} color="var(--accent-emerald)" />
             <div style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '0.95rem' }}>
-              Nessun Evento Critico Rilevato
+              {t('evlog_empty_title')}
             </div>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', maxWidth: '440px', lineHeight: 1.45 }}>
-              Il Registro di Sistema di Windows non ha registrato anomalie hardware WHEA, crash TDR grafici, errori di paging I/O o problemi NTFS negli ultimi 7 giorni.
+              {t('evlog_empty_desc')}
             </div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '420px', overflowY: 'auto', paddingRight: '4px' }}>
             {filteredGroups.map((group) => {
-              const info = getEventClassificationInfo(group.provider, group.eventId);
+              const info = getEventClassificationInfo(group.provider, group.eventId, t);
 
               return (
                 <div
@@ -439,16 +442,16 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
                         <span
                           className="badge badge-subtle"
                           style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)' }}
-                          title={`Contesto bersaglio: ${group.targetContext}`}
+                          title={t('evlog_target_tooltip', { target: group.targetContext })}
                         >
-                          Target: {group.targetContext}
+                          {t('evlog_target_badge', { target: group.targetContext })}
                         </span>
                       )}
                       <span
                         className="badge badge-cyan"
                         style={{ fontSize: '0.72rem', fontWeight: 600 }}
                       >
-                        {group.occurrenceCount} {group.occurrenceCount === 1 ? 'evento' : 'eventi'}
+                        {t('evlog_occ_count', { count: group.occurrenceCount })}
                       </span>
                     </div>
                   </div>
@@ -473,9 +476,9 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
                       Provider: <code style={{ color: 'var(--text-secondary)' }}>{group.provider}</code> (ID: {group.eventId})
                     </span>
                     <div style={{ display: 'flex', gap: '10px' }}>
-                      <span>Primo: {formatDateLabel(group.firstSeen)}</span>
+                      <span>{t('evlog_first_seen', { date: formatDateLabel(group.firstSeen) })}</span>
                       <span>·</span>
-                      <span>Ultimo: {formatDateLabel(group.lastSeen)}</span>
+                      <span>{t('evlog_last_seen', { date: formatDateLabel(group.lastSeen) })}</span>
                     </div>
                   </div>
                 </div>
@@ -486,7 +489,7 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 'var(--space-xs)' }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-            Chiudi
+            {t('action_close')}
           </button>
         </div>
       </div>

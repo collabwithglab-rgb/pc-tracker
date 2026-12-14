@@ -154,7 +154,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     settings,
     showNotification,
   } = usePCStore();
-  const { t, formatCurrency } = useTranslation();
+  const { t, currentLocale, formatCurrency } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<MaintenanceTab>(
     requestedTab ? normalizeMaintenanceTab(requestedTab) : 'panoramica'
@@ -265,12 +265,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     setIsRefreshingWindowsData(true);
     try {
       const [vols, trim, bin, hiber, smart, sec, snap, diag, startup, update, display, audio, netAdapter, wifi] = await Promise.all([
-        scanStorageVolumes(),
-        queryTrimConfiguration(),
-        queryRecycleBin(),
-        getHibernateStatus(),
-        getStorageSmartHealth(),
-        querySecurityAudit(),
+        scanStorageVolumes(currentLocale),
+        queryTrimConfiguration(currentLocale),
+        queryRecycleBin(currentLocale),
+        getHibernateStatus(currentLocale),
+        getStorageSmartHealth(false, currentLocale),
+        querySecurityAudit(currentLocale),
         getMonitoringSnapshot(),
         getSystemDiagnosticsSnapshot(),
         queryStartupApps(),
@@ -435,7 +435,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleRunScanNow = async () => {
     setIsScanning(true);
     try {
-      const res = await executeDiagnosticScanNow();
+      const res = await executeDiagnosticScanNow(currentLocale);
       setScanResult(res);
       if (res.drives.length > 0) {
         setVolumes(res.drives);
@@ -454,7 +454,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleExecuteTrim = async () => {
     setRunningTool('trim');
     try {
-      const res = await runSsdTrim(selectedTrimDrive);
+      const res = await runSsdTrim(selectedTrimDrive, currentLocale);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_trim', { drive: selectedTrimDrive }));
       setIsToolResultOpen(true);
@@ -469,13 +469,13 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleConfirmEmptyBin = async () => {
     setIsEmptyingBin(true);
     try {
-      const res = await emptyRecycleBin();
+      const res = await emptyRecycleBin(undefined, currentLocale);
       setIsRecycleBinModalOpen(false);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_bin'));
       setIsToolResultOpen(true);
       // Ricarica info Cestino
-      const updated = await queryRecycleBin();
+      const updated = await queryRecycleBin(currentLocale);
       if (updated.data) setRecycleBin(updated.data);
     } catch (err) {
       showNotification('error', t('care_maint_err_bin', { error: (err as Error).message }));
@@ -488,11 +488,11 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleToggleHibernate = async (enable: boolean) => {
     setRunningTool('hibernate');
     try {
-      const res = await setHibernateEnabled(enable);
+      const res = await setHibernateEnabled(enable, currentLocale);
       setToolResult(res);
       setToolResultTitle(enable ? t('care_maint_tool_hiber_on') : t('care_maint_tool_hiber_off'));
       setIsToolResultOpen(true);
-      const updated = await getHibernateStatus();
+      const updated = await getHibernateStatus(currentLocale);
       if (updated.data) setHibernate(updated.data);
     } catch (err) {
       showNotification('error', t('care_maint_err_hiber', { error: (err as Error).message }));
@@ -505,7 +505,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleOpenCleanmgr = async () => {
     setRunningTool('cleanmgr');
     try {
-      const res = await openDiskCleanup();
+      const res = await openDiskCleanup(currentLocale);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_cleanmgr'));
       setIsToolResultOpen(true);
@@ -520,7 +520,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleRunSfc = async () => {
     setRunningTool('sfc');
     try {
-      const res = await verifySystemFiles();
+      const res = await verifySystemFiles(currentLocale);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_sfc'));
       setIsToolResultOpen(true);
@@ -535,7 +535,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleRunChkdsk = async () => {
     setRunningTool('chkdsk');
     try {
-      const res = await checkDiskReadonly(selectedChkdskDrive);
+      const res = await checkDiskReadonly(selectedChkdskDrive, currentLocale);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_chkdsk', { drive: selectedChkdskDrive }));
       setIsToolResultOpen(true);
@@ -551,7 +551,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     setIsRestorePointModalOpen(false);
     setRunningTool('restore_point');
     try {
-      const res = await createRestorePoint(restorePointDesc);
+      const res = await createRestorePoint(restorePointDesc, currentLocale);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_rp'));
       setIsToolResultOpen(true);
@@ -566,7 +566,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleRunSecurityAudit = async () => {
     setIsLoadingSecurityAudit(true);
     try {
-      const res = await querySecurityAudit();
+      const res = await querySecurityAudit(currentLocale);
       if (res.data) setSecurityAudit(res.data);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_sec'));
@@ -582,7 +582,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleRefreshSmartHealth = async (elevate = false) => {
     setIsLoadingSmartHealth(true);
     try {
-      const res = await getStorageSmartHealth(elevate);
+      const res = await getStorageSmartHealth(elevate, currentLocale);
       if (res.status === 'cancelled') {
         return;
       }
@@ -603,7 +603,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleEnableUltimatePerformance = async () => {
     setRunningTool('ultimate_perf');
     try {
-      const res = await enableUltimatePerformance();
+      const res = await enableUltimatePerformance(currentLocale);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_power'));
       setIsToolResultOpen(true);
@@ -618,7 +618,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleCleanGpuShaderCache = async () => {
     setRunningTool('shader_cache');
     try {
-      const res = await cleanGpuShaderCache();
+      const res = await cleanGpuShaderCache(currentLocale);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_shader'));
       setIsToolResultOpen(true);
@@ -633,7 +633,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleCleanComponentStore = async () => {
     setRunningTool('component_store');
     try {
-      const res = await cleanComponentStore();
+      const res = await cleanComponentStore(currentLocale);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_dism'));
       setIsToolResultOpen(true);
@@ -649,7 +649,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     setIsUefiConfirmModalOpen(false);
     setRunningTool('reboot_uefi');
     try {
-      const res = await rebootToUefi();
+      const res = await rebootToUefi(currentLocale);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_uefi'));
       setIsToolResultOpen(true);
@@ -664,7 +664,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleCheckWinGetUpdates = async () => {
     setIsLoadingWinGet(true);
     try {
-      const res = await checkWinGetUpdates();
+      const res = await checkWinGetUpdates(currentLocale);
       if (res.data) setWingetUpdates(res.data);
       setToolResult(res);
       setToolResultTitle(t('care_maint_tool_winget'));
@@ -730,8 +730,8 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
 
 
   const conditionSummary = useMemo(() => {
-    return computeMaintenanceConditionSummary(maintenanceEntries, components);
-  }, [maintenanceEntries, components]);
+    return computeMaintenanceConditionSummary(maintenanceEntries, components, undefined, currentLocale);
+  }, [maintenanceEntries, components, currentLocale]);
 
 
   // Statistiche Tuning Journal

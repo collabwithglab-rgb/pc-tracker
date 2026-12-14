@@ -19,63 +19,71 @@ import {
 } from '../types/windowsTools';
 import { isDesktopApp } from './desktopService';
 import { evaluateScanNowRecommendations } from '../domain/windowsToolsEngine';
+import { SupportedLocale } from '../types';
+import { translate } from '../locales/translator';
 
 /**
  * Fallback realistico per ambiente Web o Vitest
  */
-const MOCK_VOLUMES: VolumeDriveInfo[] = [
-  {
-    driveLetter: 'C:',
-    label: 'Windows 11',
-    fileSystem: 'NTFS',
-    totalBytes: 1999386984448, // 2 TB
-    freeBytes: 1145930825728,  // 1.14 TB
-    isSSD: true,
-    mediaType: 'SSD',
-    busType: 'NVMe',
-    friendlyName: 'Samsung SSD 990 PRO 2TB',
-    healthStatus: 'Healthy',
-    operationalStatus: 'OK',
-    trimSupported: true,
-  },
-  {
-    driveLetter: 'D:',
-    label: 'Storage & Giochi',
-    fileSystem: 'NTFS',
-    totalBytes: 1000187359232, // 1 TB
-    freeBytes: 822894436352,   // 822 GB
-    isSSD: true,
-    mediaType: 'SSD',
-    busType: 'NVMe',
-    friendlyName: 'Crucial P3 Plus 1TB SSD',
-    healthStatus: 'Healthy',
-    operationalStatus: 'OK',
-    trimSupported: true,
-  },
-];
+function buildMockVolumes(locale: SupportedLocale): VolumeDriveInfo[] {
+  return [
+    {
+      driveLetter: 'C:',
+      label: 'Windows 11',
+      fileSystem: 'NTFS',
+      totalBytes: 1999386984448, // 2 TB
+      freeBytes: 1145930825728,  // 1.14 TB
+      isSSD: true,
+      mediaType: 'SSD',
+      busType: 'NVMe',
+      friendlyName: 'Samsung SSD 990 PRO 2TB',
+      healthStatus: 'Healthy',
+      operationalStatus: 'OK',
+      trimSupported: true,
+    },
+    {
+      driveLetter: 'D:',
+      label: translate(locale, 'wt_svc_mock_vol_data_label'),
+      fileSystem: 'NTFS',
+      totalBytes: 1000187359232, // 1 TB
+      freeBytes: 822894436352,   // 822 GB
+      isSSD: true,
+      mediaType: 'SSD',
+      busType: 'NVMe',
+      friendlyName: 'Crucial P3 Plus 1TB SSD',
+      healthStatus: 'Healthy',
+      operationalStatus: 'OK',
+      trimSupported: true,
+    },
+  ];
+}
 
 const MOCK_RECYCLE_BIN: RecycleBinInfo = {
   itemCount: 28,
   totalSizeBytes: 1024 * 1024 * 340, // ~340 MB
 };
 
-const MOCK_HIBERNATE: HibernateStatus = {
-  enabled: false,
-  fileSizeGb: undefined,
-  canToggle: true,
-  details: 'Lo spazio su disco dedicato ad hiberfil.sys è stato liberato.',
-};
+function buildMockHibernate(locale: SupportedLocale): HibernateStatus {
+  return {
+    enabled: false,
+    fileSizeGb: undefined,
+    canToggle: true,
+    details: translate(locale, 'wt_svc_mock_hiber_details'),
+  };
+}
 
-const MOCK_SECURITY_AUDIT: SecurityAuditData = {
-  secureBootEnabled: true,
-  tpmPresent: true,
-  tpmReady: true,
-  vbsRunning: true,
-  hvciRunning: true,
-  hostsFileClean: true,
-  hostsCustomEntriesCount: 0,
-  details: 'Configurazione di sicurezza kernel e bootloader ottimale.',
-};
+function buildMockSecurityAudit(locale: SupportedLocale): SecurityAuditData {
+  return {
+    secureBootEnabled: true,
+    tpmPresent: true,
+    tpmReady: true,
+    vbsRunning: true,
+    hvciRunning: true,
+    hostsFileClean: true,
+    hostsCustomEntriesCount: 0,
+    details: translate(locale, 'wt_svc_mock_sec_details'),
+  };
+}
 
 const MOCK_SMART_HEALTH: DiskSmartHealth[] = [
   {
@@ -102,11 +110,13 @@ const MOCK_SMART_HEALTH: DiskSmartHealth[] = [
   },
 ];
 
-const MOCK_SHADER_CACHE: ShaderCacheCleanResult = {
-  filesRemoved: 142,
-  bytesFreed: 1024 * 1024 * 380, // ~380 MB
-  details: 'Rimossi 142 file di cache temporanea DirectX/GPU.',
-};
+function buildMockShaderCache(locale: SupportedLocale): ShaderCacheCleanResult {
+  return {
+    filesRemoved: 142,
+    bytesFreed: 1024 * 1024 * 380, // ~380 MB
+    details: translate(locale, 'wt_svc_mock_shader_details'),
+  };
+}
 
 const MOCK_WINGET_UPDATES: WinGetUpdateItem[] = [
   {
@@ -141,7 +151,9 @@ export async function checkSystemElevation(): Promise<boolean> {
 /**
  * Esegue la scansione dei volumi di archiviazione locali (Read-Only, non richiede elevazione).
  */
-export async function scanStorageVolumes(): Promise<WindowsToolResult<VolumeDriveInfo[]>> {
+export async function scanStorageVolumes(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<VolumeDriveInfo[]>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -149,7 +161,7 @@ export async function scanStorageVolumes(): Promise<WindowsToolResult<VolumeDriv
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore scansione volumi nativa: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_scan_vols', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: false,
       };
@@ -159,8 +171,8 @@ export async function scanStorageVolumes(): Promise<WindowsToolResult<VolumeDriv
   // Web fallback
   return {
     status: 'success',
-    message: 'Rilevati 2 volumi di archiviazione (Modalità Web simulata).',
-    data: MOCK_VOLUMES,
+    message: translate(locale, 'wt_svc_ok_scan_vols'),
+    data: buildMockVolumes(locale),
     durationMs: 120,
     requiresElevation: false,
   };
@@ -169,7 +181,9 @@ export async function scanStorageVolumes(): Promise<WindowsToolResult<VolumeDriv
 /**
  * Interroga lo stato della configurazione TRIM di Windows a livello globale (Read-Only).
  */
-export async function queryTrimConfiguration(): Promise<WindowsToolResult<TrimConfigStatus>> {
+export async function queryTrimConfiguration(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<TrimConfigStatus>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -177,7 +191,7 @@ export async function queryTrimConfiguration(): Promise<WindowsToolResult<TrimCo
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore verifica configurazione TRIM: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_trim_cfg', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: false,
       };
@@ -187,7 +201,7 @@ export async function queryTrimConfiguration(): Promise<WindowsToolResult<TrimCo
   // Web fallback
   return {
     status: 'success',
-    message: 'TRIM Windows è abilitato a livello di sistema operativo.',
+    message: translate(locale, 'wt_svc_ok_trim_cfg'),
     details: 'NTFS DisableDeleteNotify = 0  (Allows TRIM operations to be sent to the storage device)',
     data: {
       enabled: true,
@@ -202,7 +216,10 @@ export async function queryTrimConfiguration(): Promise<WindowsToolResult<TrimCo
  * Esegue l'ottimizzazione TRIM mirata su uno specifico volume SSD (es. "C:").
  * Richiede elevazione UAC Windows.
  */
-export async function runSsdTrim(driveLetter: string): Promise<WindowsToolResult<string>> {
+export async function runSsdTrim(
+  driveLetter: string,
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<string>> {
   const cleanLetter = driveLetter.replace(':', '').trim().toUpperCase();
   if (isDesktopApp()) {
     try {
@@ -211,7 +228,7 @@ export async function runSsdTrim(driveLetter: string): Promise<WindowsToolResult
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore esecuzione TRIM: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_trim_run', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: true,
       };
@@ -221,9 +238,9 @@ export async function runSsdTrim(driveLetter: string): Promise<WindowsToolResult
   // Web fallback
   return {
     status: 'success',
-    message: `Ottimizzazione TRIM completata con successo sull'unità ${cleanLetter}: (simulata in ambiente web)`,
-    details: `Inviati comandi ReTrim al controller SSD per l'unità ${cleanLetter}:.`,
-    data: `TRIM ${cleanLetter}: completato`,
+    message: translate(locale, 'wt_svc_ok_trim_msg', { drive: cleanLetter }),
+    details: translate(locale, 'wt_svc_ok_trim_det', { drive: cleanLetter }),
+    data: translate(locale, 'wt_svc_ok_trim_data', { drive: cleanLetter }),
     durationMs: 1250,
     requiresElevation: true,
   };
@@ -232,7 +249,9 @@ export async function runSsdTrim(driveLetter: string): Promise<WindowsToolResult
 /**
  * Interroga lo stato e l'occupazione del Cestino di Windows (Read-Only).
  */
-export async function queryRecycleBin(): Promise<WindowsToolResult<RecycleBinInfo>> {
+export async function queryRecycleBin(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<RecycleBinInfo>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -240,7 +259,7 @@ export async function queryRecycleBin(): Promise<WindowsToolResult<RecycleBinInf
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore interrogazione Cestino: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_bin_query', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: false,
       };
@@ -250,7 +269,10 @@ export async function queryRecycleBin(): Promise<WindowsToolResult<RecycleBinInf
   // Web fallback
   return {
     status: 'success',
-    message: `Il Cestino contiene ${MOCK_RECYCLE_BIN.itemCount} elementi (${(MOCK_RECYCLE_BIN.totalSizeBytes / (1024 * 1024)).toFixed(0)} MB).`,
+    message: translate(locale, 'wt_svc_ok_bin_query', {
+      count: MOCK_RECYCLE_BIN.itemCount,
+      sizeMb: (MOCK_RECYCLE_BIN.totalSizeBytes / (1024 * 1024)).toFixed(0),
+    }),
     data: MOCK_RECYCLE_BIN,
     durationMs: 80,
     requiresElevation: false,
@@ -260,7 +282,10 @@ export async function queryRecycleBin(): Promise<WindowsToolResult<RecycleBinInf
 /**
  * Svuota il Cestino di Windows (operazione utente).
  */
-export async function emptyRecycleBin(driveLetter?: string): Promise<WindowsToolResult<string>> {
+export async function emptyRecycleBin(
+  driveLetter?: string,
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<string>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -268,7 +293,7 @@ export async function emptyRecycleBin(driveLetter?: string): Promise<WindowsTool
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore svuotamento Cestino: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_bin_empty', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: false,
       };
@@ -278,8 +303,8 @@ export async function emptyRecycleBin(driveLetter?: string): Promise<WindowsTool
   // Web fallback
   return {
     status: 'success',
-    message: 'Cestino di Windows svuotato con successo.',
-    details: 'Tutti gli elementi rimossi sono stati eliminati definitivamente.',
+    message: translate(locale, 'wt_svc_ok_bin_empty_msg'),
+    details: translate(locale, 'wt_svc_ok_bin_empty_det'),
     durationMs: 420,
     requiresElevation: false,
   };
@@ -288,7 +313,9 @@ export async function emptyRecycleBin(driveLetter?: string): Promise<WindowsTool
 /**
  * Interroga lo stato dell'ibernazione Windows (Read-Only).
  */
-export async function getHibernateStatus(): Promise<WindowsToolResult<HibernateStatus>> {
+export async function getHibernateStatus(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<HibernateStatus>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -296,7 +323,7 @@ export async function getHibernateStatus(): Promise<WindowsToolResult<HibernateS
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore interrogazione ibernazione: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_hiber_query', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: false,
       };
@@ -304,11 +331,12 @@ export async function getHibernateStatus(): Promise<WindowsToolResult<HibernateS
   }
 
   // Web fallback
+  const mockHiber = buildMockHibernate(locale);
   return {
     status: 'success',
-    message: 'L\'ibernazione di Windows è disattivata.',
-    details: MOCK_HIBERNATE.details,
-    data: MOCK_HIBERNATE,
+    message: translate(locale, 'wt_svc_ok_hiber_off'),
+    details: mockHiber.details,
+    data: mockHiber,
     durationMs: 15,
     requiresElevation: false,
   };
@@ -318,7 +346,10 @@ export async function getHibernateStatus(): Promise<WindowsToolResult<HibernateS
  * Abilita o disabilita l'ibernazione Windows (powercfg /hibernate on|off).
  * Richiede elevazione UAC.
  */
-export async function setHibernateEnabled(enabled: boolean): Promise<WindowsToolResult<string>> {
+export async function setHibernateEnabled(
+  enabled: boolean,
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<string>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -326,7 +357,7 @@ export async function setHibernateEnabled(enabled: boolean): Promise<WindowsTool
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore modifica ibernazione: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_hiber_set', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: true,
       };
@@ -337,8 +368,8 @@ export async function setHibernateEnabled(enabled: boolean): Promise<WindowsTool
   return {
     status: 'success',
     message: enabled
-      ? 'Ibernazione di Windows abilitata con successo (simulato).'
-      : 'Ibernazione di Windows disabilitata con successo (simulato).',
+      ? translate(locale, 'wt_svc_ok_hiber_enabled')
+      : translate(locale, 'wt_svc_ok_hiber_disabled'),
     durationMs: 650,
     requiresElevation: true,
   };
@@ -347,7 +378,9 @@ export async function setHibernateEnabled(enabled: boolean): Promise<WindowsTool
 /**
  * Avvia lo strumento nativo di sistema Pulizia Disco di Windows (cleanmgr.exe).
  */
-export async function openDiskCleanup(): Promise<WindowsToolResult<string>> {
+export async function openDiskCleanup(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<string>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -355,7 +388,7 @@ export async function openDiskCleanup(): Promise<WindowsToolResult<string>> {
     } catch (err) {
       return {
         status: 'failed',
-        message: `Impossibile avviare Pulizia disco: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_cleanmgr', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: false,
       };
@@ -365,8 +398,8 @@ export async function openDiskCleanup(): Promise<WindowsToolResult<string>> {
   // Web fallback
   return {
     status: 'success',
-    message: 'Strumento Pulizia disco di Windows avviato con successo.',
-    details: 'In ambiente web, apri manualmente cleanmgr da Windows (Win+R -> cleanmgr).',
+    message: translate(locale, 'wt_svc_ok_cleanmgr'),
+    details: translate(locale, 'wt_svc_ok_cleanmgr_det'),
     durationMs: 50,
     requiresElevation: false,
   };
@@ -375,7 +408,9 @@ export async function openDiskCleanup(): Promise<WindowsToolResult<string>> {
 /**
  * Esegue la verifica non distruttiva dei file di sistema Windows (sfc /verifyonly).
  */
-export async function verifySystemFiles(): Promise<WindowsToolResult<string>> {
+export async function verifySystemFiles(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<string>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -383,7 +418,7 @@ export async function verifySystemFiles(): Promise<WindowsToolResult<string>> {
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore durante la verifica file di sistema: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_sfc', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: true,
       };
@@ -393,8 +428,8 @@ export async function verifySystemFiles(): Promise<WindowsToolResult<string>> {
   // Web fallback
   return {
     status: 'success',
-    message: 'Nessuna violazione di integrità rilevata nei file di sistema Windows (simulato).',
-    details: 'Protezione risorse di Windows: nessuna violazione di integrità riscontrata.',
+    message: translate(locale, 'wt_svc_ok_sfc_msg'),
+    details: translate(locale, 'wt_svc_ok_sfc_det'),
     durationMs: 2100,
     requiresElevation: true,
   };
@@ -403,7 +438,10 @@ export async function verifySystemFiles(): Promise<WindowsToolResult<string>> {
 /**
  * Esegue una scansione online non distruttiva del file system (chkdsk <Drive>: /scan).
  */
-export async function checkDiskReadonly(driveLetter: string): Promise<WindowsToolResult<string>> {
+export async function checkDiskReadonly(
+  driveLetter: string,
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<string>> {
   const clean = driveLetter.replace(':', '').trim().toUpperCase();
   if (isDesktopApp()) {
     try {
@@ -412,7 +450,7 @@ export async function checkDiskReadonly(driveLetter: string): Promise<WindowsToo
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore scansione file system: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_chkdsk', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: true,
       };
@@ -422,8 +460,8 @@ export async function checkDiskReadonly(driveLetter: string): Promise<WindowsToo
   // Web fallback
   return {
     status: 'success',
-    message: `File system del volume ${clean}: integro, nessuna anomalia rilevata.`,
-    details: 'Scansione online del file system completata. Nessun settore danneggiato o corruzione di indice riscontrata.',
+    message: translate(locale, 'wt_svc_ok_chkdsk_msg', { drive: clean }),
+    details: translate(locale, 'wt_svc_ok_chkdsk_det'),
     durationMs: 1800,
     requiresElevation: true,
   };
@@ -437,12 +475,14 @@ export async function checkDiskReadonly(driveLetter: string): Promise<WindowsToo
  * 4. Stato Ibernazione
  * 5. Generazione raccomandazioni tecniche oggettive
  */
-export async function executeDiagnosticScanNow(): Promise<ScanNowResult> {
+export async function executeDiagnosticScanNow(
+  locale: SupportedLocale = 'it'
+): Promise<ScanNowResult> {
   const [volumesRes, trimRes, binRes, hiberRes] = await Promise.all([
-    scanStorageVolumes(),
-    queryTrimConfiguration(),
-    queryRecycleBin(),
-    getHibernateStatus(),
+    scanStorageVolumes(locale),
+    queryTrimConfiguration(locale),
+    queryRecycleBin(locale),
+    getHibernateStatus(locale),
   ]);
 
   const drives = volumesRes.data || [];
@@ -466,7 +506,7 @@ export async function executeDiagnosticScanNow(): Promise<ScanNowResult> {
     systemFilesStatus: 'not_tested',
   };
 
-  const recommendations = evaluateScanNowRecommendations(partialScan);
+  const recommendations = evaluateScanNowRecommendations(partialScan, locale);
 
   const overallStatus = recommendations.some((r) => r.actionType === 'open_cleanmgr' || r.actionType === 'sfc_scan')
     ? 'warning'
@@ -484,11 +524,11 @@ export async function executeDiagnosticScanNow(): Promise<ScanNowResult> {
       healthy: allHealthy,
       drivesChecked,
       details: allHealthy
-        ? 'Tutti i volumi di archiviazione risultano operativi e in stato integro.'
-        : 'Rilevati volumi con stato operativo da verificare.',
+        ? translate(locale, 'wt_svc_scan_all_ok')
+        : translate(locale, 'wt_svc_scan_check_vols'),
     },
     systemFilesStatus: 'not_tested',
-    systemFilesMessage: 'Verifica manuale disponibile nella scheda Windows Tools.',
+    systemFilesMessage: translate(locale, 'wt_svc_scan_sfc_manual'),
     imageHealthStatus: 'not_tested',
     hibernate,
     recycleBin,
@@ -499,7 +539,10 @@ export async function executeDiagnosticScanNow(): Promise<ScanNowResult> {
 /**
  * Crea un punto di ripristino di sistema 1-click prima di qualsiasi modifica.
  */
-export async function createRestorePoint(description?: string): Promise<WindowsToolResult<string>> {
+export async function createRestorePoint(
+  description?: string,
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<string>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -509,7 +552,7 @@ export async function createRestorePoint(description?: string): Promise<WindowsT
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore creazione punto di ripristino: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_rp', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: true,
       };
@@ -520,8 +563,8 @@ export async function createRestorePoint(description?: string): Promise<WindowsT
   const pointName = description || 'PC Tracker Pre-Tweak Safety Point';
   return {
     status: 'success',
-    message: `Punto di ripristino '${pointName}' creato con successo (simulato).`,
-    details: 'Snapshot del registro di sistema e dei file critici salvato nel catalogo Ripristino configurazione di sistema.',
+    message: translate(locale, 'wt_svc_ok_rp_msg', { name: pointName }),
+    details: translate(locale, 'wt_svc_ok_rp_det'),
     data: pointName,
     durationMs: 1450,
     requiresElevation: true,
@@ -531,7 +574,9 @@ export async function createRestorePoint(description?: string): Promise<WindowsT
 /**
  * Esegue l'audit rapido di sicurezza e integrità kernel (Secure Boot, TPM, VBS, HVCI, Hosts).
  */
-export async function querySecurityAudit(): Promise<WindowsToolResult<SecurityAuditData>> {
+export async function querySecurityAudit(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<SecurityAuditData>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -539,7 +584,7 @@ export async function querySecurityAudit(): Promise<WindowsToolResult<SecurityAu
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore audit sicurezza: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_sec', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: false,
       };
@@ -549,8 +594,8 @@ export async function querySecurityAudit(): Promise<WindowsToolResult<SecurityAu
   // Web fallback
   return {
     status: 'success',
-    message: 'Audit sicurezza di sistema completato (simulato).',
-    data: MOCK_SECURITY_AUDIT,
+    message: translate(locale, 'wt_svc_ok_sec_msg'),
+    data: buildMockSecurityAudit(locale),
     durationMs: 160,
     requiresElevation: false,
   };
@@ -559,7 +604,10 @@ export async function querySecurityAudit(): Promise<WindowsToolResult<SecurityAu
 /**
  * Interroga lo stato di salute S.M.A.R.T. e i contatori di affidabilità dei dischi fisici.
  */
-export async function getStorageSmartHealth(elevate = false): Promise<WindowsToolResult<DiskSmartHealth[]>> {
+export async function getStorageSmartHealth(
+  elevate = false,
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<DiskSmartHealth[]>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -567,7 +615,7 @@ export async function getStorageSmartHealth(elevate = false): Promise<WindowsToo
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore interrogazione S.M.A.R.T.: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_smart', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: false,
       };
@@ -577,7 +625,7 @@ export async function getStorageSmartHealth(elevate = false): Promise<WindowsToo
   // Web fallback
   return {
     status: 'success',
-    message: `Rilevati dati S.M.A.R.T. per ${MOCK_SMART_HEALTH.length} dischi fisici (simulato).`,
+    message: translate(locale, 'wt_svc_ok_smart_msg', { count: MOCK_SMART_HEALTH.length }),
     data: MOCK_SMART_HEALTH.map((d) => ({
       ...d,
       smartStatus: 'available',
@@ -590,7 +638,9 @@ export async function getStorageSmartHealth(elevate = false): Promise<WindowsToo
 /**
  * Sblocca e attiva lo schema energetico Prestazioni Eccellenti (Ultimate Performance).
  */
-export async function enableUltimatePerformance(): Promise<WindowsToolResult<string>> {
+export async function enableUltimatePerformance(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<string>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -598,7 +648,7 @@ export async function enableUltimatePerformance(): Promise<WindowsToolResult<str
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore sblocco Ultimate Performance: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_power', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: true,
       };
@@ -608,8 +658,8 @@ export async function enableUltimatePerformance(): Promise<WindowsToolResult<str
   // Web fallback
   return {
     status: 'success',
-    message: 'Schema Prestazioni Eccellenti (Ultimate Performance) sbloccato e attivato con successo (simulato).',
-    details: 'GUID schema: e9a42b02-d5df-448d-aa00-03f14749eb61 attivato.',
+    message: translate(locale, 'wt_svc_ok_power_msg'),
+    details: translate(locale, 'wt_svc_ok_power_det'),
     data: 'e9a42b02-d5df-448d-aa00-03f14749eb61',
     durationMs: 400,
     requiresElevation: true,
@@ -619,7 +669,9 @@ export async function enableUltimatePerformance(): Promise<WindowsToolResult<str
 /**
  * Pulisce in sicurezza le cache shader DirectX e GPU di sistema.
  */
-export async function cleanGpuShaderCache(): Promise<WindowsToolResult<ShaderCacheCleanResult>> {
+export async function cleanGpuShaderCache(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<ShaderCacheCleanResult>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -627,7 +679,7 @@ export async function cleanGpuShaderCache(): Promise<WindowsToolResult<ShaderCac
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore pulizia cache shader: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_shader', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: false,
       };
@@ -635,10 +687,14 @@ export async function cleanGpuShaderCache(): Promise<WindowsToolResult<ShaderCac
   }
 
   // Web fallback
+  const mockShader = buildMockShaderCache(locale);
   return {
     status: 'success',
-    message: `Pulizia Shader Cache GPU completata: ${MOCK_SHADER_CACHE.filesRemoved} file rimossi (380 MB liberati).`,
-    data: MOCK_SHADER_CACHE,
+    message: translate(locale, 'wt_svc_ok_shader_msg', {
+      count: mockShader.filesRemoved,
+      sizeMb: 380,
+    }),
+    data: mockShader,
     durationMs: 580,
     requiresElevation: false,
   };
@@ -647,7 +703,9 @@ export async function cleanGpuShaderCache(): Promise<WindowsToolResult<ShaderCac
 /**
  * Esegue la pulizia profonda del repository pacchetti Windows WinSxS Component Store.
  */
-export async function cleanComponentStore(): Promise<WindowsToolResult<string>> {
+export async function cleanComponentStore(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<string>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -655,7 +713,7 @@ export async function cleanComponentStore(): Promise<WindowsToolResult<string>> 
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore pulizia WinSxS Component Store: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_dism', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: true,
       };
@@ -665,8 +723,8 @@ export async function cleanComponentStore(): Promise<WindowsToolResult<string>> 
   // Web fallback
   return {
     status: 'success',
-    message: 'Pulizia repository WinSxS Component Store completata con successo (simulato).',
-    details: 'Operazione DISM /Online /Cleanup-Image /StartComponentCleanup completata. Recuperati file di backup obsoleti.',
+    message: translate(locale, 'wt_svc_ok_dism_msg'),
+    details: translate(locale, 'wt_svc_ok_dism_det'),
     durationMs: 3200,
     requiresElevation: true,
   };
@@ -675,7 +733,9 @@ export async function cleanComponentStore(): Promise<WindowsToolResult<string>> 
 /**
  * Riavvia il computer direttamente nel firmware BIOS/UEFI.
  */
-export async function rebootToUefi(): Promise<WindowsToolResult<string>> {
+export async function rebootToUefi(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<string>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -683,7 +743,7 @@ export async function rebootToUefi(): Promise<WindowsToolResult<string>> {
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore riavvio UEFI: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_uefi', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: true,
       };
@@ -693,8 +753,8 @@ export async function rebootToUefi(): Promise<WindowsToolResult<string>> {
   // Web fallback
   return {
     status: 'success',
-    message: 'Comando riavvio diretto nel BIOS/UEFI inviato (simulato in ambiente web).',
-    details: 'Eseguito shutdown.exe /r /fw /t 0 con privilegi amministrativi.',
+    message: translate(locale, 'wt_svc_ok_uefi_msg'),
+    details: translate(locale, 'wt_svc_ok_uefi_det'),
     data: 'reboot_uefi',
     durationMs: 800,
     requiresElevation: true,
@@ -704,7 +764,9 @@ export async function rebootToUefi(): Promise<WindowsToolResult<string>> {
 /**
  * Controlla la presenza di aggiornamenti software disponibili tramite WinGet.
  */
-export async function checkWinGetUpdates(): Promise<WindowsToolResult<WinGetUpdateItem[]>> {
+export async function checkWinGetUpdates(
+  locale: SupportedLocale = 'it'
+): Promise<WindowsToolResult<WinGetUpdateItem[]>> {
   if (isDesktopApp()) {
     try {
       const { invoke } = await import('@tauri-apps/api/core');
@@ -712,7 +774,7 @@ export async function checkWinGetUpdates(): Promise<WindowsToolResult<WinGetUpda
     } catch (err) {
       return {
         status: 'failed',
-        message: `Errore interrogazione WinGet: ${(err as Error).message}`,
+        message: translate(locale, 'wt_svc_err_winget', { error: (err as Error).message }),
         durationMs: 0,
         requiresElevation: false,
       };
@@ -722,7 +784,7 @@ export async function checkWinGetUpdates(): Promise<WindowsToolResult<WinGetUpda
   // Web fallback
   return {
     status: 'success',
-    message: `Rilevati ${MOCK_WINGET_UPDATES.length} aggiornamenti software disponibili con WinGet.`,
+    message: translate(locale, 'wt_svc_ok_winget_msg', { count: MOCK_WINGET_UPDATES.length }),
     data: MOCK_WINGET_UPDATES,
     durationMs: 920,
     requiresElevation: false,

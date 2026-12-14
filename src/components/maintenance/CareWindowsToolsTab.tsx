@@ -178,7 +178,7 @@ export const CareWindowsToolsTab: React.FC<CareWindowsToolsTabProps> = ({
   onRunNetworkDiagnostics,
   onOpenApplet,
 }) => {
-  const { t } = useTranslation();
+  const { t, currentLocale } = useTranslation();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -459,7 +459,7 @@ export const CareWindowsToolsTab: React.FC<CareWindowsToolsTabProps> = ({
                     </div>
                   ) : (
                     smartHealthList.map((d) => {
-                      const health = classifyDiskHealth(d);
+                      const health = classifyDiskHealth(d, currentLocale);
                       return (
                         <div
                           key={d.deviceId}
@@ -488,8 +488,8 @@ export const CareWindowsToolsTab: React.FC<CareWindowsToolsTabProps> = ({
                             </div>
                           ) : (
                             <div style={{ display: 'flex', gap: '12px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                              <span>Temp: <strong style={{ color: 'var(--text-secondary)' }}>{formatTemperatureCelsius(d.temperatureCelsius)}</strong></span>
-                              <span>{t('care_maint_smart_wear')} <strong style={{ color: 'var(--text-secondary)' }}>{formatWearPercentage(d.wearPercentage)}</strong></span>
+                              <span>Temp: <strong style={{ color: 'var(--text-secondary)' }}>{formatTemperatureCelsius(d.temperatureCelsius, currentLocale)}</strong></span>
+                              <span>{t('care_maint_smart_wear')} <strong style={{ color: 'var(--text-secondary)' }}>{formatWearPercentage(d.wearPercentage, currentLocale)}</strong></span>
                               <span>{t('care_maint_smart_errors')} <strong style={{ color: (d.readErrorsTotal + d.writeErrorsTotal > 0) ? 'var(--accent-ruby)' : 'var(--text-secondary)' }}>{d.readErrorsTotal + d.writeErrorsTotal}</strong></span>
                             </div>
                           )}
@@ -552,7 +552,7 @@ export const CareWindowsToolsTab: React.FC<CareWindowsToolsTabProps> = ({
                 </div>
 
                 {securityAudit && (() => {
-                  const evalAudit = evaluateSecurityAuditStatus(securityAudit);
+                  const evalAudit = evaluateSecurityAuditStatus(securityAudit, currentLocale);
                   return (
                     <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.78rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>

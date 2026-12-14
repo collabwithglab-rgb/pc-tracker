@@ -89,17 +89,17 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
 
     const newErrors: Record<string, string> = {};
     if (!title.trim()) {
-      newErrors.title = 'Il titolo dell’intervento è obbligatorio.';
+      newErrors.title = t('maint_err_title_required');
     }
     if (!date) {
-      newErrors.date = 'La data è obbligatoria.';
+      newErrors.date = t('maint_err_date_required');
     }
     const parsedCost = cost.trim() ? parseFloat(cost.replace(',', '.')) : undefined;
     if (cost.trim() && (isNaN(parsedCost!) || parsedCost! < 0)) {
-      newErrors.cost = 'Inserisci un importo valido.';
+      newErrors.cost = t('maint_err_cost_invalid');
     }
     if (nextDueDate.trim() && date && nextDueDate.trim() < date) {
-      newErrors.nextDueDate = 'La data di prossima manutenzione non può essere antecedente alla data dell’intervento.';
+      newErrors.nextDueDate = t('maint_err_next_due_before');
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -139,8 +139,8 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={entryToEdit ? 'Modifica Intervento Manutenzione' : 'Registra Nuovo Intervento Manutenzione'}
-      subtitle="Traccia interventi di pulizia, cambio pasta termica, serraggio e manutenzione Windows"
+      title={entryToEdit ? t('maint_modal_edit_title') : t('maint_modal_new_title')}
+      subtitle={t('maint_modal_subtitle')}
       maxWidth="620px"
     >
       <form onSubmit={handleSubmit} className="form-layout" style={{ gap: '16px' }}>
@@ -155,7 +155,7 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
           <div className="form-group">
             <label className="form-label" htmlFor="maint-date">
               <Calendar size={14} style={{ marginRight: '6px' }} />
-              Data Intervento *
+              {t('maint_modal_date_label')}
             </label>
             <input
               id="maint-date"
@@ -171,7 +171,7 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
           <div className="form-group">
             <label className="form-label" htmlFor="maint-type">
               <Tag size={14} style={{ marginRight: '6px' }} />
-              Tipologia Intervento *
+              {t('maint_modal_type_label')}
             </label>
             <select
               id="maint-type"
@@ -192,13 +192,13 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
         <div className="form-group">
           <label className="form-label" htmlFor="maint-title">
             <Wrench size={14} style={{ marginRight: '6px' }} />
-            Titolo Sintetico *
+            {t('maint_modal_title_label')}
           </label>
           <input
             id="maint-title"
             type="text"
             className={`input-field ${errors.title ? 'input-error' : ''}`}
-            placeholder="es. Sostituzione pasta termica CPU, Pulizia filtri case..."
+            placeholder={t('maint_modal_title_placeholder')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={120}
@@ -211,7 +211,7 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
         <div className="form-group">
           <label className="form-label">
             <Cpu size={14} style={{ marginRight: '6px' }} />
-            Componenti Coinvolti (Opzionale)
+            {t('maint_modal_components_label')}
           </label>
           <div
             style={{
@@ -255,14 +255,14 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
         <div className="form-group">
           <label className="form-label" htmlFor="maint-product">
             <Sparkles size={14} style={{ marginRight: '6px' }} />
-            Prodotto Utilizzato / Pasta Termica (Opzionale)
+            {t('maint_modal_product_label')}
           </label>
           <input
             id="maint-product"
             type="text"
             list="thermal-products"
             className="input-field"
-            placeholder="es. Noctua NT-H2, Arctic MX-4, Kryonaut..."
+            placeholder={t('maint_modal_product_placeholder')}
             value={productUsed}
             onChange={(e) => setProductUsed(e.target.value)}
           />
@@ -278,7 +278,7 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
           <div className="form-group">
             <label className="form-label" htmlFor="maint-cost">
               <DollarSign size={14} style={{ marginRight: '6px' }} />
-              Spesa Sostenuta ({currentCurrencySymbol} opzionale)
+              {t('maint_modal_cost_label', { currency: currentCurrencySymbol })}
             </label>
             <input
               id="maint-cost"
@@ -294,7 +294,7 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
           <div className="form-group">
             <label className="form-label" htmlFor="maint-next-date">
               <Clock size={14} style={{ marginRight: '6px' }} />
-              Prossima Manutenzione (Opzionale)
+              {t('maint_modal_next_due_label')}
             </label>
             <input
               id="maint-next-date"
@@ -311,13 +311,13 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
         <div className="form-group">
           <label className="form-label" htmlFor="maint-desc">
             <FileText size={14} style={{ marginRight: '6px' }} />
-            Dettagli & Note dell’Intervento
+            {t('maint_modal_notes_label')}
           </label>
           <textarea
             id="maint-desc"
             className="input-field textarea-field"
             rows={3}
-            placeholder="Dettagli sulle temperature riscontrate, pulizia ventole, stato pasta precedente..."
+            placeholder={t('maint_modal_notes_placeholder')}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
@@ -326,10 +326,14 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
         {/* Azioni Modale */}
         <div className="modal-actions" style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
-            Annulla
+            {t('action_cancel')}
           </button>
           <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-            {isSubmitting ? 'Salvataggio...' : entryToEdit ? 'Aggiorna Intervento' : 'Salva nel Registro'}
+            {isSubmitting
+              ? t('maint_modal_saving')
+              : entryToEdit
+              ? t('maint_modal_update_btn')
+              : t('maint_modal_save_btn')}
           </button>
         </div>
       </form>

@@ -1,4 +1,11 @@
-import { MaintenanceEntry, MaintenanceType, MAINTENANCE_TYPE_LABELS, MaintenanceConditionResult } from '../types';
+import {
+  MaintenanceEntry,
+  MaintenanceType,
+  MAINTENANCE_TYPE_LABELS,
+  MaintenanceConditionResult,
+  SupportedLocale,
+} from '../types';
+import { translate } from '../locales/translator';
 import { isValidISODateString } from './validators';
 import { getLocalDateISO } from './lifecycleEngine';
 
@@ -79,37 +86,38 @@ export function computeTotalMaintenanceCost(entries: MaintenanceEntry[]): number
  * Valida un intervento di manutenzione prima del salvataggio.
  */
 export function validateMaintenanceEntry(
-  entry: Partial<MaintenanceEntry>
+  entry: Partial<MaintenanceEntry>,
+  locale: SupportedLocale = 'it'
 ): { isValid: boolean; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
 
   if (!entry.title || typeof entry.title !== 'string' || entry.title.trim().length === 0) {
-    errors.title = 'Il titolo della manutenzione è obbligatorio.';
+    errors.title = translate(locale, 'maint_err_title_required');
   } else if (entry.title.trim().length > 120) {
-    errors.title = 'Il titolo non può superare i 120 caratteri.';
+    errors.title = translate(locale, 'maint_err_title_max');
   }
 
   if (!entry.date || !isValidISODateString(entry.date)) {
-    errors.date = 'Inserisci una data valida nel formato YYYY-MM-DD.';
+    errors.date = translate(locale, 'maint_err_date_invalid');
   }
 
   if (!entry.type || !(entry.type in MAINTENANCE_TYPE_LABELS)) {
-    errors.type = 'Seleziona un tipo di manutenzione valido.';
+    errors.type = translate(locale, 'maint_err_type_invalid');
   }
 
   if (entry.cost !== undefined && entry.cost !== null) {
     if (typeof entry.cost !== 'number' || isNaN(entry.cost) || entry.cost < 0) {
-      errors.cost = 'Il costo deve essere un numero positivo o zero.';
+      errors.cost = translate(locale, 'maint_err_cost_positive');
     }
   }
 
   if (entry.nextDueDate && !isValidISODateString(entry.nextDueDate)) {
-    errors.nextDueDate = 'La data di prossima manutenzione non è valida (formato atteso: YYYY-MM-DD).';
+    errors.nextDueDate = translate(locale, 'maint_err_next_due_invalid');
   }
 
   if (entry.date && entry.nextDueDate && isValidISODateString(entry.date) && isValidISODateString(entry.nextDueDate)) {
     if (entry.nextDueDate < entry.date) {
-      errors.nextDueDate = 'La data di prossima manutenzione non può essere antecedente alla data dell’intervento.';
+      errors.nextDueDate = translate(locale, 'maint_err_next_due_before');
     }
   }
 
@@ -253,15 +261,16 @@ export function computeDaysRemaining(
  */
 export function evaluateThermalPasteCondition(
   lastDate?: string,
-  referenceDate: string = getLocalDateISO()
+  referenceDate: string = getLocalDateISO(),
+  locale: SupportedLocale = 'it'
 ): MaintenanceConditionResult {
   const days = computeDaysElapsed(lastDate, referenceDate);
   if (days === null) {
     return {
       tier: 'none',
-      label: 'Non registrata',
+      label: translate(locale, 'maint_cond_none'),
       badgeClass: 'badge-gray',
-      description: 'Nessun cambio pasta termica registrato',
+      description: translate(locale, 'maint_paste_none_desc'),
       daysElapsed: null,
     };
   }
@@ -269,9 +278,9 @@ export function evaluateThermalPasteCondition(
   if (days < 180) {
     return {
       tier: 'optimal',
-      label: 'Fresca',
+      label: translate(locale, 'maint_cond_fresh'),
       badgeClass: 'badge-emerald',
-      description: 'Applicazione recente (< 6 mesi)',
+      description: translate(locale, 'maint_paste_fresh_desc'),
       daysElapsed: days,
     };
   }
@@ -279,9 +288,9 @@ export function evaluateThermalPasteCondition(
   if (days <= 365) {
     return {
       tier: 'good',
-      label: 'Buona',
+      label: translate(locale, 'maint_cond_good'),
       badgeClass: 'badge-cyan',
-      description: 'Applicazione valida (entro 1 anno)',
+      description: translate(locale, 'maint_paste_good_desc'),
       daysElapsed: days,
     };
   }
@@ -289,18 +298,18 @@ export function evaluateThermalPasteCondition(
   if (days <= 730) {
     return {
       tier: 'monitor',
-      label: 'Da monitorare',
+      label: translate(locale, 'maint_cond_monitor'),
       badgeClass: 'badge-amber',
-      description: 'Oltre 1 anno dall’applicazione',
+      description: translate(locale, 'maint_paste_monitor_desc'),
       daysElapsed: days,
     };
   }
 
   return {
     tier: 'due',
-    label: 'Sostituzione consigliata',
+    label: translate(locale, 'maint_cond_due'),
     badgeClass: 'badge-ruby',
-    description: 'Oltre 2 anni dall’applicazione',
+    description: translate(locale, 'maint_paste_due_desc'),
     daysElapsed: days,
   };
 }
@@ -316,15 +325,16 @@ export function evaluateThermalPasteCondition(
  */
 export function evaluateCleaningCondition(
   lastDate?: string,
-  referenceDate: string = getLocalDateISO()
+  referenceDate: string = getLocalDateISO(),
+  locale: SupportedLocale = 'it'
 ): MaintenanceConditionResult {
   const days = computeDaysElapsed(lastDate, referenceDate);
   if (days === null) {
     return {
       tier: 'none',
-      label: 'Non registrata',
+      label: translate(locale, 'maint_cond_none'),
       badgeClass: 'badge-gray',
-      description: 'Nessuna pulizia registrata',
+      description: translate(locale, 'maint_clean_none_desc'),
       daysElapsed: null,
     };
   }
@@ -332,9 +342,9 @@ export function evaluateCleaningCondition(
   if (days < 60) {
     return {
       tier: 'optimal',
-      label: 'Fresca',
+      label: translate(locale, 'maint_cond_fresh'),
       badgeClass: 'badge-emerald',
-      description: 'Pulizia recente (< 2 mesi)',
+      description: translate(locale, 'maint_clean_fresh_desc'),
       daysElapsed: days,
     };
   }
@@ -342,18 +352,18 @@ export function evaluateCleaningCondition(
   if (days <= 120) {
     return {
       tier: 'good',
-      label: 'Buona',
+      label: translate(locale, 'maint_cond_good'),
       badgeClass: 'badge-cyan',
-      description: 'Entro 4 mesi dall’ultima pulizia',
+      description: translate(locale, 'maint_clean_good_desc'),
       daysElapsed: days,
     };
   }
 
   return {
     tier: 'monitor',
-    label: 'Da monitorare',
+    label: translate(locale, 'maint_cond_monitor'),
     badgeClass: 'badge-amber',
-    description: 'Oltre 4 mesi dall’ultima pulizia',
+    description: translate(locale, 'maint_clean_monitor_desc'),
     daysElapsed: days,
   };
 }
@@ -419,15 +429,16 @@ export interface MaintenanceConditionSummary {
 export function computeMaintenanceConditionSummary(
   entries: MaintenanceEntry[],
   components?: { id: string; name: string }[],
-  referenceDate: string = getLocalDateISO()
+  referenceDate: string = getLocalDateISO(),
+  locale: SupportedLocale = 'it'
 ): MaintenanceConditionSummary {
   const lastClean = getLatestCleaningService(entries);
   const cleanDays = computeDaysElapsed(lastClean?.date, referenceDate);
-  const cleanCondition = evaluateCleaningCondition(lastClean?.date, referenceDate);
+  const cleanCondition = evaluateCleaningCondition(lastClean?.date, referenceDate, locale);
 
   const lastPaste = getLatestThermalPasteService(entries);
   const pasteDays = computeDaysElapsed(lastPaste?.date, referenceDate);
-  const pasteCondition = evaluateThermalPasteCondition(lastPaste?.date, referenceDate);
+  const pasteCondition = evaluateThermalPasteCondition(lastPaste?.date, referenceDate, locale);
 
   const pasteComp =
     components && lastPaste?.componentIds && lastPaste.componentIds.length > 0

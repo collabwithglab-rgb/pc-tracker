@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
 import { WindowsToolResult } from '../../types';
 import { formatDurationMs } from '../../domain';
+import { useTranslation } from '../../locales';
 import {
   CheckCircle,
   AlertTriangle,
@@ -28,6 +29,7 @@ export const ToolResultModal: React.FC<ToolResultModalProps> = ({
   toolTitle,
   onRegisterInMaintenance,
 }) => {
+  const { t, currentLocale } = useTranslation();
   const [showRawOutput, setShowRawOutput] = useState<boolean>(false);
 
   if (!result) return null;
@@ -51,15 +53,15 @@ export const ToolResultModal: React.FC<ToolResultModalProps> = ({
   const getStatusLabel = () => {
     switch (result.status) {
       case 'success':
-        return 'Operazione Completata con Successo';
+        return t('wt_res_status_success');
       case 'warning':
-        return 'Avviso / Attenzione Richiesta';
+        return t('wt_res_status_warning');
       case 'failed':
-        return 'Operazione Non Riuscita';
+        return t('wt_res_status_failed');
       case 'cancelled':
-        return 'Operazione Annullata';
+        return t('wt_res_status_cancelled');
       case 'not_supported':
-        return 'Operazione Non Supportata';
+        return t('wt_res_status_unsupported');
     }
   };
 
@@ -67,8 +69,8 @@ export const ToolResultModal: React.FC<ToolResultModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={toolTitle || 'Esito Operazione Windows'}
-      subtitle={`Eseguito con Windows Native API • Durata: ${formatDurationMs(result.durationMs)}`}
+      title={toolTitle || t('wt_res_default_title')}
+      subtitle={t('wt_res_subtitle', { duration: formatDurationMs(result.durationMs, currentLocale) })}
       maxWidth="580px"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -101,7 +103,7 @@ export const ToolResultModal: React.FC<ToolResultModalProps> = ({
               {getStatusLabel()}
             </div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #94a3b8)', marginTop: '2px' }}>
-              {result.requiresElevation ? 'Esecuzione con privilegi elevati (UAC)' : 'Esecuzione standard'}
+              {result.requiresElevation ? t('wt_res_uac') : t('wt_res_standard')}
             </div>
           </div>
         </div>
@@ -109,7 +111,7 @@ export const ToolResultModal: React.FC<ToolResultModalProps> = ({
         {/* Messaggio Ufficiale */}
         <div className="form-group">
           <label className="form-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase' }}>
-            Rapporto Operazione
+            {t('wt_res_report_title')}
           </label>
           <div
             style={{
@@ -146,7 +148,7 @@ export const ToolResultModal: React.FC<ToolResultModalProps> = ({
               }}
             >
               <Terminal size={14} />
-              <span>{showRawOutput ? 'Nascondi output console' : 'Visualizza output console'}</span>
+              <span>{showRawOutput ? t('wt_res_hide_console') : t('wt_res_show_console')}</span>
               {showRawOutput ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
 
@@ -189,7 +191,7 @@ export const ToolResultModal: React.FC<ToolResultModalProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <BookOpen size={16} color="var(--accent-cyan, #38bdf8)" />
               <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary, #94a3b8)' }}>
-                Vuoi registrare questa operazione nel Registro Manutenzione?
+                {t('wt_res_log_prompt')}
               </span>
             </div>
             <button
@@ -198,7 +200,7 @@ export const ToolResultModal: React.FC<ToolResultModalProps> = ({
               onClick={() => onRegisterInMaintenance(result)}
               style={{ fontSize: '0.75rem' }}
             >
-              Registra nel Registro
+              {t('wt_res_log_btn')}
             </button>
           </div>
         )}
@@ -206,7 +208,7 @@ export const ToolResultModal: React.FC<ToolResultModalProps> = ({
         {/* Footer Actions */}
         <div className="modal-actions" style={{ marginTop: '8px', display: 'flex', justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-primary" onClick={onClose}>
-            Chiudi
+            {t('action_close')}
           </button>
         </div>
       </div>

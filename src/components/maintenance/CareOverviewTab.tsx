@@ -434,6 +434,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         recordExecution: recordOptimizationExecution,
         onRefreshFacts,
         onSwitchTab,
+        locale: currentLocale,
       });
       notify(res.notification.type, res.notification.message);
     } catch (err) {
@@ -452,7 +453,8 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         await recordCancelledOptimization(
           confirmingRec,
           t('care_ov_cancel_reason'),
-          recordOptimizationExecution
+          recordOptimizationExecution,
+          currentLocale
         );
         notify('info', t('care_ov_cancel_notify', { title: confirmingRec.title }));
       } catch (err) {
@@ -1175,7 +1177,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: rec.actionDescription ? 'var(--space-2xs)' : '0' }}>
                       <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>{t('care_ov_last_action_label')}</span>
                       <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
-                        {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleDateString(bcp47, { day: '2-digit', month: '2-digit', year: 'numeric' })} {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleTimeString(bcp47, { hour: '2-digit', minute: '2-digit' })} ({getOutcomeLabel(rec.lastExecution.outcome)})
+                        {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleDateString(bcp47, { day: '2-digit', month: '2-digit', year: 'numeric' })} {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleTimeString(bcp47, { hour: '2-digit', minute: '2-digit' })} ({getOutcomeLabel(rec.lastExecution.outcome, currentLocale)})
                       </span>
                     </div>
                   )}

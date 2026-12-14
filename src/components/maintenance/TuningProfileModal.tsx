@@ -9,8 +9,9 @@ import {
   TuningStability,
   ComponentCategory,
 } from '../../types';
-import { getLocalDateISO, TUNING_TEMPLATES } from '../../domain';
+import { getLocalDateISO, getTuningTemplates } from '../../domain';
 import { useTranslation, getTuningTypeLabel } from '../../locales';
+import { TranslationKey } from '../../locales/types';
 import { Sliders, Cpu, Gauge, Zap, Thermometer, FileText, Plus, Trash2, Sparkles, Layers } from 'lucide-react';
 
 interface TuningProfileModalProps {
@@ -20,13 +21,13 @@ interface TuningProfileModalProps {
   initialValues?: Partial<TuningProfileInput>;
 }
 
-const CATEGORY_OPTIONS: { value: ComponentCategory; label: string }[] = [
-  { value: 'cpu', label: 'CPU (Processore)' },
-  { value: 'gpu', label: 'GPU (Scheda Video)' },
-  { value: 'ram', label: 'RAM (Memoria)' },
-  { value: 'cooling', label: 'Cooling (Dissipazione)' },
-  { value: 'motherboard', label: 'Scheda Madre / BIOS' },
-  { value: 'other', label: 'Altro' },
+const CATEGORY_OPTIONS: { value: ComponentCategory; labelKey: TranslationKey }[] = [
+  { value: 'cpu', labelKey: 'tuning_modal_cat_cpu' },
+  { value: 'gpu', labelKey: 'tuning_modal_cat_gpu' },
+  { value: 'ram', labelKey: 'tuning_modal_cat_ram' },
+  { value: 'cooling', labelKey: 'tuning_modal_cat_cooling' },
+  { value: 'motherboard', labelKey: 'tuning_modal_cat_mobo' },
+  { value: 'other', labelKey: 'tuning_modal_cat_other' },
 ];
 
 export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
@@ -36,7 +37,8 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
   initialValues,
 }) => {
   const { components, addTuningProfile, updateTuningProfile } = usePCStore();
-  const { t } = useTranslation();
+  const { t, currentLocale } = useTranslation();
+  const tuningTemplates = React.useMemo(() => getTuningTemplates(currentLocale), [currentLocale]);
 
   const [name, setName] = useState<string>('');
   const [componentId, setComponentId] = useState<string>('');
@@ -151,7 +153,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
   }, [isOpen, profileToEdit, initialValues, components]);
 
   const handleApplyTemplate = (templateKey: string) => {
-    const tpl = TUNING_TEMPLATES[templateKey];
+    const tpl = tuningTemplates[templateKey];
     if (!tpl) return;
     setCategory(tpl.category);
     setType(tpl.type);
@@ -215,10 +217,10 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
 
     const newErrors: Record<string, string> = {};
     if (!name.trim()) {
-      newErrors.name = 'Il nome del profilo è obbligatorio.';
+      newErrors.name = t('tuning_err_name_short_required');
     }
     if (!date) {
-      newErrors.date = 'La data è obbligatoria.';
+      newErrors.date = t('maint_err_date_required');
     }
 
     // Convert parameters
@@ -235,7 +237,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
     if (tempIdle.trim()) {
       parsedIdle = parseFloat(tempIdle.replace(',', '.'));
       if (isNaN(parsedIdle)) {
-        newErrors.tempIdle = 'Temperatura non valida.';
+        newErrors.tempIdle = t('tuning_err_temp_invalid');
       }
     }
 
@@ -243,7 +245,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
     if (tempLoad.trim()) {
       parsedLoad = parseFloat(tempLoad.replace(',', '.'));
       if (isNaN(parsedLoad)) {
-        newErrors.tempLoad = 'Temperatura non valida.';
+        newErrors.tempLoad = t('tuning_err_temp_invalid');
       }
     }
 
@@ -251,7 +253,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
     if (tempAmbient.trim()) {
       parsedAmbient = parseFloat(tempAmbient.replace(',', '.'));
       if (isNaN(parsedAmbient)) {
-        newErrors.tempAmbient = 'Temperatura non valida.';
+        newErrors.tempAmbient = t('tuning_err_temp_invalid');
       }
     }
 
@@ -259,7 +261,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
     if (observedPowerWatts.trim()) {
       parsedPower = parseFloat(observedPowerWatts.replace(',', '.'));
       if (isNaN(parsedPower) || parsedPower < 0) {
-        newErrors.observedPowerWatts = 'Valore di potenza non valido.';
+        newErrors.observedPowerWatts = t('tuning_err_power_invalid');
       }
     }
 
@@ -321,8 +323,8 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={profileToEdit ? 'Modifica Profilo di Tuning' : 'Registra Profilo di Tuning'}
-      subtitle="Traccia impostazioni BIOS, Curve Optimizer, Undervolt, RAM e profili ventole"
+      title={profileToEdit ? t('tuning_modal_edit_title') : t('tuning_modal_new_title')}
+      subtitle={t('tuning_modal_subtitle')}
       maxWidth="680px"
     >
       <form onSubmit={handleSubmit} className="form-layout" style={{ gap: '16px' }}>
@@ -337,13 +339,13 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
           <div className="form-group">
             <label className="form-label" htmlFor="tune-name">
               <Sliders size={14} style={{ marginRight: '6px' }} />
-              Nome Profilo *
+              {t('tuning_modal_name_label')}
             </label>
             <input
               id="tune-name"
               type="text"
               className={`input-field ${errors.name ? 'input-error' : ''}`}
-              placeholder="es. AMD CO -25 All-Core, Undervolt 950mV 2650MHz..."
+              placeholder={t('tuning_modal_name_ph')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -353,7 +355,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
 
           <div className="form-group">
             <label className="form-label" htmlFor="tune-date">
-              Data *
+              {t('tuning_modal_date_label')}
             </label>
             <input
               id="tune-date"
@@ -372,7 +374,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
           <div className="form-group">
             <label className="form-label" htmlFor="tune-component">
               <Cpu size={14} style={{ marginRight: '6px' }} />
-              Componente Associato
+              {t('tuning_modal_comp_label')}
             </label>
             <select
               id="tune-component"
@@ -380,7 +382,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
               value={componentId}
               onChange={(e) => handleComponentChange(e.target.value)}
             >
-              <option value="">-- Nessun componente specifico --</option>
+              <option value="">{t('tuning_modal_no_comp')}</option>
               {components.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.category.toUpperCase()})
@@ -391,7 +393,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
 
           <div className="form-group">
             <label className="form-label" htmlFor="tune-category">
-              Categoria Hardware *
+              {t('tuning_modal_cat_label')}
             </label>
             <select
               id="tune-category"
@@ -401,7 +403,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             >
               {CATEGORY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </option>
               ))}
             </select>
@@ -413,7 +415,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
           <div className="form-group">
             <label className="form-label" htmlFor="tune-type">
               <Gauge size={14} style={{ marginRight: '6px' }} />
-              Tipologia Tuning *
+              {t('tuning_modal_type_label')}
             </label>
             <select
               id="tune-type"
@@ -431,7 +433,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
 
           <div className="form-group">
             <label className="form-label" htmlFor="tune-stability">
-              Stabilità Verificata *
+              {t('tuning_modal_stab_label')}
             </label>
             <select
               id="tune-stability"
@@ -439,23 +441,23 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
               value={stability}
               onChange={(e) => setStability(e.target.value as TuningStability)}
             >
-              <option value="daily">⭐ Profilo Daily (Giornaliero)</option>
-              <option value="stable">Completamente Stabile</option>
-              <option value="testing">In Fase di Test / Validazione</option>
-              <option value="unstable">Instabile / Crash Rilevati</option>
+              <option value="daily">⭐ {t('bios_stab_daily')}</option>
+              <option value="stable">{t('bios_stab_stable')}</option>
+              <option value="testing">{t('bios_stab_testing')}</option>
+              <option value="unstable">{t('bios_stab_unstable')}</option>
             </select>
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="tune-bios">
               <Layers size={14} style={{ marginRight: '6px' }} />
-              Versione BIOS (Opz.)
+              {t('tuning_modal_bios_label')}
             </label>
             <input
               id="tune-bios"
               type="text"
               className="input-field"
-              placeholder="es. F31, 1602..."
+              placeholder={t('tuning_modal_bios_ph')}
               value={biosVersion}
               onChange={(e) => setBiosVersion(e.target.value)}
               maxLength={60}
@@ -479,7 +481,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
             <Sparkles size={13} color="var(--accent-primary)" />
-            <span>Template Parametri Rapidi:</span>
+            <span>{t('tuning_modal_tpl_label')}</span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
@@ -494,8 +496,8 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
                 }
               }}
             >
-              <option value="" disabled>Carica parametri da template...</option>
-              {Object.entries(TUNING_TEMPLATES).map(([k, tpl]) => (
+              <option value="" disabled>{t('tuning_modal_tpl_ph')}</option>
+              {Object.entries(tuningTemplates).map(([k, tpl]) => (
                 <option key={k} value={k}>
                   {tpl.name}
                 </option>
@@ -509,7 +511,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
         <div className="form-group">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
             <label className="form-label" style={{ marginBottom: 0 }}>
-              Parametri Tecnici Registrati (Offset, Frequenze, Voltaggi)
+              {t('tuning_modal_params_label')}
             </label>
             <button
               type="button"
@@ -518,7 +520,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
               style={{ fontSize: '0.75rem', padding: '2px 8px' }}
             >
               <Plus size={12} style={{ marginRight: '4px' }} />
-              Aggiungi Parametro
+              {t('tuning_modal_add_param_btn')}
             </button>
           </div>
 
@@ -528,14 +530,14 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
                 <input
                   type="text"
                   className="input-field"
-                  placeholder="Nome parametro (es. Curve Optimizer, Offset mV)"
+                  placeholder={t('tuning_modal_param_name_ph')}
                   value={row.key}
                   onChange={(e) => updateParamRow(idx, 'key', e.target.value)}
                 />
                 <input
                   type="text"
                   className="input-field"
-                  placeholder="Valore (es. -25, 1.25V, 2650 MHz)"
+                  placeholder={t('tuning_modal_param_val_ph')}
                   value={row.value}
                   onChange={(e) => updateParamRow(idx, 'value', e.target.value)}
                 />
@@ -545,7 +547,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
                     onClick={() => removeParamRow(idx)}
                     className="btn btn-ghost"
                     style={{ padding: '6px', color: 'var(--text-muted, #64748b)' }}
-                    title="Rimuovi parametro"
+                    title={t('tuning_modal_remove_param_tip')}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -560,13 +562,13 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
           <div className="form-group">
             <label className="form-label" htmlFor="tune-idle">
               <Thermometer size={14} style={{ marginRight: '4px' }} />
-              Idle (°C)
+              {t('tuning_modal_idle_label')}
             </label>
             <input
               id="tune-idle"
               type="text"
               className={`input-field ${errors.tempIdle ? 'input-error' : ''}`}
-              placeholder="es. 38"
+              placeholder={t('tuning_modal_idle_ph')}
               value={tempIdle}
               onChange={(e) => setTempIdle(e.target.value)}
             />
@@ -576,13 +578,13 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
           <div className="form-group">
             <label className="form-label" htmlFor="tune-load">
               <Thermometer size={14} style={{ marginRight: '4px' }} />
-              Load (°C)
+              {t('tuning_modal_load_label')}
             </label>
             <input
               id="tune-load"
               type="text"
               className={`input-field ${errors.tempLoad ? 'input-error' : ''}`}
-              placeholder="es. 74"
+              placeholder={t('tuning_modal_load_ph')}
               value={tempLoad}
               onChange={(e) => setTempLoad(e.target.value)}
             />
@@ -591,13 +593,13 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
 
           <div className="form-group">
             <label className="form-label" htmlFor="tune-ambient">
-              Ambiente (°C)
+              {t('tuning_modal_ambient_label')}
             </label>
             <input
               id="tune-ambient"
               type="text"
               className={`input-field ${errors.tempAmbient ? 'input-error' : ''}`}
-              placeholder="es. 22"
+              placeholder={t('tuning_modal_ambient_ph')}
               value={tempAmbient}
               onChange={(e) => setTempAmbient(e.target.value)}
             />
@@ -607,13 +609,13 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
           <div className="form-group">
             <label className="form-label" htmlFor="tune-power">
               <Zap size={14} style={{ marginRight: '4px' }} />
-              Potenza Max (W)
+              {t('tuning_modal_power_label')}
             </label>
             <input
               id="tune-power"
               type="text"
               className={`input-field ${errors.observedPowerWatts ? 'input-error' : ''}`}
-              placeholder="es. 125"
+              placeholder={t('tuning_modal_power_ph')}
               value={observedPowerWatts}
               onChange={(e) => setObservedPowerWatts(e.target.value)}
             />
@@ -625,13 +627,13 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 1.5fr', gap: '10px' }}>
           <div className="form-group">
             <label className="form-label" htmlFor="bench-name">
-              Benchmark Utilizzato
+              {t('tuning_modal_bench_label')}
             </label>
             <input
               id="bench-name"
               type="text"
               className="input-field"
-              placeholder="es. Cinebench R23, Time Spy"
+              placeholder={t('tuning_modal_bench_ph')}
               value={benchmarkName}
               onChange={(e) => setBenchmarkName(e.target.value)}
             />
@@ -639,13 +641,13 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
 
           <div className="form-group">
             <label className="form-label" htmlFor="bench-score">
-              Score / FPS
+              {t('tuning_modal_score_label')}
             </label>
             <input
               id="bench-score"
               type="text"
               className="input-field"
-              placeholder="es. 38,450 pts"
+              placeholder={t('tuning_modal_score_ph')}
               value={benchmarkScore}
               onChange={(e) => setBenchmarkScore(e.target.value)}
             />
@@ -653,13 +655,13 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
 
           <div className="form-group">
             <label className="form-label" htmlFor="bench-notes">
-              Note Benchmark / Stabilità
+              {t('tuning_modal_bench_notes_label')}
             </label>
             <input
               id="bench-notes"
               type="text"
               className="input-field"
-              placeholder="es. 30min OCCT senza errori"
+              placeholder={t('tuning_modal_bench_notes_ph')}
               value={benchmarkNotes}
               onChange={(e) => setBenchmarkNotes(e.target.value)}
             />
@@ -670,13 +672,13 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
         <div className="form-group">
           <label className="form-label" htmlFor="tune-notes">
             <FileText size={14} style={{ marginRight: '6px' }} />
-            Note Generali sul Profilo
+            {t('tuning_modal_notes_label')}
           </label>
           <textarea
             id="tune-notes"
             className="input-field textarea-field"
             rows={2}
-            placeholder="Dettagli aggiuntivi, versione BIOS utilizzata, programma di tuning..."
+            placeholder={t('tuning_modal_notes_ph')}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
@@ -685,10 +687,14 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
         {/* Azioni Modale */}
         <div className="modal-actions" style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
-            Annulla
+            {t('action_cancel')}
           </button>
           <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
-            {isSubmitting ? 'Salvataggio...' : profileToEdit ? 'Aggiorna Profilo' : 'Salva nel Journal'}
+            {isSubmitting
+              ? t('maint_modal_saving')
+              : profileToEdit
+              ? t('tuning_modal_update_btn')
+              : t('tuning_modal_save_btn')}
           </button>
         </div>
       </form>

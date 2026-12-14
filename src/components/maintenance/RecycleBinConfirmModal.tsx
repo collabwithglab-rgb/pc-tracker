@@ -3,6 +3,7 @@ import { Modal } from '../common/Modal';
 import { Trash2, AlertTriangle } from 'lucide-react';
 import { formatBytes } from '../../domain';
 import { RecycleBinInfo } from '../../types';
+import { useTranslation } from '../../locales';
 
 interface RecycleBinConfirmModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export const RecycleBinConfirmModal: React.FC<RecycleBinConfirmModalProps> = ({
   binInfo,
   isLoading = false,
 }) => {
+  const { t } = useTranslation();
   const sizeFormatted = binInfo ? formatBytes(binInfo.totalSizeBytes) : '0 B';
   const itemCount = binInfo?.itemCount ?? 0;
 
@@ -26,8 +28,8 @@ export const RecycleBinConfirmModal: React.FC<RecycleBinConfirmModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Svuota Cestino di Windows"
-      subtitle="Conferma eliminazione definitiva dei file cestinati"
+      title={t('wt_bin_modal_title')}
+      subtitle={t('wt_bin_modal_subtitle')}
       maxWidth="480px"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -44,8 +46,7 @@ export const RecycleBinConfirmModal: React.FC<RecycleBinConfirmModalProps> = ({
         >
           <AlertTriangle size={24} color="var(--accent-ruby, #f43f5e)" style={{ flexShrink: 0 }} />
           <div style={{ fontSize: '0.85rem', color: 'var(--text-primary, #f1f5f9)', lineHeight: 1.4 }}>
-            <strong>Operazione irreversibile:</strong> tutti gli elementi presenti nel Cestino verranno
-            eliminati definitivamente dal disco e non potranno più essere ripristinati.
+            <strong>{t('wt_bin_modal_warn_strong')}</strong> {t('wt_bin_modal_warn_rest')}
           </div>
         </div>
 
@@ -62,7 +63,7 @@ export const RecycleBinConfirmModal: React.FC<RecycleBinConfirmModalProps> = ({
         >
           <div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)', textTransform: 'uppercase' }}>
-              Elementi nel Cestino
+              {t('wt_bin_modal_items_label')}
             </div>
             <div style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--text-primary, #f1f5f9)', marginTop: '2px' }}>
               {itemCount}
@@ -70,7 +71,7 @@ export const RecycleBinConfirmModal: React.FC<RecycleBinConfirmModalProps> = ({
           </div>
           <div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)', textTransform: 'uppercase' }}>
-              Spazio Occupato
+              {t('wt_bin_modal_size_label')}
             </div>
             <div style={{ fontSize: '1.25rem', fontWeight: 600, color: 'var(--accent-cyan, #38bdf8)', marginTop: '2px' }}>
               {sizeFormatted}
@@ -80,7 +81,7 @@ export const RecycleBinConfirmModal: React.FC<RecycleBinConfirmModalProps> = ({
 
         <div className="modal-actions" style={{ marginTop: '8px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isLoading}>
-            Annulla
+            {t('action_cancel')}
           </button>
           <button
             type="button"
@@ -90,7 +91,7 @@ export const RecycleBinConfirmModal: React.FC<RecycleBinConfirmModalProps> = ({
             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
             <Trash2 size={15} />
-            {isLoading ? 'Svuotamento in corso...' : 'Svuota Cestino Definitivamente'}
+            {isLoading ? t('wt_bin_modal_emptying') : t('wt_bin_modal_confirm_btn')}
           </button>
         </div>
       </div>

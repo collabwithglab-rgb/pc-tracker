@@ -1553,7 +1553,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // --- AZIONI REGISTRO MANUTENZIONE (SESSIONE 4) ---
 
   const addMaintenanceEntry = async (input: MaintenanceEntryInput): Promise<MaintenanceEntry> => {
-    const validation = validateMaintenanceEntry(input);
+    const validation = validateMaintenanceEntry(input, lang);
     if (!validation.isValid) {
       const firstError = Object.values(validation.errors)[0] || tr('store_maintenance_invalid');
       showNotification('error', firstError);
@@ -1596,7 +1596,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     }
 
     const merged = { ...existing, ...updates };
-    const validation = validateMaintenanceEntry(merged);
+    const validation = validateMaintenanceEntry(merged, lang);
     if (!validation.isValid) {
       const firstError = Object.values(validation.errors)[0] || tr('store_maintenance_invalid');
       showNotification('error', firstError);
@@ -1639,7 +1639,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // --- AZIONI TUNING JOURNAL (SESSIONE 4) ---
 
   const addTuningProfile = async (input: TuningProfileInput): Promise<TuningProfile> => {
-    const validation = validateTuningProfile(input);
+    const validation = validateTuningProfile(input, lang);
     if (!validation.isValid) {
       const firstError = Object.values(validation.errors)[0] || tr('store_tuning_invalid');
       showNotification('error', firstError);
@@ -1683,7 +1683,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     }
 
     const merged = { ...existing, ...updates };
-    const validation = validateTuningProfile(merged);
+    const validation = validateTuningProfile(merged, lang);
     if (!validation.isValid) {
       const firstError = Object.values(validation.errors)[0] || tr('store_tuning_invalid');
       showNotification('error', firstError);

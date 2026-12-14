@@ -15,17 +15,17 @@ export const TUNING_TYPE_LABELS: Record<TuningType, string> = {
   gpu_undervolt: 'GPU Undervolt',
   power_limit: 'Power Limit (TDP/PPT)',
   memory_xmp_expo: 'RAM XMP / EXPO',
-  fan_profile: 'Curva Ventole / Flusso',
-  custom: 'Tuning Personalizzato',
+  fan_profile: 'Fan Curve / Airflow',
+  custom: 'Custom Tuning',
 };
 
 export type TuningStability = 'daily' | 'stable' | 'testing' | 'unstable';
 
 export const TUNING_STABILITY_LABELS: Record<TuningStability, string> = {
-  daily: 'Profilo Giornaliero (Daily)',
-  stable: 'Completamente Stabile',
-  testing: 'In Fase di Test / Validazione',
-  unstable: 'Instabile / Crash Rilevati',
+  daily: 'Daily Profile',
+  stable: 'Fully Stable',
+  testing: 'Testing / Validation',
+  unstable: 'Unstable / Crashes Detected',
 };
 
 export interface TuningBenchmarkRecord {

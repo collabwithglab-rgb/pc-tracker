@@ -1,4 +1,7 @@
 import { ScanNowResult } from '../types/windowsTools';
+import { SupportedLocale } from '../types';
+import { translate } from '../locales/translator';
+import { getBcp47 } from '../locales/registry';
 
 /**
  * Converte byte in formato leggibile standard (B, KB, MB, GB, TB) con precisione a 1 decimale.
@@ -26,11 +29,15 @@ export function computeDriveUsagePercentage(freeBytes: number, totalBytes: numbe
 /**
  * Formatta la durata di esecuzione in secondi o millisecondi (es. "4,2 s" o "350 ms").
  */
-export function formatDurationMs(ms: number): string {
+export function formatDurationMs(ms: number, locale: SupportedLocale = 'it'): string {
   if (isNaN(ms) || ms < 0) return '0 ms';
   if (ms >= 1000) {
     const sec = ms / 1000;
-    return `${sec.toFixed(1).replace('.', ',')} s`;
+    const formatted = new Intl.NumberFormat(getBcp47(locale), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(sec);
+    return `${formatted} s`;
   }
   return `${Math.round(ms)} ms`;
 }
@@ -40,7 +47,8 @@ export function formatDurationMs(ms: number): string {
  * le eventuali azioni consigliate all'utente (senza mai applicare nulla in automatico).
  */
 export function evaluateScanNowRecommendations(
-  scan: Partial<ScanNowResult>
+  scan: Partial<ScanNowResult>,
+  locale: SupportedLocale = 'it'
 ): ScanNowResult['recommendedActions'] {
   const actions: ScanNowResult['recommendedActions'] = [];
 
@@ -50,8 +58,8 @@ export function evaluateScanNowRecommendations(
     for (const d of ssdDrives) {
       actions.push({
         id: `trim-${d.driveLetter}`,
-        title: `Esegui TRIM su unità ${d.driveLetter}`,
-        description: `Invia il comando TRIM per informare il controller SSD (${d.friendlyName || d.driveLetter}) dei blocchi non più utilizzati.`,
+        title: translate(locale, 'wt_scan_trim_title', { drive: d.driveLetter }),
+        description: translate(locale, 'wt_scan_trim_desc', { target: d.friendlyName || d.driveLetter }),
         actionType: 'trim',
         driveLetter: d.driveLetter,
       });
@@ -63,8 +71,11 @@ export function evaluateScanNowRecommendations(
     // Più di 50 MB nel cestino
     actions.push({
       id: 'clean-recycle-bin',
-      title: 'Svuota Cestino di Windows',
-      description: `Nel Cestino sono presenti ${formatBytes(scan.recycleBin.totalSizeBytes)} (${scan.recycleBin.itemCount} elementi) che possono essere eliminati definitivamente.`,
+      title: translate(locale, 'wt_scan_bin_title'),
+      description: translate(locale, 'wt_scan_bin_desc', {
+        size: formatBytes(scan.recycleBin.totalSizeBytes),
+        count: scan.recycleBin.itemCount,
+      }),
       actionType: 'clean_recycle_bin',
     });
   }
@@ -75,8 +86,8 @@ export function evaluateScanNowRecommendations(
     if (cDrive && computeDriveUsagePercentage(cDrive.freeBytes, cDrive.totalBytes) > 85) {
       actions.push({
         id: 'open-cleanmgr',
-        title: 'Apri Pulizia disco di Windows',
-        description: `L'unità di sistema C: è occupata per più dell'85%. Avvia Pulizia disco nativa per liberare spazio.`,
+        title: translate(locale, 'wt_scan_cleanmgr_title'),
+        description: translate(locale, 'wt_scan_cleanmgr_desc'),
         actionType: 'open_cleanmgr',
         driveLetter: 'C:',
       });
@@ -87,8 +98,8 @@ export function evaluateScanNowRecommendations(
   if (scan.systemFilesStatus === 'corrupted') {
     actions.push({
       id: 'sfc-repair-notice',
-      title: 'Anomalie rilevate nei file di sistema Windows',
-      description: 'La verifica non-distruttiva ha riscontrato file di sistema danneggiati. Si consiglia una verifica approfondita.',
+      title: translate(locale, 'wt_scan_sfc_title'),
+      description: translate(locale, 'wt_scan_sfc_desc'),
       actionType: 'sfc_scan',
     });
   }
@@ -99,7 +110,10 @@ export function evaluateScanNowRecommendations(
 /**
  * Classifica lo stato di salute di un'unità fisica basandosi su parametri S.M.A.R.T. e contatori di affidabilità.
  */
-export function classifyDiskHealth(smart: import('../types/windowsTools').DiskSmartHealth): {
+export function classifyDiskHealth(
+  smart: import('../types/windowsTools').DiskSmartHealth,
+  locale: SupportedLocale = 'it'
+): {
   status: 'healthy' | 'warning' | 'critical';
   label: string;
   badgeClass: string;
@@ -113,7 +127,7 @@ export function classifyDiskHealth(smart: import('../types/windowsTools').DiskSm
   if (!isHealthyStr || isCriticalWear) {
     return {
       status: 'critical',
-      label: 'Attenzione Critica',
+      label: translate(locale, 'wt_disk_critical'),
       badgeClass: 'badge-ruby',
     };
   }
@@ -121,39 +135,42 @@ export function classifyDiskHealth(smart: import('../types/windowsTools').DiskSm
   if (hasErrors || isOverheating || isHighWear) {
     return {
       status: 'warning',
-      label: 'Monitorare',
+      label: translate(locale, 'wt_disk_warning'),
       badgeClass: 'badge-amber',
     };
   }
 
   return {
     status: 'healthy',
-    label: 'Ottimo / Integro',
+    label: translate(locale, 'wt_disk_healthy'),
     badgeClass: 'badge-emerald',
   };
 }
 
 /**
- * Formatta la temperatura in gradi Celsius o restituisce 'N/D'.
+ * Formatta la temperatura in gradi Celsius o restituisce 'N/D' localizzato.
  */
-export function formatTemperatureCelsius(temp?: number): string {
-  if (temp === undefined || isNaN(temp)) return 'N/D';
+export function formatTemperatureCelsius(temp?: number, locale: SupportedLocale = 'it'): string {
+  if (temp === undefined || isNaN(temp)) return translate(locale, 'common_na');
   return `${Math.round(temp)}°C`;
 }
 
 /**
  * Formatta la percentuale di usura (Wear) riportata dal controller SSD.
  */
-export function formatWearPercentage(wear?: number): string {
-  if (wear === undefined || isNaN(wear)) return 'N/D';
+export function formatWearPercentage(wear?: number, locale: SupportedLocale = 'it'): string {
+  if (wear === undefined || isNaN(wear)) return translate(locale, 'common_na');
   const remaining = Math.max(0, 100 - wear);
-  return `${wear}% consumato (${remaining}% vita residua)`;
+  return translate(locale, 'wt_smart_wear_fmt', { wear, remaining });
 }
 
 /**
  * Valuta l'audit di sicurezza e kernel restituendo un punteggio e le eventuali raccomandazioni.
  */
-export function evaluateSecurityAuditStatus(audit: import('../types/windowsTools').SecurityAuditData): {
+export function evaluateSecurityAuditStatus(
+  audit: import('../types/windowsTools').SecurityAuditData,
+  locale: SupportedLocale = 'it'
+): {
   isOptimal: boolean;
   score: number;
   maxScore: number;
@@ -166,31 +183,31 @@ export function evaluateSecurityAuditStatus(audit: import('../types/windowsTools
   if (audit.secureBootEnabled) {
     score += 1;
   } else {
-    recommendations.push('Secure Boot non attivo: abilitalo nel BIOS UEFI per proteggere il bootloader.');
+    recommendations.push(translate(locale, 'wt_sec_rec_secureboot'));
   }
 
   if (audit.tpmPresent && audit.tpmReady) {
     score += 1;
   } else {
-    recommendations.push('Modulo TPM 2.0 assente o non pronto: richiesto per sicurezza Windows 11 e BitLocker.');
+    recommendations.push(translate(locale, 'wt_sec_rec_tpm'));
   }
 
   if (audit.vbsRunning) {
     score += 1;
   } else {
-    recommendations.push('Virtualization-Based Security (VBS) non attiva: abilitala per isolamento kernel hardware.');
+    recommendations.push(translate(locale, 'wt_sec_rec_vbs'));
   }
 
   if (audit.hvciRunning) {
     score += 1;
   } else {
-    recommendations.push('Integrità Memoria (HVCI) non attiva: protegge il kernel da iniezioni di codice nocivo.');
+    recommendations.push(translate(locale, 'wt_sec_rec_hvci'));
   }
 
   if (audit.hostsFileClean) {
     score += 1;
   } else {
-    recommendations.push(`File hosts contiene ${audit.hostsCustomEntriesCount} regole custom: verifica che non vi siano dirottamenti.`);
+    recommendations.push(translate(locale, 'wt_sec_rec_hosts', { count: audit.hostsCustomEntriesCount }));
   }
 
   return {

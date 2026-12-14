@@ -36,7 +36,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
   componentName,
   onShowNotification,
 }) => {
-  const { t } = useTranslation();
+  const { t, currentLocale } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   if (!profile) return null;
@@ -44,7 +44,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
   const stabBadge = getTuningStabilityBadgeClass(profile.stability);
   const paramEntries = Object.entries(profile.parameters || {});
 
-  const markdownContent = generateBiosParameterCardMarkdown(profile, componentName);
+  const markdownContent = generateBiosParameterCardMarkdown(profile, componentName, currentLocale);
 
   const handleCopyMarkdown = async () => {
     try {
@@ -52,10 +52,10 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
         await navigator.clipboard.writeText(markdownContent);
       }
       setCopied(true);
-      onShowNotification?.('success', 'Scheda parametri BIOS copiata in Markdown negli appunti.');
+      onShowNotification?.('success', t('bios_modal_copy_ok'));
       setTimeout(() => setCopied(false), 2200);
     } catch {
-      onShowNotification?.('error', 'Impossibile copiare negli appunti.');
+      onShowNotification?.('error', t('bios_modal_copy_err'));
     }
   };
 
@@ -71,9 +71,9 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      onShowNotification?.('success', 'File Markdown scaricato con successo.');
+      onShowNotification?.('success', t('bios_modal_dl_ok'));
     } catch {
-      onShowNotification?.('error', 'Errore durante il download del file.');
+      onShowNotification?.('error', t('bios_modal_dl_err'));
     }
   };
 
@@ -85,8 +85,8 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Scheda Parametri BIOS & Hardware"
-      subtitle="Report esportabile dei parametri di setup, timing, tensioni e stabilità"
+      title={t('bios_modal_title')}
+      subtitle={t('bios_modal_subtitle')}
       maxWidth="720px"
     >
       <div className="bios-card-printable-container" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -106,7 +106,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
           }}
         >
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            Esporta o stampa la configurazione verificata:
+            {t('bios_modal_export_hint')}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -114,33 +114,33 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={handleCopyMarkdown}
-              title="Copia in formato Markdown"
+              title={t('bios_modal_copy_tip')}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem' }}
             >
               {copied ? <Check size={13} color="var(--accent-emerald)" /> : <Copy size={13} />}
-              <span>{copied ? 'Copiato!' : 'Copia Markdown'}</span>
+              <span>{copied ? t('action_copied') : t('bios_modal_copy_btn')}</span>
             </button>
 
             <button
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={handleDownloadMarkdown}
-              title="Scarica documento .md"
+              title={t('bios_modal_dl_tip')}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem' }}
             >
               <Download size={13} />
-              <span>Scarica .md</span>
+              <span>{t('exp_download_md_btn')}</span>
             </button>
 
             <button
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={handlePrint}
-              title="Stampa scheda o salva come PDF dal browser"
+              title={t('bios_modal_print_tip')}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem' }}
             >
               <Printer size={13} />
-              <span>Stampa / PDF</span>
+              <span>{t('exp_tab_print')}</span>
             </button>
           </div>
         </div>
@@ -190,7 +190,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
               {componentName && (
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Cpu size={14} color="var(--accent-primary)" />
-                  <span>Componente: <strong>{componentName}</strong></span>
+                  <span>{t('bios_modal_comp_prefix')} <strong>{componentName}</strong></span>
                 </div>
               )}
             </div>
@@ -198,7 +198,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                 <Calendar size={13} />
-                <span>Data: <strong style={{ color: 'var(--text-secondary)' }}>{profile.date}</strong></span>
+                <span>{t('bios_modal_date_prefix')} <strong style={{ color: 'var(--text-secondary)' }}>{profile.date}</strong></span>
               </div>
               {profile.biosVersion && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--accent-primary)' }}>
@@ -213,12 +213,12 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
           <div>
             <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Sliders size={15} color="var(--accent-primary)" />
-              <span>Parametri Tecnici Registrati ({paramEntries.length})</span>
+              <span>{t('bios_modal_params_count', { count: paramEntries.length })}</span>
             </div>
 
             {paramEntries.length === 0 ? (
               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic', padding: '8px 0' }}>
-                Nessun parametro specifico inserito.
+                {t('bios_modal_no_params')}
               </div>
             ) : (
               <div
@@ -232,10 +232,10 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
                   <thead>
                     <tr style={{ background: 'var(--bg-input)', borderBottom: '1px solid var(--border-subtle)' }}>
                       <th style={{ textAlign: 'left', padding: '8px 12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                        Parametro
+                        {t('bios_modal_param_col')}
                       </th>
                       <th style={{ textAlign: 'right', padding: '8px 12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                        Valore Configurato
+                        {t('bios_modal_val_configured_col')}
                       </th>
                     </tr>
                   </thead>
@@ -267,7 +267,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Thermometer size={15} color="var(--accent-amber)" />
-                <span>Rilevamenti Termici & Consumi</span>
+                <span>{t('bios_modal_telemetry_title')}</span>
               </div>
 
               <div
@@ -279,7 +279,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
               >
                 {profile.temperatures?.idle !== undefined && (
                   <div style={{ padding: '8px 12px', background: 'var(--bg-input)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>TEMP IDLE</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{t('bios_modal_idle_up')}</div>
                     <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
                       {profile.temperatures.idle}°C
                     </div>
@@ -287,7 +287,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
                 )}
                 {profile.temperatures?.load !== undefined && (
                   <div style={{ padding: '8px 12px', background: 'var(--bg-input)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>TEMP LOAD</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{t('bios_modal_load_up')}</div>
                     <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--accent-ruby)', fontFamily: 'var(--font-mono)' }}>
                       {profile.temperatures.load}°C
                     </div>
@@ -295,7 +295,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
                 )}
                 {profile.temperatures?.ambient !== undefined && (
                   <div style={{ padding: '8px 12px', background: 'var(--bg-input)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>TEMPERATURA AMBIENTE</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{t('bios_modal_ambient_up')}</div>
                     <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
                       {profile.temperatures.ambient}°C
                     </div>
@@ -305,7 +305,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
                   <div style={{ padding: '8px 12px', background: 'var(--bg-input)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
                     <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <Zap size={11} color="var(--accent-amber)" />
-                      <span>POTENZA OSSERVATA</span>
+                      <span>{t('bios_modal_power_up')}</span>
                     </div>
                     <div style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--accent-amber)', fontFamily: 'var(--font-mono)' }}>
                       {profile.observedPowerWatts} W
@@ -321,7 +321,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <Award size={15} color="var(--accent-emerald)" />
-                <span>Benchmark Registrati</span>
+                <span>{t('bios_modal_bench_title')}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {profile.benchmarks.map((b, idx) => (
@@ -360,7 +360,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
             <div style={{ paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
               <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '5px' }}>
                 <FileText size={13} />
-                <span>Note di Configurazione & Stabilità:</span>
+                <span>{t('bios_modal_notes_label')}</span>
               </div>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>
                 {profile.notes}
@@ -372,7 +372,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
         {/* Footer Modal */}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
           <button type="button" className="btn btn-secondary" onClick={onClose}>
-            Chiudi
+            {t('action_close')}
           </button>
         </div>
       </div>

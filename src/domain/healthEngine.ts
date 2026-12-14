@@ -2329,13 +2329,18 @@ export function getFindingSemanticRank(finding: HealthFinding): number {
  * Normalizza il wording di evidenze e spiegazioni per garantire anti-causalità assoluta (FASE 8).
  * Sostituisce espressioni categoriche temporali non dimostrate con formule neutre.
  */
-export function sanitizeCorrelationWording(text?: string | null): string {
+export function sanitizeCorrelationWording(
+  text?: string | null,
+  locale: SupportedLocale = 'it'
+): string {
   if (!text) return '';
+  const cpuTuningNeutral = translate(locale, 'health_sanitize_cpu_tuning');
+  const coexistenceNeutral = translate(locale, 'health_sanitize_coexistence');
   return text
-    .replace(/profilo undervolt attivo/gi, 'profilo di tuning CPU presente nel contesto di analisi')
-    .replace(/profilo di undervolt attivo/gi, 'profilo di tuning CPU presente nel contesto di analisi')
-    .replace(/undervolt attivo/gi, 'profilo di tuning CPU presente nel contesto di analisi')
-    .replace(/coincidenza temporale/gi, 'coesistenza nel contesto di analisi');
+    .replace(/profilo undervolt attivo/gi, cpuTuningNeutral)
+    .replace(/profilo di undervolt attivo/gi, cpuTuningNeutral)
+    .replace(/undervolt attivo/gi, cpuTuningNeutral)
+    .replace(/coincidenza temporale/gi, coexistenceNeutral);
 }
 
 const STRENGTH_SORT_ORDER: Record<CorrelationStrength, number> = {
