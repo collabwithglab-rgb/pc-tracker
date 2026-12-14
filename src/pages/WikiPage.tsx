@@ -421,7 +421,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
       </section>
 
       {/* 2. Categorie a Chips Orizzontali con Tasto Salvati */}
-      <div className="wiki-category-chips" role="tablist" aria-label="Categorie Wiki">
+      <div className="wiki-category-chips" role="tablist" aria-label={t('wiki_categories_aria')}>
         {/* Chip Filtro Preferiti */}
         <button
           type="button"

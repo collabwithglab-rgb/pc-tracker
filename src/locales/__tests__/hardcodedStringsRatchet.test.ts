@@ -10,7 +10,8 @@ const SRC = path.join(ROOT, 'src');
 const EXCLUDE = [
   /__tests__/,
   /[\\/]locales[\\/]/,
-  /wikiData(En)?\.ts$/,
+  /wikiData(En|Es|Fr|De|Zh)?\.ts$/,
+  /[\\/]changelogs[\\/]/,
   /changelog\.ts$/,
   /\.d\.ts$/,
 ];

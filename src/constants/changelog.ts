@@ -8,6 +8,13 @@
  * - wikiUrl: predisposizione per collegare la Mini-Wiki e le guide della release
  */
 
+import type { SupportedLocale } from '../types';
+import { APP_CHANGELOG_EN } from './changelogs/en';
+import { APP_CHANGELOG_ES } from './changelogs/es';
+import { APP_CHANGELOG_FR } from './changelogs/fr';
+import { APP_CHANGELOG_DE } from './changelogs/de';
+import { APP_CHANGELOG_ZH } from './changelogs/zh';
+
 export interface ChangelogItem {
   title: string;
   description: string;
@@ -484,11 +491,32 @@ export const APP_CHANGELOG: ReleaseChangelog[] = [
   },
 ];
 
+const CHANGELOG_BY_LOCALE: Record<SupportedLocale, ReleaseChangelog[]> = {
+  it: APP_CHANGELOG,
+  en: APP_CHANGELOG_EN,
+  es: APP_CHANGELOG_ES,
+  fr: APP_CHANGELOG_FR,
+  de: APP_CHANGELOG_DE,
+  zh: APP_CHANGELOG_ZH,
+};
+
 /**
- * Restituisce le note di rilascio per la versione specificata, o l'ultima disponibile come fallback.
+ * Restituisce l'elenco completo dei changelog nella lingua richiesta (default: 'it').
  */
-export function getChangelogForVersion(version: string): ReleaseChangelog {
+export function getAppChangelog(locale: SupportedLocale = 'it'): ReleaseChangelog[] {
+  return CHANGELOG_BY_LOCALE[locale] || APP_CHANGELOG;
+}
+
+/**
+ * Restituisce le note di rilascio per la versione specificata nella lingua richiesta,
+ * o l'ultima disponibile come fallback.
+ */
+export function getChangelogForVersion(
+  version: string,
+  locale: SupportedLocale = 'it'
+): ReleaseChangelog {
+  const list = getAppChangelog(locale);
   const cleanVersion = version.startsWith('v') ? version.substring(1) : version;
-  const found = APP_CHANGELOG.find((c) => c.version === cleanVersion);
-  return found || APP_CHANGELOG[0];
+  const found = list.find((c) => c.version === cleanVersion);
+  return found || list[0];
 }

@@ -8,7 +8,7 @@ import {
   Check,
 } from 'lucide-react';
 import { Modal } from './Modal';
-import { APP_CHANGELOG, getChangelogForVersion, ReleaseChangelog } from '../../constants/changelog';
+import { getAppChangelog, getChangelogForVersion, ReleaseChangelog } from '../../constants/changelog';
 import { APP_VERSION } from '../../constants/version';
 import { useTranslation } from '../../locales';
 
@@ -25,7 +25,7 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
   initialVersion = APP_VERSION,
   onOpenWikiArticle,
 }) => {
-  const { t, formatDate } = useTranslation();
+  const { t, currentLocale, formatDate } = useTranslation();
   const [selectedVersion, setSelectedVersion] = useState<string>(initialVersion);
 
   // Sincronizza la versione selezionata all'apertura
@@ -35,7 +35,8 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
     }
   }, [isOpen, initialVersion]);
 
-  const currentChangelog: ReleaseChangelog = getChangelogForVersion(selectedVersion);
+  const localizedChangelog = getAppChangelog(currentLocale);
+  const currentChangelog: ReleaseChangelog = getChangelogForVersion(selectedVersion, currentLocale);
 
   const handleConfirm = () => {
     try {
@@ -66,11 +67,11 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
     >
       <div className="whatsnew-modal-content">
         {/* Selettore rapido versioni per consultare anche i changelog passati */}
-        {APP_CHANGELOG.length > 1 && (
+        {localizedChangelog.length > 1 && (
           <div className="whatsnew-version-tabs-row">
             <span className="whatsnew-version-tabs-label">{t('whats_new_version_label')}</span>
             <div className="whatsnew-version-tabs-container">
-              {APP_CHANGELOG.map((rel) => {
+              {localizedChangelog.map((rel) => {
                 const isSelected = rel.version === currentChangelog.version;
                 const isCurrentInstalled = rel.version === APP_VERSION;
                 return (

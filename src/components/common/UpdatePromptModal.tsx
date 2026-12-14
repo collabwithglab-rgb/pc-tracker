@@ -39,9 +39,9 @@ export const UpdatePromptModal: React.FC<UpdatePromptModalProps> = ({
   onOpenChangelog,
   onOpenWikiArticle,
 }) => {
-  const { t, formatDate } = useTranslation();
-  const newVersion = updateInfo.newVersion || 'Nuova';
-  const matchingChangelog = getChangelogForVersion(newVersion);
+  const { t, currentLocale, formatDate } = useTranslation();
+  const newVersion = updateInfo.newVersion || t('update_prompt_new_version_fallback');
+  const matchingChangelog = getChangelogForVersion(newVersion, currentLocale);
   const isChangelogAvailable = matchingChangelog.version === newVersion.replace(/^v/, '');
 
   const handleSkip = () => {

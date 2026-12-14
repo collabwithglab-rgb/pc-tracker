@@ -204,4 +204,20 @@ describe('Wiki Engine & Knowledge Base Suite', () => {
     expect(stats.categoryCounts.releases).toBeGreaterThanOrEqual(4);
     expect(stats.badgeCounts.RELEASE).toBeGreaterThanOrEqual(4);
   });
+
+  it('should generate localized release guides and clipboard markdown in all 6 languages', () => {
+    const locales = ['it', 'en', 'es', 'fr', 'de', 'zh'] as const;
+    const titles = locales.map((loc) => {
+      const arts = getAllWikiArticles(loc);
+      const rel = arts.find((a) => a.id === 'release-v1.0.0');
+      expect(rel).toBeDefined();
+      return rel!.title;
+    });
+    expect(new Set(titles).size).toBe(6);
+
+    const sampleArticle = WIKI_ARTICLES.find((a) => a.id === 'glossary-cas-latency')!;
+    const clipOutputs = locales.map((loc) => formatArticleForClipboard(sampleArticle, loc));
+    expect(new Set(clipOutputs).size).toBe(6);
+    expect(clipOutputs[5]).toContain('实用建议');
+  });
 });

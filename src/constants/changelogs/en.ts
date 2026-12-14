@@ -1,0 +1,459 @@
+import type { ReleaseChangelog } from '../changelog';
+
+export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
+  {
+    version: '1.0.0',
+    date: '2026-12-14',
+    title: 'PC Tracker 1.0 — AI Assistant Hub, Coding Agent Bridge, Dual-Layer UI & 6 Languages',
+    summary:
+      'First official major release of PC Tracker (with clean historical renumbering 0.1 → 0.5.1 → 1.0.0). Introduces the 100% local-first, zero-API-key AI ecosystem ("Ask Your AI" + AiChangeSet v1 + Local AI Workspace Bridge for Antigravity, Claude Code and Codex), the new dual-layer interface (Overview / Detailed), complete 6-language support, recurring maintenance routines, and deep architectural hardening. In progress for upcoming releases (v1.1+): Phase 3 — Local Live MCP Bridge (stdio + Windows Named Pipe) for live interaction directly from coding agents.',
+    wikiArticleId: 'release-v1.0.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Zero-Friction AI Assistant Hub ("Ask Your AI" without an API Key)',
+        description:
+          'Generate context-aware prompts for 4 scenarios (PC setup, upgrades, diagnostics/care, preferences & routines) including your compact rig state and live hardware scan. Paste answers from ChatGPT, Gemini, or Claude to inspect a deterministic Diff Preview (AiChangeSet v1) with granular selection, schema auto-repair, and atomic ACID commit to IndexedDB.',
+        tag: 'AI Hub',
+      },
+      {
+        title: 'Local AI Workspace Bridge for Antigravity, Claude Code & Codex',
+        description:
+          '1-click sync of a local workspace folder complete with AGENTS.md, CLAUDE.md, dynamically generated JSON Schema, context/rig-state.json, system-facts.json, skills, and an inbox/ folder for *.pctracker-patch.json files with Human-in-the-Loop review, global drag-and-drop, and automatic archiving.',
+        tag: 'Coding Agents',
+      },
+      {
+        title: 'Dual-Layer Interface (Overview vs Detailed)',
+        description:
+          'New calm Overview mode (4 core sections, minimal header, clean dashboard) alongside the full Detailed mode with all 10 sections, collapsible sidebar, translucent surfaces, and zero cognitive overload.',
+        tag: 'Interface',
+      },
+      {
+        title: 'Full 6-Language Support (IT, EN, ES, FR, DE, ZH)',
+        description:
+          'Complete localization with 1:1 key parity (over 3,000 keys per language), real-time multi-currency formatting, and automated guardrails against hardcoded strings.',
+        tag: 'i18n',
+      },
+      {
+        title: 'Recurring Maintenance Routines & Extended Scheduler',
+        description:
+          'Define and manage custom recurring routines (e.g., filter cleaning, S.M.A.R.T. checks, backups) configurable either manually or via AI patches and integrated into scheduler reminders.',
+        tag: 'Maintenance',
+      },
+    ],
+    improved: [
+      {
+        title: 'Official Versioning Realignment (0.x → v1.0.0)',
+        description:
+          'Pre-1.0 releases have been cleanly renumbered from v0.1.0 through v0.5.1 (formerly v3.1.0–v3.2.1), establishing this build as stable PC Tracker v1.0.0. Note: users coming from legacy v3.2.1 only need to install v1.0.0 manually once; local data stays intact and automatic updates resume from v1.0.0 onward.',
+        tag: 'Release',
+      },
+      {
+        title: 'Repository Maps for AI & Technical Skills',
+        description:
+          'Added AGENTS.md, CLAUDE.md, 3 operational playbooks in .agent/skills/, and architectural documentation in docs/ai-integration.md to streamline AI-assisted contributions and automation.',
+        tag: 'Docs & AI',
+      },
+      {
+        title: 'Roadmap v1.1+ (In Progress): Phase 3 — Live MCP Bridge',
+        description:
+          'Phase 3 of AI integration is already being designed: a local MCP server (stdio + Windows Named Pipe to Tauri) enabling authorized coding agents to query live telemetry, Win32 diagnostics, and prepare verified patches in real time.',
+        tag: 'Roadmap',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Elimination of Import Cycles across Domain, Locales & Storage',
+        description:
+          'Removed latent barrel-file circular imports between pure domain engines, localization, and backupService, bringing the verification suite to 100% green across Vitest and Rust unit tests.',
+        tag: 'Architecture',
+      },
+      {
+        title: 'Auto-Updater Hardening, Responsive Header & Visual QA',
+        description:
+          'Hardened timeouts, Tauri 2 updater IPC error handling, React hook ordering, dropdown z-index layering, and Quick Setup spacing on compact viewports.',
+        tag: 'Stability',
+      },
+    ],
+  },
+  {
+    version: '0.5.1',
+    date: '2026-10-04',
+    title: 'Desktop Hotfix Release — Startup Protocol & NSIS Packaging Resolution',
+    summary:
+      'Maintenance hotfix for the Windows desktop binary: resolved a startup issue that could trigger localhost connection errors, removed residual test binaries from the installer package, and consolidated the custom-protocol feature for 100% standalone offline execution.',
+    wikiArticleId: 'release-v0.5.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [],
+    improved: [
+      {
+        title: 'Desktop Startup & Embedded Custom Protocol',
+        description:
+          'Fixed the unintended fallback to localhost:3000 in production by permanently enabling Tauri custom-protocol and embedding web assets directly into the native binary.',
+        tag: 'Desktop',
+      },
+      {
+        title: 'Installer Cleanup & Windows Shortcuts',
+        description:
+          'Removed the verify_facts test binary from the build directory so Desktop and Start Menu shortcuts always point exclusively to the main pc-tracker.exe application.',
+        tag: 'Packaging',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Localhost Connection Error Fix (ERR_CONNECTION_REFUSED)',
+        description:
+          'Eliminated the WebView2 error screen caused by the missing custom-protocol feature flag in the compiled binary.',
+        tag: 'Bugfix',
+      },
+      {
+        title: 'Eliminated PowerShell Flash on Launch',
+        description:
+          'Removed the stray test console binary that was mistakenly launched instead of the PC Tracker GUI.',
+        tag: 'Bugfix',
+      },
+    ],
+  },
+  {
+    version: '0.5.0',
+    date: '2026-10-04',
+    title: 'PC Care Center Full Release — Deep Diagnostics, Hardware Intelligence & Smart Maintenance',
+    summary:
+      'Full stable release of PC Tracker completing all 12 development phases. PC Care Center adds AMD Radeon GPU telemetry (ADL FFI), CfgMgr32 hardware fault detection, commit-charge memory guard, native WHEA & Kernel-Power 41 event correlation, SCM services inspection, display & WASAPI audio diagnostics, Ethernet link speed checks, and native Wi-Fi signal analysis.',
+    wikiArticleId: 'release-v0.5.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'AMD Radeon Telemetry & Hotspot Monitoring',
+        description:
+          'Native FFI integration with AMD Display Library (ADL) to monitor VRAM/Core clocks, GPU load, Edge and Hotspot (Tjunction) temperatures, and fan speed across AMD Radeon graphics cards.',
+        tag: 'AMD Radeon',
+      },
+      {
+        title: 'Core Hardware Faults & CfgMgr32 Device Error Detection',
+        description:
+          'Real-time Win32 scan to spot faulty drivers and device error codes (Code 43, Code 10, etc.) before they trigger system instability.',
+        tag: 'Diagnostics',
+      },
+      {
+        title: 'Memory Commit Guard & Architecture Power Intelligence',
+        description:
+          'Advanced PSAPI commit-charge monitoring to prevent out-of-memory conditions plus power architecture detection (Desktop vs Laptop) with smart power-plan thresholds.',
+        tag: 'Memory & Power',
+      },
+      {
+        title: 'Deep Event Log Correlation (WHEA, BSOD, Disk)',
+        description:
+          'Inspects Windows system logs for critical WHEA hardware errors (Machine Check/PCIe), Kernel-Power 41 unexpected shutdowns, and NTFS/Disk corruption with smart double-penalty prevention.',
+        tag: 'Event Log',
+      },
+      {
+        title: 'Native Windows Services SCM Catalog',
+        description:
+          'Checks runtime state and startup type of essential Windows services (SysMain, WSearch, WinDefend, BITS, wuauserv) to keep the system running smoothly.',
+        tag: 'Windows Services',
+      },
+      {
+        title: 'Startup Apps Intelligence & Network ICMP Quality',
+        description:
+          'Analyzes auto-start applications (StartupApproved\\Run) by performance impact and runs on-demand latency, jitter, and packet-loss tests against Cloudflare, Google, and OpenDNS.',
+        tag: 'Startup & Network',
+      },
+      {
+        title: 'Display Diagnostics & Audio Latency Intelligence',
+        description:
+          'Detects multi-monitor setups and capped refresh rates (e.g., 144Hz stuck at 60Hz) alongside WASAPI audio engine sample rate and latency analysis.',
+        tag: 'Display & Audio',
+      },
+      {
+        title: 'Network Adapter Link Speed & Wi-Fi Signal Intelligence',
+        description:
+          'Detects Ethernet link downgrades (Gigabit falling back to 100 Mbps) and native Wi-Fi radio metrics (802.11ax/ac standard, 2.4/5/6 GHz band, RSSI dBm, and signal quality).',
+        tag: 'Connectivity',
+      },
+      {
+        title: 'System Care Center Comprehensive Health Report Export',
+        description:
+          'One-click export of the complete system diagnostic report in structured Markdown (.md) and JSON formats aligned with the Local-First philosophy.',
+        tag: 'Report Export',
+      },
+    ],
+    improved: [
+      {
+        title: 'Official Graduation from Beta (v0.5.0 Stable)',
+        description:
+          'All calculation engines, event lifecycle management, Time Travel, Checkpoints, maintenance recommendations, and hardware diagnostics are complete and fully validated.',
+      },
+      {
+        title: 'Refined Design System & Micro-Interactions',
+        description:
+          'Harmonized visual feedback, reactive diagnostic banners with direct remediation actions, and strict adherence to "Anti AI-Slop" and "Less, but better" principles.',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Prevention of Metric Overwrites & Double Diagnostic Penalties',
+        description:
+          'Clean separation between native hardware sensor readings and architectural fallbacks, eliminating false positives in Health Score computation.',
+      },
+    ],
+  },
+  {
+    version: '0.4.0',
+    date: '2026-09-24',
+    title: 'PC Care Center (Beta) — Live Win32/NVML Telemetry, Health & Optimization Engine',
+    summary:
+      'A major milestone for PC Tracker: introducing the PC Care Center with native real-time hardware monitoring (CPU, RAM, NVIDIA GPU via NVML, and Disks), a deterministic rule-based Health Score (0-100), and a proactive optimization hub with transparent actions.',
+    wikiArticleId: 'release-v0.4.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Native Hardware Monitoring & Live Telemetry',
+        description:
+          'High-performance snapshots with Win32 sampling (CPU load via GetSystemTimes, physical & commit memory via GlobalMemoryStatusEx, disks) and dynamic NVIDIA NVML GPU telemetry (VRAM load, temperatures, fans, clocks).',
+        tag: 'Telemetry',
+      },
+      {
+        title: 'Deterministic Health Engine & Health Score (0-100)',
+        description:
+          'Continuous deterministic evaluation of system health: S.M.A.R.T. disk telemetry, RAM saturation, peak temperatures vs Personal Baseline, thermal paste and dust-filter wear, SFC integrity, and Secure Boot.',
+        tag: 'PC Health',
+      },
+      {
+        title: 'Optimization Engine & Personal Baseline',
+        description:
+          'Context-aware optimization recommendations with risk badges (SSD TRIM, Cleanmgr disk cleanup, restore points, SFC repair, DirectX shader cache, and high-performance power plan) paired with your Daily Reference Profile.',
+        tag: 'Optimization',
+      },
+      {
+        title: 'Smart Pause & Resource Guard',
+        description:
+          'Zero-bloat architecture that automatically suspends polling when minimized or in the background, ensuring zero CPU overhead during gaming.',
+        tag: 'Performance',
+      },
+      {
+        title: 'Unified 5-Tab PC Care Center Navigation',
+        description:
+          'Modular layout organized into Overview, Live Monitoring, Maintenance Log, Windows Tools, and Tuning Journal with reactive indicators and deep-link support.',
+        tag: 'Interface',
+      },
+    ],
+    improved: [
+      {
+        title: 'Dashboard Pulse Signal ("PC Care & Health")',
+        description:
+          'Dynamic status pill on the main dashboard displaying overall PC health at a glance with 1-click navigation to remediation.',
+        tag: 'Dashboard',
+      },
+      {
+        title: 'Command Palette Deep Navigation (Ctrl+K)',
+        description:
+          'Added direct commands to jump straight to "PC Care Overview" and "Live Hardware Monitoring".',
+        tag: 'Productivity',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Zero-Mock Architecture & Graceful Fallbacks',
+        description:
+          'Strict elimination of placeholder readings: non-desktop environments or systems without NVIDIA GPUs clearly display "Unavailable" instead of fabricated data.',
+        tag: 'Reliability',
+      },
+      {
+        title: 'Memory Integrity & Zero Database Pollution',
+        description:
+          'Live telemetry stays strictly inside a volatile 30-sample ring buffer, keeping IndexedDB clean and fast as the Single Source of Truth.',
+        tag: 'Stability',
+      },
+    ],
+  },
+  {
+    version: '0.3.0',
+    date: '2026-09-19',
+    title: 'Global Command Palette (Ctrl+K), Rig Comparison & Deep Navigation',
+    summary:
+      'A pivotal release for productivity and hardware analysis: a universal Command Palette to search and jump anywhere in an instant, the Rig Comparison diff engine with cost and power deltas, and a synchronized 3-tier Navigation Foundation.',
+    wikiArticleId: 'release-v0.3.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Global Command Palette (Ctrl+K / Cmd+K)',
+        description:
+          'Spotlight-style interface accessible from any screen to run quick actions, deep-link into sub-tabs, and search real components instantaneously.',
+        tag: 'Productivity',
+      },
+      {
+        title: 'Rig Comparison (Hardware Build Diff)',
+        description:
+          'Point-by-point diff between your Current Rig, frozen historical Checkpoints, or timeline dates with cost deltas (€ and %), part count changes, and Power Budget deltas in Watts (W).',
+        tag: 'Analysis',
+      },
+      {
+        title: 'Navigation Foundation & Deep Tab Navigation',
+        description:
+          'Reactive navigation layer supporting strongly typed NavigationTargets, instant sub-tab synchronization on mounted pages, and contextual return.',
+        tag: 'Navigation',
+      },
+    ],
+    improved: [
+      {
+        title: '1-Click Swap ⇄ Comparison Button',
+        description:
+          'Instantly flips the comparison baseline with immediate mirrored recalculation of all cost and wattage differentials.',
+        tag: 'UX',
+      },
+      {
+        title: 'Direct Entry Points to Rig Comparison',
+        description:
+          'Added "Compare Builds" in the Current Rig header and "Compare with Current Rig" directly inside Checkpoint banners.',
+        tag: 'Interface',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Zero-Cost Build Calculation Resilience',
+        description:
+          'Complete guard against division-by-zero and NaN values on builds with no recorded purchase cost.',
+        tag: 'Reliability',
+      },
+    ],
+  },
+  {
+    version: '0.2.2',
+    date: '2026-09-18',
+    title: 'Hardware Intelligence, Power Budget & Sales Hub',
+    summary:
+      'A major upgrade for PC Tracker introducing complete TDP power-draw monitoring, a professional resale listing generator, and the local Receipt Vault.',
+    wikiArticleId: 'release-v0.2.2',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Power Budget & TDP Draw Estimation',
+        description:
+          'Automatic estimation of peak, typical load, and idle wattage, plus PSU adequacy validation with safety headroom and hardware recommendations.',
+        tag: 'Hardware',
+      },
+      {
+        title: 'Automatic Resale Listing Generator',
+        description:
+          '1-click generation of marketplace-ready listings (Subito.it, eBay, Vinted) with character-compliant titles, verified usage duration, and an AI super-prompt.',
+        tag: 'Marketplace',
+      },
+      {
+        title: 'Warranty Tracking & Receipt Vault',
+        description:
+          'Warranty countdown tracking with human-readable remaining periods and local IndexedDB storage for PDF/image receipts, invoices, and RMA documents.',
+        tag: 'Security',
+      },
+      {
+        title: 'Update Notification System & Release Notes',
+        description:
+          'Pulsing badge when a new release is published on GitHub plus an automatic post-update modal summarizing everything new.',
+        tag: 'System',
+      },
+    ],
+    improved: [
+      {
+        title: 'Auto-Updater with Minisign Ed25519 Cryptographic Verification',
+        description:
+          'Secure verification and installation of Windows desktop updates straight from GitHub Releases with automatic restart.',
+      },
+      {
+        title: 'Reorganized 4-Area Navigation',
+        description:
+          'Refreshed sidebar with dynamic badges for stored components ready to sell and high-contrast visual hierarchy.',
+      },
+      {
+        title: 'Rendering Performance & IndexedDB Stability',
+        description:
+          'Optimized component loading with dedicated indices and isolated transactions to prevent memory stalls.',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Leap-Year Warranty Date Calculation Fix',
+        description:
+          'Resolved an off-by-one calendar drift when computing exact remaining warranty months across leap years.',
+      },
+      {
+        title: 'PDF Preview Rendering in Receipt Vault',
+        description:
+          'Improved cross-browser compatibility for inline PDF invoice previews.',
+      },
+    ],
+  },
+  {
+    version: '0.2.0',
+    date: '2026-09-17',
+    title: 'Time Travel, Checkpoint Engine & Historical Time Machine',
+    summary:
+      'Introducing the hardware Time Machine to travel back in time and reconstruct your exact PC configuration on any historical date.',
+    wikiArticleId: 'release-v0.2.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Time Travel Point-in-Time Rig Reconstruction',
+        description:
+          'Pick any past date on the timeline to inspect the exact set of components installed in your PC on that day.',
+        tag: 'Timeline',
+      },
+      {
+        title: 'Immutable Checkpoints with Frozen Snapshots',
+        description:
+          'Save voluntary historical snapshots of your rig with transparent discrepancy detection against live event history.',
+        tag: 'Backup',
+      },
+    ],
+    improved: [
+      {
+        title: 'Formal 4-Metric Financial Engine',
+        description:
+          'Clear separation between Historical Spend, Sales Recovered, Net Historical Cost, and Current Rig Cost.',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Same-Day Micro-Event Chronological Ordering',
+        description:
+          'Fixed accurate ordering for multiple installs and uninstalls recorded on the same calendar date.',
+      },
+    ],
+  },
+  {
+    version: '0.1.0',
+    date: '2026-09-15',
+    title: 'PC Tracker First Release: Local-First Foundations',
+    summary:
+      'First official release of PC Tracker for managing the complete lifecycle of your computer, hardware parts, spending, and upgrades.',
+    wikiArticleId: 'release-v0.1.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Event-Driven Architecture on IndexedDB',
+        description:
+          'Stable component identities driven by chronological events (Purchase, Install, Uninstall, Sale, Extra Expense).',
+        tag: 'Core',
+      },
+      {
+        title: 'Generational Upgrade Wizard',
+        description:
+          'Guided swap from old to new hardware with automatic net upgrade cost calculation.',
+        tag: 'Hardware',
+      },
+    ],
+    improved: [
+      {
+        title: 'Dark Hardware Enthusiast Design',
+        description:
+          'Cyan, emerald, and ruby functional palette crafted in 100% Vanilla CSS with crisp micro-interactions and zero external UI frameworks.',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Backup JSON Validation',
+        description:
+          'Restore workflow with detailed preview and schema versioning to prevent accidental data overwrites.',
+      },
+    ],
+  },
+];

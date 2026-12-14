@@ -1,0 +1,459 @@
+import type { ReleaseChangelog } from '../changelog';
+
+export const APP_CHANGELOG_ES: ReleaseChangelog[] = [
+  {
+    version: '1.0.0',
+    date: '2026-12-14',
+    title: 'PC Tracker 1.0 — Centro de IA, Puente para Agentes, Interfaz Dual-Layer y 6 Idiomas',
+    summary:
+      'Primera gran versión oficial de PC Tracker (con renumeración histórica limpia 0.1 → 0.5.1 → 1.0.0). Introduce el ecosistema de IA 100 % local-first sin clave API ("Pregunta a tu IA" + AiChangeSet v1 + Puente Local AI Workspace para Antigravity, Claude Code y Codex), la nueva interfaz dual-layer (Resumen / Detallado), soporte completo en 6 idiomas, rutinas de mantenimiento recurrentes y un profundo endurecimiento arquitectónico. En curso para próximas versiones (v1.1+): Fase 3 — Puente MCP local en vivo (stdio + Named Pipe de Windows) para interacción directa desde agentes de programación.',
+    wikiArticleId: 'release-v1.0.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Centro de Asistencia IA sin Fricción ("Pregunta a tu IA" sin API Key)',
+        description:
+          'Genera prompts contextuales para 4 escenarios (configuración de PC, actualizaciones, diagnóstico/cuidado, preferencias y rutinas) con el estado compacto del equipo y el escaneo de hardware en vivo. Pega la respuesta de ChatGPT, Gemini o Claude para revisar un Diff Preview determinista (AiChangeSet v1) con selección granular, autorreparación de esquema y confirmación atómica ACID en IndexedDB.',
+        tag: 'AI Hub',
+      },
+      {
+        title: 'Puente Local AI Workspace para Antigravity, Claude Code y Codex',
+        description:
+          'Sincronización en 1 clic de una carpeta local de trabajo con AGENTS.md, CLAUDE.md, JSON Schema generado dinámicamente, context/rig-state.json, system-facts.json, skills y carpeta inbox/ para archivos *.pctracker-patch.json con revisión Human-in-the-Loop, arrastrar y soltar global y archivado automático.',
+        tag: 'Agentes IA',
+      },
+      {
+        title: 'Interfaz Dual-Layer (Resumen frente a Detallado)',
+        description:
+          'Nuevo modo Resumen esencial (4 secciones principales, cabecera minimalista y panel limpio) junto al modo Detallado completo con las 10 secciones, barra lateral plegable, superficies translúcidas y cero sobrecarga cognitiva.',
+        tag: 'Interfaz',
+      },
+      {
+        title: 'Soporte Completo en 6 Idiomas (IT, EN, ES, FR, DE, ZH)',
+        description:
+          'Localización íntegra con paridad 1:1 (más de 3.000 claves por idioma), formato multidivisa en tiempo real y guardia automática contra textos sin traducir.',
+        tag: 'i18n',
+      },
+      {
+        title: 'Rutinas de Mantenimiento Recurrentes y Planificador Ampliado',
+        description:
+          'Define y gestiona rutinas recurrentes personalizadas (limpieza de filtros, revisiones S.M.A.R.T., copias de seguridad) configurables a mano o mediante parches IA e integradas en los recordatorios.',
+        tag: 'Mantenimiento',
+      },
+    ],
+    improved: [
+      {
+        title: 'Reajuste Oficial de Versiones (0.x → v1.0.0)',
+        description:
+          'Las versiones previas a 1.0 se han renumerado de forma coherente desde v0.1.0 hasta v0.5.1 (antes v3.1.0–v3.2.1), consolidando esta compilación como PC Tracker v1.0.0 estable. Nota: quienes vengan de la antigua v3.2.1 solo deben instalar v1.0.0 manualmente una vez; los datos locales se conservan intactos y las actualizaciones vuelven a ser automáticas.',
+        tag: 'Lanzamiento',
+      },
+      {
+        title: 'Mapas de Repositorio para IA y Playbooks Técnicos',
+        description:
+          'Se añadieron AGENTS.md, CLAUDE.md, 3 playbooks operativos en .agent/skills/ y la documentación arquitectónica docs/ai-integration.md para facilitar contribuciones y automatizaciones con agentes IA.',
+        tag: 'Docs & IA',
+      },
+      {
+        title: 'Hoja de Ruta v1.1+ (En Curso): Fase 3 — Puente MCP en Vivo',
+        description:
+          'Ya está en diseño la Fase 3 de integración IA: un servidor MCP local (stdio + Named Pipe de Windows hacia Tauri) para que agentes autorizados consulten telemetría en vivo, diagnóstico Win32 y preparen parches verificados en tiempo real.',
+        tag: 'Roadmap',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Eliminación de Ciclos de Importación entre Domain, Locales y Storage',
+        description:
+          'Se eliminaron los ciclos latentes en los barrel files entre los motores de dominio, localización y backupService, logrando un 100 % de pruebas Vitest y Rust en verde.',
+        tag: 'Arquitectura',
+      },
+      {
+        title: 'Endurecimiento del Auto-Updater, Cabecera Responsiva y QA Visual',
+        description:
+          'Se reforzaron tiempos de espera, gestión de errores IPC del actualizador de Tauri 2, orden de hooks React, capas z-index de menús y espaciado del Quick Setup en pantallas compactas.',
+        tag: 'Estabilidad',
+      },
+    ],
+  },
+  {
+    version: '0.5.1',
+    date: '2026-10-04',
+    title: 'Hotfix de Escritorio — Protocolo de Arranque y Empaquetado NSIS',
+    summary:
+      'Actualización correctiva para el ejecutable de escritorio en Windows: corrige el error de inicio que podía mostrar fallos de conexión a localhost, elimina binarios de prueba residuales del instalador y consolida custom-protocol para un funcionamiento 100 % offline.',
+    wikiArticleId: 'release-v0.5.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [],
+    improved: [
+      {
+        title: 'Arranque de Escritorio y Custom Protocol Integrado',
+        description:
+          'Se resolvió el retorno anómalo a localhost:3000 en producción activando permanentemente la característica custom-protocol de Tauri e integrando los recursos directamente en el binario nativo.',
+        tag: 'Escritorio',
+      },
+      {
+        title: 'Limpieza del Instalador y Accesos Directos de Windows',
+        description:
+          'Se eliminó el binario de pruebas verify_facts de la carpeta de compilación para asegurar que los accesos directos del Escritorio y menú Inicio apunten siempre a pc-tracker.exe.',
+        tag: 'Empaquetado',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Corrección de Error de Conexión Localhost (ERR_CONNECTION_REFUSED)',
+        description:
+          'Se eliminó la pantalla de error de WebView2 ocasionada por la ausencia del flag custom-protocol en el binario compilado.',
+        tag: 'Bugfix',
+      },
+      {
+        title: 'Eliminación del Destello de PowerShell al Iniciar',
+        description:
+          'Se retiró el binario auxiliar de consola que se lanzaba por error en lugar de la interfaz gráfica de PC Tracker.',
+        tag: 'Bugfix',
+      },
+    ],
+  },
+  {
+    version: '0.5.0',
+    date: '2026-10-04',
+    title: 'PC Care Center Completo — Diagnóstico Profundo, Inteligencia de Hardware y Mantenimiento',
+    summary:
+      'Versión oficial estable al completar las 12 fases de desarrollo. PC Care Center incorpora telemetría GPU AMD Radeon (ADL FFI), detección de fallos CfgMgr32, guardia de memoria commit, correlación nativa de eventos WHEA y Kernel-Power 41, inspección de servicios SCM, diagnóstico de pantallas, audio WASAPI, velocidad Ethernet y señal Wi-Fi nativa.',
+    wikiArticleId: 'release-v0.5.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Telemetría AMD Radeon y Control de Hotspot',
+        description:
+          'Integración nativa FFI con AMD Display Library (ADL) para monitorizar frecuencias VRAM/Núcleo, carga GPU, temperaturas Edge y Hotspot (Tjunction) y ventiladores en tarjetas AMD Radeon.',
+        tag: 'AMD Radeon',
+      },
+      {
+        title: 'Fallos de Hardware y Detección de Errores CfgMgr32',
+        description:
+          'Escaneo Win32 en tiempo real para detectar controladores defectuosos y códigos de error de dispositivos (Código 43, Código 10, etc.) antes de que causen inestabilidad.',
+        tag: 'Diagnóstico',
+      },
+      {
+        title: 'Guardia de Memoria Commit e Inteligencia Energética',
+        description:
+          'Seguimiento avanzado del commit charge mediante PSAPI para evitar bloqueos por falta de memoria y detección de arquitectura (Sobremesa vs Portátil) con umbrales inteligentes.',
+        tag: 'Memoria y Energía',
+      },
+      {
+        title: 'Correlación Profunda del Visor de Eventos (WHEA, BSOD, Disco)',
+        description:
+          'Inspección de registros de Windows en busca de errores críticos WHEA (Machine Check/PCIe), Kernel-Power 41 y corrupción NTFS/Disco sin doble penalización.',
+        tag: 'Event Log',
+      },
+      {
+        title: 'Catálogo Nativo de Servicios Windows (SCM)',
+        description:
+          'Comprobación del estado y tipo de inicio de servicios esenciales de Windows (SysMain, WSearch, WinDefend, BITS, wuauserv) para mantener un sistema fluido.',
+        tag: 'Servicios Windows',
+      },
+      {
+        title: 'Aplicaciones al Inicio y Calidad de Red ICMP',
+        description:
+          'Análisis de aplicaciones de arranque automático (StartupApproved\\Run) según su impacto y pruebas bajo demanda de latencia, jitter y pérdida de paquetes hacia Cloudflare, Google y OpenDNS.',
+        tag: 'Inicio y Red',
+      },
+      {
+        title: 'Diagnóstico de Pantallas y Latencia de Audio WASAPI',
+        description:
+          'Detección de configuraciones multimonitor y frecuencias limitadas (p. ej. 144 Hz bloqueados a 60 Hz), junto con análisis de frecuencia de muestreo y latencia de audio WASAPI.',
+        tag: 'Pantalla y Audio',
+      },
+      {
+        title: 'Velocidad de Enlace Ethernet y Señal Wi-Fi Nativa',
+        description:
+          'Detección de degradación del enlace Ethernet (Gigabit reducido a 100 Mbps) y escaneo nativo de radio Wi-Fi (802.11ax/ac, bandas 2.4/5/6 GHz, RSSI dBm y calidad de señal).',
+        tag: 'Conectividad',
+      },
+      {
+        title: 'Exportación Completa de Informes de Salud',
+        description:
+          'Exportación en un clic del estado diagnóstico completo del equipo en formatos Markdown (.md) y JSON siguiendo la filosofía Local-First.',
+        tag: 'Exportación',
+      },
+    ],
+    improved: [
+      {
+        title: 'Salida Oficial de la Fase Beta (v0.5.0 Estable)',
+        description:
+          'Todos los motores de cálculo, ciclo de vida, Time Travel, puntos de control, recomendaciones de mantenimiento y diagnósticos de hardware están completos y validados al 100 %.',
+      },
+      {
+        title: 'Sistema de Diseño y Microinteracciones Refinadas',
+        description:
+          'Feedback visual armonizado, avisos diagnósticos reactivos con acciones directas y respeto estricto a los principios "Anti AI-Slop" y "Less, but better".',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Prevención de Sobrescritura y Doble Penalización Diagnóstica',
+        description:
+          'Aislamiento completo entre sensores hardware nativos y valores de respaldo, eliminando falsos positivos en el cálculo del Health Score.',
+      },
+    ],
+  },
+  {
+    version: '0.4.0',
+    date: '2026-09-24',
+    title: 'PC Care Center (Beta) — Telemetría en Vivo Win32/NVML, Salud y Optimización',
+    summary:
+      'Un punto de inflexión para PC Tracker: nace PC Care Center con monitorización hardware nativa en tiempo real (CPU, RAM, GPU NVIDIA vía NVML y Discos), motor determinista de salud (Health Score 0-100) y centro de optimización proactiva.',
+    wikiArticleId: 'release-v0.4.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Monitorización Hardware Nativa y Telemetría en Vivo',
+        description:
+          'Instantáneas de alto rendimiento mediante Win32 (carga CPU con GetSystemTimes, memoria física y commit con GlobalMemoryStatusEx, discos) y telemetría dinámica NVIDIA NVML (VRAM, temperaturas, ventiladores y frecuencias).',
+        tag: 'Telemetría',
+      },
+      {
+        title: 'Motor Determinista de Salud y Health Score (0-100)',
+        description:
+          'Evaluación continua y determinista del sistema: telemetría S.M.A.R.T., saturación de RAM, temperaturas frente a la Personal Baseline, desgaste de pasta térmica y filtros, integridad SFC y Secure Boot.',
+        tag: 'Salud del PC',
+      },
+      {
+        title: 'Motor de Optimización y Línea Base Personal',
+        description:
+          'Sugerencias de optimización justificadas con etiquetas de riesgo (TRIM SSD, Cleanmgr, puntos de restauración, reparación SFC, caché de shaders DirectX y plan de alto rendimiento) integradas con tu perfil diario.',
+        tag: 'Optimización',
+      },
+      {
+        title: 'Pausa Inteligente y Protección de Recursos',
+        description:
+          'Arquitectura ligera que suspende el sondeo automáticamente cuando la app está minimizada o en segundo plano para evitar cualquier impacto en juegos.',
+        tag: 'Rendimiento',
+      },
+      {
+        title: 'Navegación Unificada de 5 Pestañas en PC Care Center',
+        description:
+          'Vista modular dividida en Resumen, Monitorización en Vivo, Registro de Mantenimiento, Herramientas de Windows y Registro de Tuning con enlaces profundos.',
+        tag: 'Interfaz',
+      },
+    ],
+    improved: [
+      {
+        title: 'Indicador de Pulso en el Panel ("Cuidado del PC y Salud")',
+        description:
+          'Indicador dinámico en el panel principal que muestra la salud general del equipo y lleva a la solución con un solo clic.',
+        tag: 'Panel',
+      },
+      {
+        title: 'Navegación Profunda desde la Paleta de Comandos (Ctrl+K)',
+        description:
+          'Comandos directos añadidos para saltar al instante a "Resumen de Cuidado del PC" y "Monitorización en Vivo".',
+        tag: 'Productividad',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Arquitectura Cero Datos Ficticios y Respaldos Limpios',
+        description:
+          'Eliminación total de valores inventados: los entornos no de escritorio o sin GPU NVIDIA muestran claramente "No disponible" sin simular lecturas.',
+        tag: 'Fiabilidad',
+      },
+      {
+        title: 'Integridad de Memoria y Cero Contaminación en IndexedDB',
+        description:
+          'La telemetría en vivo reside únicamente en un búfer volátil de 30 muestras, manteniendo IndexedDB limpio y veloz como única fuente de verdad.',
+        tag: 'Estabilidad',
+      },
+    ],
+  },
+  {
+    version: '0.3.0',
+    date: '2026-09-19',
+    title: 'Paleta de Comandos Global (Ctrl+K), Comparación de Equipos y Navegación Profunda',
+    summary:
+      'Una versión clave para productividad y análisis de hardware: nueva Paleta de Comandos universal, motor de comparación de configuraciones con diferencias de coste y consumo, y base de navegación sincronizada en 3 niveles.',
+    wikiArticleId: 'release-v0.3.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Paleta de Comandos Global (Ctrl+K / Cmd+K)',
+        description:
+          'Interfaz estilo Spotlight accesible desde cualquier pantalla para ejecutar comandos rápidos, abrir subpestañas y buscar componentes reales al instante.',
+        tag: 'Productividad',
+      },
+      {
+        title: 'Comparación de Configuraciones (Rig Comparison)',
+        description:
+          'Comparativa detallada entre el PC Actual, puntos de control congelados o fechas históricas con variación de gasto (€ y %), conteo de piezas y consumo en vatios (W).',
+        tag: 'Análisis',
+      },
+      {
+        title: 'Base de Navegación y Acceso Directo a Subpestañas',
+        description:
+          'Arquitectura reactiva con NavigationTarget tipados, sincronización inmediata de subpestañas incluso en vistas activas y retorno contextual.',
+        tag: 'Navegación',
+      },
+    ],
+    improved: [
+      {
+        title: 'Botón Invertir ⇄ en 1 Clic',
+        description:
+          'Invierte la referencia de comparación al instante recalculando todos los diferenciales de coste y consumo.',
+        tag: 'UX',
+      },
+      {
+        title: 'Accesos Directos a la Comparación',
+        description:
+          'Botón "Comparar Rig" en la cabecera del equipo actual y "Comparar con el PC Actual" directamente en los banners de puntos de control.',
+        tag: 'Interfaz',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Resiliencia en Configuraciones con Coste Cero',
+        description:
+          'Prevención total de divisiones por cero y valores NaN cuando una configuración no tiene gastos registrados.',
+        tag: 'Fiabilidad',
+      },
+    ],
+  },
+  {
+    version: '0.2.2',
+    date: '2026-09-18',
+    title: 'Inteligencia de Hardware, Presupuesto Energético y Centro de Ventas',
+    summary:
+      'Una gran actualización para PC Tracker: llega la estimación completa de consumo TDP, el generador profesional de anuncios de venta y la bóveda local de recibos.',
+    wikiArticleId: 'release-v0.2.2',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Presupuesto Energético y Estimación de Consumo TDP',
+        description:
+          'Cálculo automático del consumo de pico, carga típica y reposo, con validación de la fuente de alimentación (PSU), margen de seguridad y recomendaciones.',
+        tag: 'Hardware',
+      },
+      {
+        title: 'Generador Automático de Anuncios de Venta',
+        description:
+          'Creación en un clic de anuncios optimizados para Subito.it, eBay y Vinted con títulos ajustados al límite de caracteres, tiempo real de uso y super-prompt para IA.',
+        tag: 'Marketplace',
+      },
+      {
+        title: 'Gestión de Garantías y Bóveda de Recibos (Receipt Vault)',
+        description:
+          'Seguimiento del vencimiento de garantías con cuenta atrás legible y almacenamiento local en IndexedDB de tickets, facturas y documentos RMA en PDF o imagen.',
+        tag: 'Seguridad',
+      },
+      {
+        title: 'Notificación de Actualizaciones y Notas de Versión',
+        description:
+          'Indicador luminoso cuando hay una nueva versión en GitHub y ventana automática con el resumen de novedades tras actualizar.',
+        tag: 'Sistema',
+      },
+    ],
+    improved: [
+      {
+        title: 'Auto-Updater con Firma Criptográfica Minisign Ed25519',
+        description:
+          'Verificación e instalación segura de actualizaciones de escritorio para Windows desde GitHub Releases con reinicio automático.',
+      },
+      {
+        title: 'Navegación Reorganizada en 4 Áreas Principales',
+        description:
+          'Barra lateral rediseñada con insignias dinámicas para piezas en almacén listas para vender y jerarquía visual de alto contraste.',
+      },
+      {
+        title: 'Rendimiento de Renderizado y Estabilidad en IndexedDB',
+        description:
+          'Carga de componentes optimizada con índices dedicados y transacciones aisladas para evitar bloqueos de memoria.',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Corrección del Cálculo de Garantías en Años Bisiestos',
+        description:
+          'Se corrigió un desajuste temporal en el cálculo exacto de los meses de garantía restantes.',
+      },
+      {
+        title: 'Vista Previa de PDF en la Bóveda de Recibos',
+        description:
+          'Mayor compatibilidad entre navegadores para visualizar facturas PDF integradas.',
+      },
+    ],
+  },
+  {
+    version: '0.2.0',
+    date: '2026-09-17',
+    title: 'Viaje en el Tiempo, Motor de Checkpoints y Máquina del Tiempo Histórica',
+    summary:
+      'Introducción de la máquina del tiempo de hardware para viajar al pasado y reconstruir la composición exacta del PC en cualquier fecha histórica.',
+    wikiArticleId: 'release-v0.2.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Reconstrucción Histórica Point-in-Time (Time Travel)',
+        description:
+          'Permite seleccionar cualquier fecha pasada para ver el estado exacto de tu ordenador en ese día.',
+        tag: 'Línea temporal',
+      },
+      {
+        title: 'Checkpoints Inmutables con Instantáneas Congeladas',
+        description:
+          'Guarda fotografías históricas voluntarias de la configuración con detección transparente de discrepancias.',
+        tag: 'Backup',
+      },
+    ],
+    improved: [
+      {
+        title: 'Motor Financiero Formal de 4 Métricas',
+        description:
+          'Distinción clara entre Total Comprado Histórico, Recuperado en Ventas, Coste Neto Histórico y Coste de la Configuración Actual.',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Orden Cronológico de Microeventos en el Mismo Día',
+        description:
+          'Se corrigió el seguimiento preciso de múltiples montajes y desmontajes registrados en una misma fecha.',
+      },
+    ],
+  },
+  {
+    version: '0.1.0',
+    date: '2026-09-15',
+    title: 'Primera Versión de PC Tracker: Cimientos Local-First',
+    summary:
+      'Primera versión oficial de la aplicación para registrar la vida completa de tu ordenador, sus componentes, gastos y actualizaciones.',
+    wikiArticleId: 'release-v0.1.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Arquitectura Event-Driven sobre IndexedDB',
+        description:
+          'Identidades estables de componentes respaldadas por un historial de eventos (Compra, Montaje, Desmontaje, Venta, Gasto Extra).',
+        tag: 'Núcleo',
+      },
+      {
+        title: 'Asistente de Actualizaciones Generacionales',
+        description:
+          'Transición guiada del componente antiguo al nuevo con cálculo del coste neto de sustitución.',
+        tag: 'Hardware',
+      },
+    ],
+    improved: [
+      {
+        title: 'Diseño Dark Hardware Enthusiast',
+        description:
+          'Paleta funcional en cian, esmeralda y rubí escrita 100 % en Vanilla CSS con microinteracciones fluidas y sin frameworks pesados.',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Validación de Copias de Seguridad JSON',
+        description:
+          'Restauración con vista previa detallada y control de versiones de esquema para impedir sobrescrituras accidentales.',
+      },
+    ],
+  },
+];

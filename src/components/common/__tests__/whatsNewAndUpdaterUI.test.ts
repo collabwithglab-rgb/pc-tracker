@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   APP_CHANGELOG,
+  getAppChangelog,
   getChangelogForVersion,
   ReleaseChangelog,
 } from '../../../constants/changelog';
@@ -217,6 +218,33 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
       const improvedTitles = v022.improved.map((i) => i.title);
       expect(improvedTitles).toContain('Auto-Updater con Firma Crittografica Minisign Ed25519');
       expect(improvedTitles).toContain('Navigazione Riorganizzata a 4 Macro-Aree');
+    });
+
+    it('garantisce parità strutturale 1:1 e traduzioni vere del Changelog su tutte e 6 le lingue', () => {
+      const locales = ['it', 'en', 'es', 'fr', 'de', 'zh'] as const;
+      const base = getAppChangelog('it');
+
+      for (const locale of locales) {
+        const list = getAppChangelog(locale);
+        expect(list.length).toBe(base.length);
+
+        list.forEach((rel, idx) => {
+          expect(rel.version).toBe(base[idx].version);
+          expect(rel.date).toBe(base[idx].date);
+          expect(rel.wikiArticleId).toBe(base[idx].wikiArticleId);
+          expect(rel.added.length).toBe(base[idx].added.length);
+          expect(rel.improved.length).toBe(base[idx].improved.length);
+          expect(rel.fixed.length).toBe(base[idx].fixed.length);
+          expect(rel.title.trim().length).toBeGreaterThan(0);
+          expect(rel.summary.trim().length).toBeGreaterThan(0);
+        });
+      }
+
+      // Ogni lingua deve avere titolo e summary distinti per la v1.0.0
+      const v100Titles = locales.map((l) => getChangelogForVersion('1.0.0', l).title);
+      const v100Summaries = locales.map((l) => getChangelogForVersion('1.0.0', l).summary);
+      expect(new Set(v100Titles).size).toBe(6);
+      expect(new Set(v100Summaries).size).toBe(6);
     });
   });
 });
