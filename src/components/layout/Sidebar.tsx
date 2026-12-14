@@ -209,7 +209,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
       {/* Mode-Aware Navigation */}
-      <nav className="calm-sidebar-nav" aria-label="Main navigation">
+      <nav className="calm-sidebar-nav" aria-label={t('sidebar_aria_main_nav')}>
         {uiMode === 'overview' ? (
           <div style={styles.navGroup}>
             {OVERVIEW_ITEMS.map(renderNavItem)}

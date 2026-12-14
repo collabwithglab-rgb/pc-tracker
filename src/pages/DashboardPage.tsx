@@ -860,7 +860,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
       {/* LIVELLO 1.5: Smart System Pulse (Centrale Operativa Hardware) */}
       {!isDatabaseEmpty && (
-        <div className="dashboard-system-pulse animate-slide-up stagger-4" role="region" aria-label="Centrale Operativa Hardware">
+        <div className="dashboard-system-pulse animate-slide-up stagger-4" role="region" aria-label={t('dashboard_aria_system_pulse')}>
           {/* Pill Manutenzione */}
           <div
             className={`system-pulse-pill system-pulse-${systemPulse.maintenance.status}`}
@@ -1018,7 +1018,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               {/* Filtro Rapido per Categoria del Rig Attuale */}
               {installedCount > 0 && (
-                <div className="rig-filter-pills" role="tablist" aria-label="Filtro rapido categorie componenti">
+                <div className="rig-filter-pills" role="tablist" aria-label={t('dashboard_aria_rig_filter')}>
                   <button
                     type="button"
                     role="tab"
@@ -1248,8 +1248,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => e.key === 'Enter' && onSelectComponent && onSelectComponent(ev.componentId)}
-                  title={`Apri scheda componente: ${comp?.name || t('dashboard_event_unknown_component')}`}
-                  aria-label={`${eventTypeLabel}: ${comp?.name || t('dashboard_event_unknown_component')}, data ${formatDate(ev.date, settings.dateFormat)}`}
+                  title={t('dashboard_title_open_component', {
+                    component: comp?.name || t('dashboard_event_unknown_component'),
+                  })}
+                  aria-label={t('dashboard_aria_recent_event', {
+                    eventType: eventTypeLabel,
+                    component: comp?.name || t('dashboard_event_unknown_component'),
+                    date: formatDate(ev.date, settings.dateFormat),
+                  })}
                 >
                   <div className="movement-feed-left">
                     <div className="movement-feed-icon-wrap">

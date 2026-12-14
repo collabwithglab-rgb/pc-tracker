@@ -235,7 +235,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             {onOpenWikiArticle && (
               <button
                 type="button"
@@ -256,7 +256,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
                 title={t('current_rig_quick_setup_tooltip')}
               >
                 <Sparkles size={14} color="var(--accent-primary)" />
-                <span>Quick Setup</span>
+                <span>{t('rig_btn_quick_setup')}</span>
               </button>
             )}
 
@@ -402,7 +402,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
                           <span>{categoryLabel}</span>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                           {item.computed.totalPurchaseCost > 0 && (
                             <span
                               className="font-mono"

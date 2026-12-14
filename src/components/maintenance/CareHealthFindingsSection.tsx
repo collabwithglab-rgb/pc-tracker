@@ -14,6 +14,30 @@ export const CareHealthFindingsSection: React.FC<CareHealthFindingsSectionProps>
 }) => {
   const { t } = useTranslation();
 
+  const getAreaLabel = (area: HealthFinding['area']): string => {
+    switch (area) {
+      case 'cpu': return t('care_area_cpu');
+      case 'gpu': return t('care_area_gpu');
+      case 'ram': return t('care_area_ram');
+      case 'storage': return t('care_area_storage');
+      case 'thermal': return t('care_area_thermal');
+      case 'maintenance': return t('care_area_maintenance');
+      case 'system': return t('care_area_system');
+      case 'security': return t('care_area_security');
+      default: return area;
+    }
+  };
+
+  const getCorrelationStrengthLabel = (strength: string): string => {
+    switch (strength) {
+      case 'DIRECT_MATCH': return t('care_corr_str_direct');
+      case 'RELATED_SIGNAL': return t('care_corr_str_related');
+      case 'WEAK_CONTEXT': return t('care_corr_str_weak');
+      case 'NO_CORRELATION': return t('care_corr_str_none');
+      default: return strength;
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -31,7 +55,7 @@ export const CareHealthFindingsSection: React.FC<CareHealthFindingsSectionProps>
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-xs)' }}>
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  {f.area}
+                  {getAreaLabel(f.area)}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   {f.metadata?.isTruncatedSample === true && (
@@ -69,7 +93,7 @@ export const CareHealthFindingsSection: React.FC<CareHealthFindingsSectionProps>
                           }`}
                           style={{ fontSize: '0.68rem', padding: '1px 6px' }}
                         >
-                          {c.strength}
+                          {getCorrelationStrengthLabel(c.strength)}
                         </span>
                       </div>
                       <div className="care-correlation-explanation">

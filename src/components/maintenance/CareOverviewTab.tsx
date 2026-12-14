@@ -560,12 +560,12 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
   const getActionAvailabilityBadge = (avail: ActionAvailability) => {
     switch (avail) {
       case 'READ_ONLY':
-        return <span className="care-avail-badge" style={{ backgroundColor: 'rgba(100, 116, 139, 0.15)', color: 'var(--text-secondary)', border: '1px solid rgba(100, 116, 139, 0.3)' }}>Read-only</span>;
+        return <span className="care-avail-badge" style={{ backgroundColor: 'rgba(100, 116, 139, 0.15)', color: 'var(--text-secondary)', border: '1px solid rgba(100, 116, 139, 0.3)' }}>{t('care_ov_avail_read_only')}</span>;
       case 'ONE_CLICK':
       case 'AUTOMATED_SAFE':
-        return <span className="care-avail-badge avail-auto">1-Click</span>;
+        return <span className="care-avail-badge avail-auto">{t('care_ov_avail_one_click')}</span>;
       case 'USER_CONFIRMED':
-        return <span className="care-avail-badge" style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)', color: 'var(--accent-amber)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>User-confirmed</span>;
+        return <span className="care-avail-badge" style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)', color: 'var(--accent-amber)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>{t('care_ov_avail_user_confirmed')}</span>;
       case 'ASSISTED':
       case 'ASSISTED_UAC':
         return <span className="care-avail-badge avail-uac">{t('care_ov_avail_uac')}</span>;
@@ -574,6 +574,27 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         return <span className="care-avail-badge avail-manual">{t('care_ov_avail_manual')}</span>;
       default:
         return null;
+    }
+  };
+
+  const getOptimizationCategoryLabel = (category: OptimizationRecommendation['category']): string => {
+    switch (category) {
+      case 'storage': return t('care_area_storage');
+      case 'maintenance': return t('care_area_maintenance');
+      case 'system': return t('care_area_system');
+      case 'performance': return t('care_area_performance');
+      case 'security': return t('care_area_security');
+      case 'thermal': return t('care_area_thermal');
+      default: return category;
+    }
+  };
+
+  const getRollbackLabel = (rollback: OptimizationRecommendation['rollbackAvailability']): string => {
+    switch (rollback) {
+      case 'AUTOMATIC': return t('care_ov_rollback_automatic');
+      case 'MANUAL_RESTORE': return t('care_ov_rollback_manual_restore');
+      case 'NOT_APPLICABLE': return t('care_ov_rollback_not_applicable');
+      default: return rollback;
     }
   };
 
@@ -1117,7 +1138,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 'var(--space-sm)', marginBottom: 'var(--space-sm)' }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap', marginBottom: 'var(--space-2xs)' }}>
-                      <span className="care-category-tag">{rec.category.toUpperCase()}</span>
+                      <span className="care-category-tag">{getOptimizationCategoryLabel(rec.category)}</span>
                       <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                         {resolveDescriptorWithT(rec.descriptors?.title, rec.title, t)}
                       </h4>
@@ -1202,7 +1223,8 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-sm)' }}>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    Rollback: <strong style={{ color: 'var(--text-secondary)' }}>{rec.rollbackAvailability}</strong>
+                    {t('care_ov_rollback_label')}{' '}
+                    <strong style={{ color: 'var(--text-secondary)' }}>{getRollbackLabel(rec.rollbackAvailability)}</strong>
                   </div>
 
                   {rec.actionId && (
