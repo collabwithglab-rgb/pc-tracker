@@ -2,11 +2,14 @@ import { describe, it, expect } from 'vitest';
 import {
   STATIC_NAVIGATION_COMMANDS,
   STATIC_ACTION_COMMANDS,
+  getStaticNavigationCommands,
+  getStaticActionCommands,
   buildComponentCommands,
   computeCommandScore,
   searchCommands,
 } from '../commandRegistry';
 import { Component, ComponentComputedState } from '../../types';
+import { SUPPORTED_LOCALES } from '../../locales/registry';
 
 describe('Command Registry & Deterministic Ranking Suite', () => {
   describe('1. Comandi Statici di Navigazione', () => {
@@ -218,6 +221,61 @@ describe('Command Registry & Deterministic Ranking Suite', () => {
     it('rispetta rigorosamente il limite massimo specificato', () => {
       const resLimited = searchCommands('a', allCommands, 3);
       expect(resLimited.length).toBeLessThanOrEqual(3);
+    });
+  });
+
+  describe('5. Localizzazione 6 Lingue (it, en, es, fr, de, zh)', () => {
+    it('localizza comandi statici, azioni e componenti in tutte e 6 le lingue supportate', () => {
+      const sampleComp: Component[] = [
+        {
+          id: 'c1',
+          name: 'RTX 4080',
+          brand: 'NVIDIA',
+          model: 'Founders',
+          category: 'gpu',
+          createdAt: '2024-01-01',
+          updatedAt: '2024-01-01',
+        },
+      ];
+      const computedMap: Record<string, ComponentComputedState> = {
+        c1: {
+          component: sampleComp[0],
+          status: 'IN_USE',
+          totalPurchaseCost: 1200,
+          totalSaleRevenue: 0,
+          netCost: 1200,
+          daysInUse: 100,
+          daysOwned: 100,
+          costPerDayInUse: 12,
+        },
+      };
+
+      const labelsByLocale = new Map<string, string>();
+      for (const locale of SUPPORTED_LOCALES) {
+        const nav = getStaticNavigationCommands(locale);
+        const act = getStaticActionCommands(locale);
+        const comp = buildComponentCommands(sampleComp, (id) => computedMap[id], locale);
+
+        expect(nav).toHaveLength(21);
+        expect(act).toHaveLength(11);
+        expect(comp).toHaveLength(1);
+
+        const settingsNav = nav.find((c) => c.id === 'nav-settings')!;
+        labelsByLocale.set(locale, settingsNav.label);
+        expect(settingsNav.label.trim().length).toBeGreaterThan(0);
+        expect(settingsNav.subtitle?.trim().length).toBeGreaterThan(0);
+        expect(comp[0].subtitle).not.toContain('undefined');
+      }
+
+      // Ogni lingua ha la propria etichetta localizzata distinta per "Settings"
+      expect(new Set(labelsByLocale.values()).size).toBe(6);
+
+      // Ricerca in inglese e cinese trova il comando corrispondente
+      const enAll = [...getStaticNavigationCommands('en'), ...getStaticActionCommands('en')];
+      expect(searchCommands('tools', enAll, 5)[0].id).toBe('deep-maintenance-windows');
+
+      const zhAll = [...getStaticNavigationCommands('zh'), ...getStaticActionCommands('zh')];
+      expect(searchCommands('备份', zhAll, 5).some((c) => c.id === 'action-quick-backup')).toBe(true);
     });
   });
 });

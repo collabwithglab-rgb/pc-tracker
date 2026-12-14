@@ -19,13 +19,12 @@ import {
 } from 'lucide-react';
 import {
   CommandItem,
-  COMMAND_CATEGORY_LABELS,
   Component,
   ComponentComputedState,
 } from '../../types';
 import {
-  STATIC_NAVIGATION_COMMANDS,
-  STATIC_ACTION_COMMANDS,
+  getStaticNavigationCommands,
+  getStaticActionCommands,
   buildComponentCommands,
   searchCommands,
 } from '../../domain/commandRegistry';
@@ -47,7 +46,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   components,
   getComputed,
 }) => {
-  const { t } = useTranslation();
+  const { t, currentLocale } = useTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -57,9 +56,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   // Insieme combinato e memoizzato dei comandi statici e dinamici
   const allCommands = useMemo(() => {
-    const compCommands = buildComponentCommands(components, getComputed);
-    return [...STATIC_NAVIGATION_COMMANDS, ...STATIC_ACTION_COMMANDS, ...compCommands];
-  }, [components, getComputed]);
+    const staticNav = getStaticNavigationCommands(currentLocale);
+    const staticActions = getStaticActionCommands(currentLocale);
+    const compCommands = buildComponentCommands(components, getComputed, currentLocale);
+    return [...staticNav, ...staticActions, ...compCommands];
+  }, [components, getComputed, currentLocale]);
 
   // Risultati filtrati e ordinati deterministicamente
   const filteredResults = useMemo(() => {
@@ -213,7 +214,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Command Palette Globale"
+      aria-label={t('cmd_palette_aria')}
     >
       <div
         className="command-palette-dialog animate-slide-up"
@@ -246,7 +247,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           id="command-palette-list"
           ref={listRef}
           role="listbox"
-          aria-label="Risultati di ricerca"
+          aria-label={t('cmd_palette_results_aria')}
           style={styles.listContainer}
         >
           {filteredResults.length === 0 ? (
@@ -271,9 +272,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   case 'actions':
                     return t('cmd_cat_action');
                   case 'components':
-                    return t('cmd_cat_component');
                   default:
-                    return COMMAND_CATEGORY_LABELS[item.category] || item.category;
+                    return t('cmd_cat_component');
                 }
               })();
 

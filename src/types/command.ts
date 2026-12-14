@@ -7,13 +7,6 @@ export type CommandCategory =
   | 'components'
   | 'actions';
 
-export const COMMAND_CATEGORY_LABELS: Record<CommandCategory, string> = {
-  'navigation': 'Navigazione Principale',
-  'deep-navigation': 'Sotto-Sezioni & Strumenti',
-  'components': 'Componenti Hardware',
-  'actions': 'Azioni Rapide',
-};
-
 export type CommandActionId =
   | 'new-movement'
   | 'new-maintenance'

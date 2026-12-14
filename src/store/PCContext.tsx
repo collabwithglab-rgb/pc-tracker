@@ -2001,7 +2001,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
 export function usePCStore(): PCStoreState {
   const context = useContext(PCContext);
   if (!context) {
-    throw new Error('usePCStore deve essere utilizzato all’interno di un PCProvider.');
+    throw new Error(translate(detectSystemLocale(), 'store_hook_outside_provider'));
   }
   return context;
 }

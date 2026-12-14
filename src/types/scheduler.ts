@@ -132,7 +132,8 @@ export interface MaintenanceReminder {
   title: string;                             // Titolo sintetico per la UI
   description: string;                       // Descrizione sobria e chiara
   urgency: ReminderUrgency;                  // Livello di urgenza per l'ordinamento
-  target?: string;                           // Bersaglio hardware/sistema (es. "Unità C:", "Filtri Antipolvere")
+  /** Bersaglio hardware/sistema (es. drive o componente interessato) */
+  target?: string;
   category?: OptimizationCategory | MaintenanceType | string;
   actionId?: string;                         // Riferimento all'azione Windows se eseguibile in 1-click
   recommendationId?: string;                 // Riferimento alla raccomandazione originale

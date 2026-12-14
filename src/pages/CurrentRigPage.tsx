@@ -92,7 +92,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
   onOpenComparison,
 }) => {
   const { getInstalledComponents, isLoading, settings, currentRigCost } = usePCStore();
-  const { t, formatCurrency } = useTranslation();
+  const { t, currentLocale, formatCurrency } = useTranslation();
   const [isSaveCheckpointOpen, setIsSaveCheckpointOpen] = React.useState<boolean>(false);
   const [showEmptySlotsInOverview, setShowEmptySlotsInOverview] = React.useState<boolean>(false);
   const isOverview = settings.uiMode !== 'detailed';
@@ -105,8 +105,8 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
   );
 
   const powerBudget = React.useMemo(
-    () => computeRigPowerBudgetFromInstalled(installedComponents),
-    [installedComponents]
+    () => computeRigPowerBudgetFromInstalled(installedComponents, undefined, currentLocale),
+    [installedComponents, currentLocale]
   );
 
   // Raggruppa i componenti montati per categoria

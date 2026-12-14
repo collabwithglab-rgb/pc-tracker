@@ -1,290 +1,369 @@
 import {
+  CommandActionId,
   CommandItem,
   Component,
-  ComponentStatus,
-  COMPONENT_CATEGORY_LABELS,
-  COMPONENT_STATUS_LABELS,
   ComponentComputedState,
+  ComponentStatus,
+  NavigationTarget,
+  SupportedLocale,
 } from '../types';
+import { translate, TranslationKey, TranslationParams } from '../locales/translator';
+import { getCategoryLabel, getComponentStatusLabel } from '../locales/domainLabels';
 
-export const STATIC_NAVIGATION_COMMANDS: CommandItem[] = [
+interface StaticCommandSpec {
+  id: string;
+  labelKey: TranslationKey;
+  subtitleKey: TranslationKey;
+  category: 'navigation' | 'deep-navigation' | 'actions';
+  keywordsKey: TranslationKey;
+  extraKeywords?: string[];
+  shortcutHintKey?: TranslationKey;
+  target?: NavigationTarget;
+  actionId?: CommandActionId;
+}
+
+const STATIC_NAVIGATION_SPECS: StaticCommandSpec[] = [
   // 1. Sezioni Principali
   {
     id: 'nav-dashboard',
-    label: 'Panoramica',
-    subtitle: 'Dashboard principale, metriche finanziarie e ultimi movimenti',
+    labelKey: 'cmd_nav_dashboard_label',
+    subtitleKey: 'cmd_nav_dashboard_sub',
     category: 'navigation',
-    keywords: ['panoramica', 'dashboard', 'home', 'kpi', 'spesa', 'totale', 'finanze', 'rig'],
+    keywordsKey: 'cmd_nav_dashboard_kw',
+    extraKeywords: ['dashboard', 'kpi', 'rig'],
     target: { section: 'dashboard' },
   },
   {
     id: 'nav-current-rig',
-    label: 'Il Mio PC',
-    subtitle: 'Configurazione hardware attualmente montata e in uso',
+    labelKey: 'nav_current_rig',
+    subtitleKey: 'cmd_nav_current_rig_sub',
     category: 'navigation',
-    keywords: ['pc', 'rig', 'mio pc', 'montato', 'componenti attuali', 'configurazione', 'hardware'],
+    keywordsKey: 'cmd_nav_current_rig_kw',
+    extraKeywords: ['pc', 'rig', 'hardware'],
     target: { section: 'current-rig' },
   },
   {
     id: 'nav-time-travel',
-    label: 'Time Travel',
-    subtitle: 'Navigazione temporale, configurazioni storiche e checkpoint',
+    labelKey: 'nav_time_travel',
+    subtitleKey: 'cmd_nav_time_travel_sub',
     category: 'navigation',
-    keywords: ['time travel', 'tempo', 'storia', 'passato', 'checkpoint', 'timeline', 'data'],
+    keywordsKey: 'cmd_nav_time_travel_kw',
+    extraKeywords: ['time travel', 'checkpoint', 'timeline'],
     target: { section: 'time-travel' },
   },
   {
     id: 'nav-upgrades',
-    label: 'Storico Upgrade',
-    subtitle: 'Cronologia dei cambi generazionali e bilanci di sostituzione',
+    labelKey: 'cmd_nav_upgrades_label',
+    subtitleKey: 'cmd_nav_upgrades_sub',
     category: 'navigation',
-    keywords: ['upgrade', 'aggiornamenti', 'cambi', 'sostituzioni', 'generazioni', 'bilancio'],
+    keywordsKey: 'cmd_nav_upgrades_kw',
+    extraKeywords: ['upgrade'],
     target: { section: 'upgrades' },
   },
   {
     id: 'nav-archive',
-    label: 'Archivio Pezzi',
-    subtitle: 'Tutti i pezzi mai posseduti suddivisi per stato e categoria',
+    labelKey: 'cmd_nav_archive_label',
+    subtitleKey: 'cmd_nav_archive_sub',
     category: 'navigation',
-    keywords: ['archivio', 'pezzi', 'componenti', 'tutti', 'catalogo', 'storico', 'inventario'],
+    keywordsKey: 'cmd_nav_archive_kw',
     target: { section: 'archive' },
   },
   {
     id: 'nav-marketplace',
-    label: 'Vendite & Annunci',
-    subtitle: 'Gestione hardware a magazzino, annunci di vendita e recupero capitale',
+    labelKey: 'cmd_nav_marketplace_label',
+    subtitleKey: 'cmd_nav_marketplace_sub',
     category: 'navigation',
-    keywords: ['vendite', 'annunci', 'marketplace', 'magazzino', 'subito', 'ebay', 'venduti', 'ricavo'],
+    keywordsKey: 'cmd_nav_marketplace_kw',
+    extraKeywords: ['marketplace', 'subito', 'ebay', 'vinted'],
     target: { section: 'marketplace' },
   },
   {
     id: 'nav-stats',
-    label: 'Statistiche & Finanze',
-    subtitle: 'Andamento della spesa nel tempo, longevità e grafici di ripartizione',
+    labelKey: 'cmd_nav_stats_label',
+    subtitleKey: 'cmd_nav_stats_sub',
     category: 'navigation',
-    keywords: ['statistiche', 'finanze', 'grafici', 'costi', 'longevità', 'spesa', 'quote'],
+    keywordsKey: 'cmd_nav_stats_kw',
     target: { section: 'stats' },
   },
   {
     id: 'nav-maintenance',
-    label: 'Cura del PC',
-    subtitle: 'Registro interventi, diagnostica di sistema Windows e tuning journal',
+    labelKey: 'nav_maintenance',
+    subtitleKey: 'cmd_nav_maintenance_sub',
     category: 'navigation',
-    keywords: ['cura', 'cura del pc', 'manutenzione', 'maintenance', 'pulizia', 'pasta termica', 'windows', 'tuning', 'salute'],
+    keywordsKey: 'cmd_nav_maintenance_kw',
+    extraKeywords: ['maintenance', 'windows', 'tuning'],
     target: { section: 'maintenance' },
   },
   {
     id: 'nav-wiki',
-    label: 'Wiki & Guida',
-    subtitle: 'Manuale d\'uso interattivo, tutorial passo-passo e spiegazione formule',
+    labelKey: 'cmd_nav_wiki_label',
+    subtitleKey: 'cmd_nav_wiki_sub',
     category: 'navigation',
-    keywords: ['wiki', 'guida', 'manuale', 'aiuto', 'help', 'tutorial', 'formule', 'faq'],
+    keywordsKey: 'cmd_nav_wiki_kw',
+    extraKeywords: ['wiki', 'faq'],
     target: { section: 'wiki' },
   },
   {
     id: 'nav-settings',
-    label: 'Impostazioni',
-    subtitle: 'Personalizzazione del setup, preferenze interfaccia e gestione dati',
+    labelKey: 'nav_settings',
+    subtitleKey: 'cmd_nav_settings_sub',
     category: 'navigation',
-    keywords: ['impostazioni', 'settings', 'configurazione', 'opzioni', 'preferenze', 'aspetto'],
+    keywordsKey: 'cmd_nav_settings_kw',
+    extraKeywords: ['settings'],
     target: { section: 'settings' },
   },
 
   // 2. Deep Navigation (Sub-Tabs)
   {
     id: 'deep-maintenance-panoramica',
-    label: 'Salute & Stato del PC',
-    subtitle: 'Health Score, analisi anomalie e raccomandazioni motivate di ottimizzazione',
+    labelKey: 'cmd_deep_maint_overview_label',
+    subtitleKey: 'cmd_deep_maint_overview_sub',
     category: 'deep-navigation',
-    keywords: ['salute', 'health', 'score', 'cura', 'panoramica', 'ottimizzazione', 'anomalie', 'stato'],
+    keywordsKey: 'cmd_deep_maint_overview_kw',
+    extraKeywords: ['health', 'score'],
     target: { section: 'maintenance', subTab: 'panoramica' },
   },
   {
     id: 'deep-maintenance-live',
-    label: 'Monitoraggio Live Hardware',
-    subtitle: 'Telemetria in tempo reale CPU, RAM, NVML GPU e dischi con Smart Pause',
+    labelKey: 'cmd_deep_maint_live_label',
+    subtitleKey: 'cmd_deep_maint_live_sub',
     category: 'deep-navigation',
-    keywords: ['monitoraggio', 'live', 'telemetria', 'sensori', 'temperature', 'nvml', 'gpu', 'cpu', 'ram', 'smart pause'],
+    keywordsKey: 'cmd_deep_maint_live_kw',
+    extraKeywords: ['live', 'nvml', 'gpu', 'cpu', 'ram', 'smart pause'],
     target: { section: 'maintenance', subTab: 'live' },
   },
   {
     id: 'deep-maintenance-registro',
-    label: 'Registro Interventi',
-    subtitle: 'Cronologia interventi di pulizia, cambio pasta termica e scadenze',
+    labelKey: 'cmd_deep_maint_log_label',
+    subtitleKey: 'cmd_deep_maint_log_sub',
     category: 'deep-navigation',
-    keywords: ['registro', 'interventi', 'pasta termica', 'manutenzione', 'cura', 'log', 'pulizia', 'scadenze'],
+    keywordsKey: 'cmd_deep_maint_log_kw',
     target: { section: 'maintenance', subTab: 'registro' },
   },
   {
     id: 'deep-maintenance-windows',
-    label: 'Sistema Windows',
-    subtitle: 'Diagnostica rapida, TRIM SSD, verifica integrità SFC/CHKDSK e pulizia',
+    labelKey: 'cmd_deep_maint_windows_label',
+    subtitleKey: 'cmd_deep_maint_windows_sub',
     category: 'deep-navigation',
-    keywords: ['sistema', 'windows', 'tools', 'strumenti', 'scan', 'diagnostica', 'trim', 'sfc', 'chkdsk', 'cestino', 'ibernazione', 'pulizia disco'],
+    keywordsKey: 'cmd_deep_maint_windows_kw',
+    extraKeywords: ['windows', 'tools', 'trim', 'sfc', 'chkdsk'],
     target: { section: 'maintenance', subTab: 'windows' },
   },
   {
     id: 'deep-maintenance-tuning',
-    label: 'Tuning Journal',
-    subtitle: 'Profili di overclock, undervolt, test di stabilità e benchmark',
+    labelKey: 'cmd_deep_maint_tuning_label',
+    subtitleKey: 'cmd_deep_maint_tuning_sub',
     category: 'deep-navigation',
-    keywords: ['tuning', 'overclock', 'undervolt', 'benchmark', 'profili', 'stabilità', 'curva ventole'],
+    keywordsKey: 'cmd_deep_maint_tuning_kw',
+    extraKeywords: ['tuning', 'overclock', 'undervolt', 'benchmark'],
     target: { section: 'maintenance', subTab: 'tuning' },
   },
   {
     id: 'deep-settings-preferences',
-    label: 'Preferenze',
-    subtitle: 'Identità del PC, valuta, formato data e opzioni di avvio',
+    labelKey: 'cmd_deep_settings_pref_label',
+    subtitleKey: 'cmd_deep_settings_pref_sub',
     category: 'deep-navigation',
-    keywords: ['preferenze', 'identità', 'nome pc', 'valuta', 'formato data', 'avvio', 'opzioni'],
+    keywordsKey: 'cmd_deep_settings_pref_kw',
     target: { section: 'settings', subTab: 'preferences' },
   },
   {
     id: 'deep-settings-appearance',
-    label: 'Aspetto',
-    subtitle: 'Palette colori accento, tema scuro ambientale e preset tipografici',
+    labelKey: 'cmd_deep_settings_app_label',
+    subtitleKey: 'cmd_deep_settings_app_sub',
     category: 'deep-navigation',
-    keywords: ['aspetto', 'tema', 'colori', 'accent', 'dark', 'font', 'densità', 'interfaccia'],
+    keywordsKey: 'cmd_deep_settings_app_kw',
+    extraKeywords: ['dark', 'font', 'accent'],
     target: { section: 'settings', subTab: 'appearance' },
   },
   {
     id: 'deep-settings-backup',
-    label: 'Backup & Ripristino',
-    subtitle: 'Esportazione e importazione JSON, download CSV e controllo aggiornamenti',
+    labelKey: 'cmd_deep_settings_backup_label',
+    subtitleKey: 'cmd_deep_settings_backup_sub',
     category: 'deep-navigation',
-    keywords: ['backup', 'ripristino', 'esporta', 'importa', 'json', 'csv', 'aggiornamenti', 'salva'],
+    keywordsKey: 'cmd_deep_settings_backup_kw',
+    extraKeywords: ['backup', 'json', 'csv'],
     target: { section: 'settings', subTab: 'backup' },
   },
   {
     id: 'deep-settings-data',
-    label: 'Dati & Database',
-    subtitle: 'Stato dello storage locale IndexedDB e azzeramento database',
+    labelKey: 'cmd_deep_settings_data_label',
+    subtitleKey: 'cmd_deep_settings_data_sub',
     category: 'deep-navigation',
-    keywords: ['dati', 'database', 'indexeddb', 'reset', 'azzeramento', 'cancellazione'],
+    keywordsKey: 'cmd_deep_settings_data_kw',
+    extraKeywords: ['indexeddb', 'reset'],
     target: { section: 'settings', subTab: 'data' },
   },
   {
     id: 'deep-marketplace-storage',
-    label: 'Magazzino',
-    subtitle: 'Hardware riposto a magazzino pronto per essere venduto o riutilizzato',
+    labelKey: 'cmd_deep_mkt_storage_label',
+    subtitleKey: 'cmd_deep_mkt_storage_sub',
     category: 'deep-navigation',
-    keywords: ['magazzino', 'storage', 'cassetto', 'invenduti', 'disponibili', 'in vendita'],
+    keywordsKey: 'cmd_deep_mkt_storage_kw',
+    extraKeywords: ['storage'],
     target: { section: 'marketplace', subTab: 'storage' },
   },
   {
     id: 'deep-marketplace-sold',
-    label: 'Venduti',
-    subtitle: 'Componenti ceduti, storico acquirenti e capitale recuperato',
+    labelKey: 'cmd_deep_mkt_sold_label',
+    subtitleKey: 'cmd_deep_mkt_sold_sub',
     category: 'deep-navigation',
-    keywords: ['venduti', 'sold', 'ricavo', 'vendite completate', 'acquirenti', 'piattaforme'],
+    keywordsKey: 'cmd_deep_mkt_sold_kw',
+    extraKeywords: ['sold'],
     target: { section: 'marketplace', subTab: 'sold' },
   },
 ];
 
-export const STATIC_ACTION_COMMANDS: CommandItem[] = [
+const STATIC_ACTION_SPECS: StaticCommandSpec[] = [
   {
     id: 'action-new-movement',
-    label: 'Nuovo Movimento',
-    subtitle: 'Registra acquisto, vendita, spesa extra, regalo o dismissione',
+    labelKey: 'cmd_act_new_movement_label',
+    subtitleKey: 'cmd_act_new_movement_sub',
     category: 'actions',
-    keywords: ['nuovo movimento', 'registra', 'movimento', 'spesa', 'acquisto', 'vendita', 'smontaggio'],
+    keywordsKey: 'cmd_act_new_movement_kw',
     actionId: 'new-movement',
-    shortcutHint: 'Azione Rapida',
+    shortcutHintKey: 'cmd_act_quick_hint',
   },
   {
     id: 'action-new-maintenance',
-    label: 'Registra Intervento di Cura',
-    subtitle: 'Aggiungi una pulizia, cambio pasta termica o controllo periodico',
+    labelKey: 'cmd_act_new_maint_label',
+    subtitleKey: 'cmd_act_new_maint_sub',
     category: 'actions',
-    keywords: ['cura', 'manutenzione', 'pasta termica', 'pulizia', 'filtri', 'interventi', 'registro', 'nuova cura'],
+    keywordsKey: 'cmd_act_new_maint_kw',
     actionId: 'new-maintenance',
   },
   {
     id: 'action-new-tuning',
-    label: 'Nuovo Profilo di Tuning',
-    subtitle: 'Salva parametri di undervolt, Curve Optimizer, RAM o ventole',
+    labelKey: 'cmd_act_new_tuning_label',
+    subtitleKey: 'cmd_act_new_tuning_sub',
     category: 'actions',
-    keywords: ['tuning', 'undervolt', 'overclock', 'curve optimizer', 'ram', 'expo', 'xmp', 'ventole', 'nuovo tuning'],
+    keywordsKey: 'cmd_act_new_tuning_kw',
+    extraKeywords: ['curve optimizer', 'ram', 'expo', 'xmp'],
     actionId: 'new-tuning',
   },
   {
     id: 'action-add-component',
-    label: 'Aggiungi Componente',
-    subtitle: 'Crea una nuova anagrafica componente nel database',
+    labelKey: 'cmd_act_add_comp_label',
+    subtitleKey: 'cmd_act_add_comp_sub',
     category: 'actions',
-    keywords: ['aggiungi componente', 'nuovo pezzo', 'crea componente', 'inserisci pezzo'],
+    keywordsKey: 'cmd_act_add_comp_kw',
     actionId: 'add-component',
   },
   {
     id: 'action-quick-backup',
-    label: 'Salva Backup JSON',
-    subtitle: 'Esporta un salvataggio sicuro e verificato di tutti i tuoi dati',
+    labelKey: 'cmd_act_quick_backup_label',
+    subtitleKey: 'cmd_act_quick_backup_sub',
     category: 'actions',
-    keywords: ['salva backup', 'backup json', 'esporta json', 'download backup', 'salvataggio'],
+    keywordsKey: 'cmd_act_quick_backup_kw',
+    extraKeywords: ['json', 'backup'],
     actionId: 'quick-backup',
   },
   {
     id: 'action-import-backup',
-    label: 'Ripristina Backup',
-    subtitle: 'Importa un file di backup JSON precedentemente esportato',
+    labelKey: 'cmd_act_import_backup_label',
+    subtitleKey: 'cmd_act_import_backup_sub',
     category: 'actions',
-    keywords: ['ripristina backup', 'importa backup', 'carica json', 'restore database'],
+    keywordsKey: 'cmd_act_import_backup_kw',
+    extraKeywords: ['json', 'restore'],
     actionId: 'import-backup',
   },
   {
     id: 'action-create-checkpoint',
-    label: 'Crea Checkpoint',
-    subtitle: 'Salva un’istantanea congelata della configurazione hardware attuale',
+    labelKey: 'cmd_act_checkpoint_label',
+    subtitleKey: 'cmd_act_checkpoint_sub',
     category: 'actions',
-    keywords: ['crea checkpoint', 'salva snapshot', 'fotografia rig', 'salva stato', 'istantanea'],
+    keywordsKey: 'cmd_act_checkpoint_kw',
+    extraKeywords: ['checkpoint', 'snapshot'],
     actionId: 'create-checkpoint',
   },
   {
     id: 'action-compare-rigs',
-    label: 'Confronta Configurazioni',
-    subtitle: 'Confronto hardware e finanziario punto a punto tra PC attuale e checkpoint storici',
+    labelKey: 'cmd_act_compare_label',
+    subtitleKey: 'cmd_act_compare_sub',
     category: 'actions',
-    keywords: ['confronta', 'compare', 'differenze', 'confronto rig', 'checkpoint vs attuale', 'upgrade diff'],
+    keywordsKey: 'cmd_act_compare_kw',
+    extraKeywords: ['compare', 'diff'],
     actionId: 'compare-rigs',
   },
   {
     id: 'action-ai-assistant',
-    label: 'AI Assistant & Coding Agents',
-    subtitle: 'Zero-API prompt, JSON patch import, Antigravity / Claude Code / Codex',
+    labelKey: 'ai_cmd_label',
+    subtitleKey: 'ai_cmd_subtitle',
     category: 'actions',
-    keywords: ['ai', 'assistant', 'gemini', 'chatgpt', 'claude', 'codex', 'antigravity', 'agent', 'prompt', 'patch', 'workspace'],
+    keywordsKey: 'ai_cmd_subtitle',
+    extraKeywords: ['ai', 'assistant', 'gemini', 'chatgpt', 'claude', 'codex', 'antigravity', 'agent', 'prompt', 'patch', 'workspace'],
     actionId: 'open-ai-assistant',
   },
   {
     id: 'action-open-wiki',
-    label: 'Apri Guida & Wiki',
-    subtitle: 'Consulta manuali, tutorial e documentazione integrata',
+    labelKey: 'cmd_act_wiki_label',
+    subtitleKey: 'cmd_act_wiki_sub',
     category: 'actions',
-    keywords: ['apri guida', 'wiki ufficiale', 'tutorial', 'manuale utente'],
+    keywordsKey: 'cmd_act_wiki_kw',
+    extraKeywords: ['wiki'],
     actionId: 'open-wiki',
   },
   {
     id: 'action-open-settings',
-    label: 'Apri Impostazioni',
-    subtitle: 'Vai al pannello delle impostazioni dell’applicazione',
+    labelKey: 'cmd_act_settings_label',
+    subtitleKey: 'cmd_act_settings_sub',
     category: 'actions',
-    keywords: ['apri impostazioni', 'configurazione', 'personalizzazione'],
+    keywordsKey: 'cmd_act_settings_kw',
+    extraKeywords: ['settings'],
     actionId: 'open-settings',
   },
 ];
+
+function materializeCommand(spec: StaticCommandSpec, locale: SupportedLocale): CommandItem {
+  const localizedKeywords = translate(locale, spec.keywordsKey)
+    .split(',')
+    .map((kw) => kw.trim())
+    .filter(Boolean);
+  const keywords = Array.from(new Set([...localizedKeywords, ...(spec.extraKeywords ?? [])]));
+
+  return {
+    id: spec.id,
+    label: translate(locale, spec.labelKey),
+    subtitle: translate(locale, spec.subtitleKey),
+    category: spec.category,
+    keywords,
+    ...(spec.shortcutHintKey ? { shortcutHint: translate(locale, spec.shortcutHintKey) } : {}),
+    ...(spec.target ? { target: spec.target } : {}),
+    ...(spec.actionId ? { actionId: spec.actionId } : {}),
+  };
+}
+
+/**
+ * Restituisce i comandi statici di navigazione e deep-navigation localizzati.
+ */
+export function getStaticNavigationCommands(locale: SupportedLocale = 'it'): CommandItem[] {
+  return STATIC_NAVIGATION_SPECS.map((spec) => materializeCommand(spec, locale));
+}
+
+/**
+ * Restituisce i comandi statici di azione rapida localizzati.
+ */
+export function getStaticActionCommands(locale: SupportedLocale = 'it'): CommandItem[] {
+  return STATIC_ACTION_SPECS.map((spec) => materializeCommand(spec, locale));
+}
+
+export const STATIC_NAVIGATION_COMMANDS: CommandItem[] = getStaticNavigationCommands('it');
+export const STATIC_ACTION_COMMANDS: CommandItem[] = getStaticActionCommands('it');
 
 /**
  * Trasforma la lista dei componenti reali del database in comandi cercabili per la palette.
  */
 export function buildComponentCommands(
   components: Component[],
-  getComputed?: (id: string) => ComponentComputedState | undefined
+  getComputed?: (id: string) => ComponentComputedState | undefined,
+  locale: SupportedLocale = 'it'
 ): CommandItem[] {
+  const t = (key: TranslationKey, params?: TranslationParams) => translate(locale, key, params);
+
   return components.map((c) => {
     const computed = getComputed ? getComputed(c.id) : undefined;
     const status: ComponentStatus = computed?.status || 'IN_STORAGE';
-    const statusLabel = COMPONENT_STATUS_LABELS[status] || status;
-    const catLabel = COMPONENT_CATEGORY_LABELS[c.category] || c.category;
+    const statusLabel = getComponentStatusLabel(status, t);
+    const catLabel = getCategoryLabel(c.category, t);
 
     const brandModel = `${c.brand} ${c.model}`.trim();
     const displayName = brandModel || c.name;

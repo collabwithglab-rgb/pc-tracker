@@ -41,7 +41,8 @@ export interface WarrantyInfo {
   status: WarrantyStatus;
   expiryDate?: string; // YYYY-MM-DD
   daysRemaining: number;
-  humanLabel: string; // es. "Ancora 1 anno e 4 mesi", "Scade tra 18 giorni", "Garanzia terminata"
+  /** Etichetta leggibile di stato garanzia (generata localizzata da warrantyEngine) */
+  humanLabel: string;
   isExpiringSoon: boolean; // true se rimanenti tra 1 e 30 giorni (o scade oggi)
   isExpired: boolean;
   isActive: boolean; // true se active o expiring

@@ -6,6 +6,7 @@ import {
   extractPsuWattage,
   evaluateHeadroomStatus,
 } from '../powerBudgetEngine';
+import { SUPPORTED_LOCALES } from '../../locales/registry';
 import userRigData from './fixtures/userRigSeed.json';
 
 describe('PowerBudgetEngine (Sessione 3 — Semantic Correction Pass)', () => {
@@ -324,5 +325,28 @@ describe('PowerBudgetEngine (Sessione 3 — Semantic Correction Pass)', () => {
     const psuComponent = components.find((c) => c.id === 'comp-psu-nzxt-c750')!;
     const extractedPsu = extractPsuWattage(psuComponent);
     expect(extractedPsu.watts).toBe(750);
+  });
+
+  it('Caso 15: Localizza completenessNotice, etichette TDP/PSU e categorie in tutte e 6 le lingue', () => {
+    const cpu = makeComponent('cpu-1', 'cpu', 'AMD Ryzen 7 7800X3D');
+    const gpu = makeComponent('gpu-1', 'gpu', 'NVIDIA RTX 4080');
+    const psu = makeComponent('psu-1', 'psu', 'Corsair RM850x 850W');
+
+    const notices = new Set<string>();
+    const gpuLabels = new Set<string>();
+
+    for (const locale of SUPPORTED_LOCALES) {
+      const budget = computeRigPowerBudgetFromInstalled([cpu, gpu, psu], undefined, locale);
+      notices.add(budget.completenessNotice);
+      const gpuEst = budget.estimates.find((e) => e.componentId === 'gpu-1')!;
+      gpuLabels.add(gpuEst.label);
+
+      const psuInfo = extractPsuWattage(psu, locale);
+      expect(psuInfo.watts).toBe(850);
+      expect(psuInfo.label).toContain('850');
+    }
+
+    expect(notices.size).toBe(6);
+    expect(gpuLabels.size).toBe(6);
   });
 });

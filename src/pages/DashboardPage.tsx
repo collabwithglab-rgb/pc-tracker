@@ -115,14 +115,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     checkpoints,
   } = usePCStore();
 
-  const { t, formatCurrency } = useTranslation();
+  const { t, currentLocale, formatCurrency } = useTranslation();
   const [selectedRigFilter, setSelectedRigFilter] = useState<RigCategoryFilter>('all');
 
   const installed = getInstalledComponents();
   const installedCount = installed.length;
 
   const installedComponents = useMemo(() => installed.map((item) => item.component), [installed]);
-  const powerBudget = useMemo(() => computeRigPowerBudgetFromInstalled(installedComponents), [installedComponents]);
+  const powerBudget = useMemo(
+    () => computeRigPowerBudgetFromInstalled(installedComponents, undefined, currentLocale),
+    [installedComponents, currentLocale]
+  );
 
   // Conteggio componenti per ciascun raggruppamento
   const rigCounts = useMemo(() => {

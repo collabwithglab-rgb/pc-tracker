@@ -66,7 +66,7 @@ export const PowerBudgetCard: React.FC<PowerBudgetCardProps> = ({ budget }) => {
   };
 
   return (
-    <section className="power-budget-card animate-slide-up" aria-label="Power Budget e Stima Consumi">
+    <section className="power-budget-card animate-slide-up" aria-label={t('power_card_aria')}>
       {/* Header del Widget */}
       <div className="power-budget-header">
         <div className="power-budget-title-group">
@@ -87,7 +87,8 @@ export const PowerBudgetCard: React.FC<PowerBudgetCardProps> = ({ budget }) => {
         <div className="power-budget-callout-banner">
           <Info size={15} style={{ flexShrink: 0, color: 'var(--accent-amber)', marginTop: '2px' }} />
           <div>
-            <strong>Stima parziale:</strong> La potenza nota (<strong>~{budget.knownPowerWatts} W</strong>) riflette esclusivamente i componenti con specifiche disponibili (es. CPU e GPU). Margine residuo e utilizzo PSU dell&apos;intero sistema <strong>non sono determinabili con certezza</strong> in assenza di dati su tutte le parti montate.
+            <strong>{t('power_partial_banner_prefix')}</strong>{' '}
+            {t('power_partial_banner_body', { watts: budget.knownPowerWatts })}
           </div>
         </div>
       )}
@@ -97,21 +98,21 @@ export const PowerBudgetCard: React.FC<PowerBudgetCardProps> = ({ budget }) => {
         {/* KPI 1: Potenza Nota dei Componenti */}
         <div className="power-budget-kpi-card">
           <span className="power-budget-kpi-label">
-            {budget.isCompleteEstimate ? 'Fabbisogno Stimato di Picco' : 'Potenza Nota dei Componenti'}
+            {budget.isCompleteEstimate ? t('power_kpi_peak_label') : t('power_kpi_known_label')}
           </span>
           <div className="power-budget-kpi-value font-mono" style={{ color: 'var(--accent-primary)' }}>
             {budget.hasAnyPowerData ? `~${budget.knownPowerWatts} W` : '—'}
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
             {budget.isCompleteEstimate
-              ? 'Carico di picco stimato del sistema'
-              : 'Somma dei soli carichi con dati noti'}
+              ? t('power_kpi_peak_sub')
+              : t('power_kpi_known_sub')}
           </span>
         </div>
 
         {/* KPI 2: Capacità Nominale PSU */}
         <div className="power-budget-kpi-card">
-          <span className="power-budget-kpi-label">Alimentatore (PSU)</span>
+          <span className="power-budget-kpi-label">{t('power_kpi_psu_label')}</span>
           <div className="power-budget-kpi-value font-mono" style={{ color: 'var(--accent-amber)' }}>
             {budget.psuCapacityWatts ? `${budget.psuCapacityWatts} W` : '—'}
           </div>
@@ -123,30 +124,30 @@ export const PowerBudgetCard: React.FC<PowerBudgetCardProps> = ({ budget }) => {
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
             }}
-            title={budget.psuComponent?.name || 'Alimentatore non registrato'}
+            title={budget.psuComponent?.name || t('power_psu_not_registered')}
           >
-            {budget.psuComponent ? budget.psuComponent.name : 'Alimentatore non registrato'}
+            {budget.psuComponent ? budget.psuComponent.name : t('power_psu_not_registered')}
           </span>
         </div>
 
         {/* KPI 3: Utilizzo PSU Stimato */}
         <div className="power-budget-kpi-card">
-          <span className="power-budget-kpi-label">Utilizzo PSU Stimato</span>
+          <span className="power-budget-kpi-label">{t('power_kpi_utilization_label')}</span>
           <div className="power-budget-kpi-value font-mono" style={{ color: 'var(--text-primary)' }}>
             {budget.estimatedUtilizationPercent !== null ? `~${budget.estimatedUtilizationPercent}%` : '—'}
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
             {budget.estimatedUtilizationPercent !== null
-              ? 'Rapporto carico/capacità'
+              ? t('power_kpi_utilization_sub_ok')
               : budget.isPartialEstimate
-              ? 'Non determinabile (dati parziali)'
-              : 'PSU o carico non noti'}
+              ? t('power_kpi_not_determinable_partial')
+              : t('power_kpi_psu_or_load_unknown')}
           </span>
         </div>
 
         {/* KPI 4: Margine PSU (Headroom) */}
         <div className="power-budget-kpi-card">
-          <span className="power-budget-kpi-label">Margine PSU (Headroom)</span>
+          <span className="power-budget-kpi-label">{t('power_kpi_headroom_label')}</span>
           <div
             className="power-budget-kpi-value font-mono"
             style={{
@@ -164,10 +165,10 @@ export const PowerBudgetCard: React.FC<PowerBudgetCardProps> = ({ budget }) => {
           </div>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
             {budget.estimatedHeadroomWatts !== null
-              ? 'Potenza residua stimata'
+              ? t('power_kpi_headroom_sub_ok')
               : budget.isPartialEstimate
-              ? 'Non determinabile (dati parziali)'
-              : 'Dati insufficienti'}
+              ? t('power_kpi_not_determinable_partial')
+              : t('power_kpi_insufficient_data')}
           </span>
         </div>
       </div>
@@ -175,7 +176,7 @@ export const PowerBudgetCard: React.FC<PowerBudgetCardProps> = ({ budget }) => {
       {/* Breakdown dei Contributi per Categoria */}
       {budget.categoryBreakdown.length > 0 && (
         <div className="power-budget-breakdown-section">
-          <span className="power-budget-breakdown-title">Scomposizione per Categoria Hardware</span>
+          <span className="power-budget-breakdown-title">{t('power_breakdown_title')}</span>
           <div className="power-budget-breakdown-grid">
             {budget.categoryBreakdown.map((cat) => (
               <div key={cat.category} className="power-budget-breakdown-item">
@@ -189,7 +190,7 @@ export const PowerBudgetCard: React.FC<PowerBudgetCardProps> = ({ budget }) => {
                   ) : (
                     <span
                       style={{ color: 'var(--text-muted)', fontWeight: 400 }}
-                      title="Dato di potenza non dichiarato per questa categoria"
+                      title={t('power_breakdown_unavailable_tooltip')}
                     >
                       —
                     </span>
@@ -204,9 +205,7 @@ export const PowerBudgetCard: React.FC<PowerBudgetCardProps> = ({ budget }) => {
       {/* Nota Informativa di Riferimento */}
       <div className="power-budget-notice">
         <Info size={14} style={{ flexShrink: 0, color: 'var(--text-muted)' }} />
-        <span>
-          I parametri indicati si basano su TDP e valori dichiarati di targa. Non costituiscono una misurazione da sensori hardware in tempo reale.
-        </span>
+        <span>{t('power_disclaimer_notice')}</span>
       </div>
     </section>
   );
