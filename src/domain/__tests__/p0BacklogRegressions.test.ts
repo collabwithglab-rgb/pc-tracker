@@ -18,12 +18,14 @@ const readSrc = (relPath: string) => fs.readFileSync(path.join(ROOT, relPath), '
 
 describe('P0 Backlog Regressions (BUG-01 -> BUG-10)', () => {
   it('BUG-01: MaintenancePage Area 3 Network Adapter card refreshes adapter & Wi-Fi instead of triggering ICMP ping', () => {
-    const src = readSrc('src/pages/MaintenancePage.tsx');
-    expect(src).toContain('handleRefreshNetworkAdapter');
-    expect(src).toContain('queryNetworkAdapterDetails()');
-    expect(src).toContain('queryWifiSignalMetrics()');
-    expect(src).toContain('onClick={handleRefreshNetworkAdapter}');
-    expect(src).toContain("t('care_network_refresh_btn')");
+    const maintSrc = readSrc('src/pages/MaintenancePage.tsx');
+    const winTabSrc = readSrc('src/components/maintenance/CareWindowsToolsTab.tsx');
+    expect(maintSrc).toContain('handleRefreshNetworkAdapter');
+    expect(maintSrc).toContain('queryNetworkAdapterDetails()');
+    expect(maintSrc).toContain('queryWifiSignalMetrics()');
+    expect(maintSrc).toContain('onRefreshNetworkAdapter={handleRefreshNetworkAdapter}');
+    expect(winTabSrc).toContain('onClick={onRefreshNetworkAdapter}');
+    expect(winTabSrc).toContain("t('care_network_refresh_btn')");
   });
 
   it('BUG-02: StatsPage longevity table maps all 5 ComponentStatus values explicitly with distinct badges & i18n keys', () => {
@@ -110,14 +112,20 @@ describe('P0 Backlog Regressions (BUG-01 -> BUG-10)', () => {
   });
 
   it('BUG-08: SettingsPage aligns buildYear HTML max attribute with validation (currentYear)', () => {
-    const src = readSrc('src/pages/SettingsPage.tsx');
-    expect(src).not.toContain('max={currentYear + 1}');
-    expect(src).toContain('max={currentYear}');
+    const settingsSrc = readSrc('src/pages/SettingsPage.tsx');
+    const overviewSrc = readSrc('src/components/settings/SettingsOverviewView.tsx');
+    const prefsSrc = readSrc('src/components/settings/SettingsDetailedPreferencesTab.tsx');
+    const combined = `${settingsSrc}\n${overviewSrc}\n${prefsSrc}`;
+    expect(combined).not.toContain('max={currentYear + 1}');
+    expect(overviewSrc).toContain('max={currentYear}');
+    expect(prefsSrc).toContain('max={currentYear}');
   });
 
   it('BUG-09: AppShell fallback default branch passes onOpenComparison to CurrentRigPage', () => {
     const src = readSrc('src/components/layout/AppShell.tsx');
-    const defaultBranchIdx = src.indexOf('default:');
+    const switchIdx = src.indexOf('switch (currentSection)');
+    expect(switchIdx).toBeGreaterThan(-1);
+    const defaultBranchIdx = src.indexOf('default:', switchIdx);
     expect(defaultBranchIdx).toBeGreaterThan(-1);
     const defaultSlice = src.slice(defaultBranchIdx, defaultBranchIdx + 600);
     expect(defaultSlice).toContain('<CurrentRigPage');

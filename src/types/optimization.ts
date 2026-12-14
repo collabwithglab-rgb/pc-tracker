@@ -1,4 +1,5 @@
 import type { OptimizationExecutionRecord } from './optimizationHistory';
+import type { LocalizedTextDescriptor } from './i18n';
 
 /**
  * Tipi per l'Optimization Engine e le Raccomandazioni di Sistema (PC Care Center - Tranche 3 & Tranche 5)
@@ -86,6 +87,14 @@ export interface OptimizationRecommendation {
   executionCount?: number;
   historyExplanation?: string;
   cooldownRemainingDays?: number;
+  descriptors?: {
+    title?: LocalizedTextDescriptor;
+    reason?: LocalizedTextDescriptor;
+    evidence?: LocalizedTextDescriptor;
+    expectedBenefit?: LocalizedTextDescriptor;
+    actionDescription?: LocalizedTextDescriptor;
+    verificationMethod?: LocalizedTextDescriptor;
+  };
 }
 
 export interface OptimizationReport {

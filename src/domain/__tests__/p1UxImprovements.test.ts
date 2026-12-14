@@ -32,9 +32,11 @@ describe('P1 UX, Performance & Quality Improvements (UX-01 -> UX-09)', () => {
     expect(getWindowsToolsSessionCache()).toBeNull();
 
     const maintSrc = readSrc('src/pages/MaintenancePage.tsx');
+    const winTabSrc = readSrc('src/components/maintenance/CareWindowsToolsTab.tsx');
     expect(maintSrc).toContain('if (!forceRefresh && windowsToolsSessionCache)');
     expect(maintSrc).toContain('loadWindowsToolsData(false)');
-    expect(maintSrc).toContain('onClick={() => loadWindowsToolsData(true)}');
+    expect(maintSrc).toContain('onRefreshAllWindowsData={() => loadWindowsToolsData(true)}');
+    expect(winTabSrc).toContain('onClick={onRefreshAllWindowsData}');
     expect(maintSrc).toContain('onRefreshFacts={() => loadWindowsToolsData(true)}');
   });
 
@@ -97,8 +99,9 @@ describe('P1 UX, Performance & Quality Improvements (UX-01 -> UX-09)', () => {
 
   it('UX-07: MaintenancePage Windows Applet buttons clarify Win+R clipboard copy semantics', () => {
     const maintSrc = readSrc('src/pages/MaintenancePage.tsx');
-    expect(maintSrc).toContain("t('maintenance_applets_title')");
-    expect(maintSrc).toContain("t('maintenance_applets_copy_hint')");
+    const winTabSrc = readSrc('src/components/maintenance/CareWindowsToolsTab.tsx');
+    expect(winTabSrc).toContain("t('maintenance_applets_title')");
+    expect(winTabSrc).toContain("t('maintenance_applets_copy_hint')");
     expect(maintSrc).toContain("t('maintenance_applet_copied'");
   });
 

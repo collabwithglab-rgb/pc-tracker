@@ -20,3 +20,4 @@ export * from './optimization';
 export * from './optimizationHistory';
 export * from './scheduler';
 export * from './diagnostics';
+export * from './i18n';

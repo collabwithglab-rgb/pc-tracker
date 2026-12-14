@@ -5,30 +5,29 @@ import {
   AlertCircle,
   Sparkles,
   RefreshCw,
-  Layers,
   ArrowRight,
   Info,
   ChevronDown,
   ChevronUp,
   ShieldAlert,
-  History,
-  Trash2,
   Clock,
   Calendar,
   Wrench,
-  Cpu,
-  Zap,
-  Battery,
-  FileText,
-  Terminal,
-  Activity,
   Download,
 } from 'lucide-react';
 import { downloadCareHealthReport } from '../../domain/careReportExportEngine';
-import { useTranslation, getBcp47 } from '../../locales';
-import { SystemDiagnosticsSnapshot } from '../../types/diagnostics';
-import { EventLogInspectionModal } from './EventLogInspectionModal';
-import { WindowsServicesInspectionModal } from './WindowsServicesInspectionModal';
+import { useTranslation, getBcp47, resolveDescriptorWithT } from '../../locales';
+import {
+  SystemDiagnosticsSnapshot,
+  EventLogDiagnosticsSnapshot,
+  WindowsServicesSnapshot,
+} from '../../types/diagnostics';
+import { CareNativeDiagnosticsGrid } from './CareNativeDiagnosticsGrid';
+import {
+  CareOptimizationHistorySection,
+  OptimizationHistoryFilter,
+} from './CareOptimizationHistorySection';
+import { CareHealthFindingsSection } from './CareHealthFindingsSection';
 import {
   SystemFactsInput,
   SystemHealthReport,
@@ -40,7 +39,6 @@ import {
   OptimizationRisk,
   ActionAvailability,
   OptimizationExecutionRecord,
-  OptimizationOutcome,
   MaintenanceReminder,
   ReminderType,
   ReminderUrgency,
@@ -52,12 +50,7 @@ import {
 import {
   generateOptimizationRecommendations,
 } from '../../domain/optimizationEngine';
-import {
-  getOutcomeBadgeClass,
-  getOutcomeLabel,
-  getVerificationStatusBadgeClass,
-  getVerificationStatusLabel,
-} from '../../domain/optimizationHistoryEngine';
+import { getOutcomeLabel } from '../../domain';
 import {
   executeOptimizationWorkflow,
   recordCancelledOptimization,
@@ -182,6 +175,8 @@ interface CareOverviewTabProps {
   onSwitchTab?: (tab: 'live' | 'registro' | 'windows' | 'tuning') => void;
   onOpenWikiArticle?: (articleId: string) => void;
   onShowNotification?: (type: 'success' | 'error', message: string) => void;
+  onOpenEventLog?: (snapshot?: EventLogDiagnosticsSnapshot, referenceDate?: string) => void;
+  onOpenServices?: (snapshot?: WindowsServicesSnapshot) => void;
 }
 
 export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
@@ -190,6 +185,8 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
   onSwitchTab,
   onOpenWikiArticle: _onOpenWikiArticle,
   onShowNotification,
+  onOpenEventLog,
+  onOpenServices,
 }) => {
   const { t, currentLocale } = useTranslation();
   const bcp47 = getBcp47(currentLocale);
@@ -208,12 +205,10 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
   const [showCoverageDetails, setShowCoverageDetails] = useState(false);
   const [confirmingRec, setConfirmingRec] = useState<OptimizationRecommendation | null>(null);
   const [selectedHistoryRecord, setSelectedHistoryRecord] = useState<OptimizationExecutionRecord | null>(null);
-  const [historyFilter, setHistoryFilter] = useState<OptimizationOutcome | 'ALL'>('ALL');
+  const [historyFilter, setHistoryFilter] = useState<OptimizationHistoryFilter>('ALL');
   const [recViewFilter, setRecViewFilter] = useState<'actionable' | 'resolved'>('actionable');
   const [showAllReminders, setShowAllReminders] = useState(false);
   const [expandedReminderId, setExpandedReminderId] = useState<string | null>(null);
-  const [isEventLogModalOpen, setIsEventLogModalOpen] = useState(false);
-  const [isServicesModalOpen, setIsServicesModalOpen] = useState(false);
   const [showDemoDiagnostics, setShowDemoDiagnostics] = useState(false);
   const [isClearHistoryConfirmOpen, setIsClearHistoryConfirmOpen] = useState(false);
 
@@ -228,15 +223,19 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
     return null;
   }, [facts.diagnostics, showDemoDiagnostics]);
 
-  // Valutazione pura e deterministica della salute
   const healthReport: SystemHealthReport = useMemo(() => {
-    return evaluateSystemHealth(facts);
-  }, [facts]);
+    return evaluateSystemHealth(facts, currentLocale);
+  }, [facts, currentLocale]);
 
-  // Generazione raccomandazioni motivate di ottimizzazione con memoria storica e ciclo di vita
   const optReport: OptimizationReport = useMemo(() => {
-    return generateOptimizationRecommendations(facts, healthReport, optimizationHistory);
-  }, [facts, healthReport, optimizationHistory]);
+    return generateOptimizationRecommendations(
+      facts,
+      healthReport,
+      optimizationHistory,
+      undefined,
+      currentLocale
+    );
+  }, [facts, healthReport, optimizationHistory, currentLocale]);
 
   // Raccomandazioni complessive (attive + risolte/in cooldown) per calcolo deterministico dello scheduler
   const allRecommendations = useMemo(() => [
@@ -728,11 +727,11 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
                   <span style={{ fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {c.label}
+                    {resolveDescriptorWithT(c.descriptors?.label, c.label, t)}
                   </span>
                   {c.details && (
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {c.details}
+                      {resolveDescriptorWithT(c.descriptors?.details, c.details, t)}
                     </span>
                   )}
                 </div>
@@ -807,318 +806,14 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         </div>
       </div>
 
-      {/* 2.3 DIAGNOSTICA NATIVA DI SISTEMA (5 CANALI: DRIVER, COMMIT, POWER, EVENT LOG, SERVIZI) */}
-      {activeDiagnostics ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
-          {showDemoDiagnostics && (
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '6px 12px',
-                borderRadius: 'var(--radius-sm)',
-                backgroundColor: 'rgba(56, 189, 248, 0.08)',
-                border: '1px solid rgba(56, 189, 248, 0.25)',
-                fontSize: '0.78rem',
-              }}
-            >
-              <span style={{ color: 'var(--accent-cyan)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <Info size={13} />
-                <span>{t('care_ov_demo_banner')}</span>
-              </span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-xs"
-                onClick={() => setShowDemoDiagnostics(false)}
-                style={{ fontSize: '0.72rem', padding: '1px 6px' }}
-              >
-                {t('care_ov_demo_hide')}
-              </button>
-            </div>
-          )}
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-md)' }}>
-            {/* Card 1: Periferiche e Driver Hardware */}
-            <div className="card" style={{ padding: 'var(--space-md)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Cpu size={16} color="var(--accent-primary)" />
-                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {t('care_ov_card_devices')}
-                    </span>
-                  </div>
-                  <span
-                    className={`badge ${
-                      activeDiagnostics.deviceProblems.problemCount === 0 ? 'badge-emerald' : 'badge-amber'
-                    }`}
-                    style={{ fontSize: '0.7rem' }}
-                  >
-                    {activeDiagnostics.deviceProblems.problemCount === 0
-                      ? t('care_ov_card_devices_ok')
-                      : t('care_ov_card_devices_err', { count: activeDiagnostics.deviceProblems.problemCount })}
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  {activeDiagnostics.deviceProblems.problemCount === 0 ? (
-                    <span>{t('care_ov_card_devices_ok_desc', { total: activeDiagnostics.deviceProblems.totalDevicesScanned })}</span>
-                  ) : (
-                    <span>
-                      {t('care_ov_card_devices_err_desc', {
-                        count: activeDiagnostics.deviceProblems.problemCount,
-                        total: activeDiagnostics.deviceProblems.totalDevicesScanned,
-                      })}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                CM_Get_DevNode_Status • Windows CfgMgr
-              </div>
-            </div>
-
-            {/* Card 2: Spazio di Commit e Paging */}
-            <div className="card" style={{ padding: 'var(--space-md)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Layers size={16} color="var(--accent-primary)" />
-                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {t('care_ov_card_commit')}
-                    </span>
-                  </div>
-                  <span
-                    className={`badge ${
-                      activeDiagnostics.memoryCommit.commitUtilizationPercent >= 88
-                        ? 'badge-amber'
-                        : 'badge-emerald'
-                    }`}
-                    style={{ fontSize: '0.7rem' }}
-                  >
-                    {t('care_ov_card_commit_alloc', { pct: activeDiagnostics.memoryCommit.commitUtilizationPercent })}
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  <div>
-                    <strong style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
-                      {(activeDiagnostics.memoryCommit.commitTotalBytes / (1024 * 1024 * 1024)).toFixed(1)} GB
-                    </strong>{' '}
-                    {t('care_ov_card_commit_limit', { gb: (activeDiagnostics.memoryCommit.commitLimitBytes / (1024 * 1024 * 1024)).toFixed(1) })}
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    {t('care_ov_card_commit_meta', {
-                      free: (activeDiagnostics.memoryCommit.physicalAvailableBytes / (1024 * 1024 * 1024)).toFixed(1),
-                      cache: (activeDiagnostics.memoryCommit.systemCacheBytes / (1024 * 1024 * 1024)).toFixed(1),
-                    })}
-                  </div>
-                </div>
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                {t('care_ov_card_commit_src')}
-              </div>
-            </div>
-
-            {/* Card 3: Architettura Energetica */}
-            <div className="card" style={{ padding: 'var(--space-md)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {activeDiagnostics.powerStatus.hasSystemBattery ? (
-                      <Battery size={16} color="var(--accent-primary)" />
-                    ) : (
-                      <Zap size={16} color="var(--accent-primary)" />
-                    )}
-                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {t('care_ov_card_power')}
-                    </span>
-                  </div>
-                  <span
-                    className={`badge ${
-                      activeDiagnostics.powerStatus.isOnBattery ? 'badge-amber' : 'badge-cyan'
-                    }`}
-                    style={{ fontSize: '0.7rem' }}
-                  >
-                    {activeDiagnostics.powerStatus.isOnBattery ? t('care_ov_card_power_batt') : t('care_ov_card_power_ac')}
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  <div>
-                    {activeDiagnostics.powerStatus.powerArchitecture === 'desktop_like'
-                      ? t('care_ov_card_power_desktop')
-                      : activeDiagnostics.powerStatus.isOnBattery
-                      ? t('care_ov_card_power_laptop_batt', { pct: activeDiagnostics.powerStatus.batteryLifePercent ?? 'N/D' })
-                      : t('care_ov_card_power_laptop_ac')}
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    {activeDiagnostics.powerStatus.batterySaverActive
-                      ? t('care_ov_card_power_saver_on')
-                      : t('care_ov_card_power_standard')}
-                  </div>
-                </div>
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                GetSystemPowerStatus • Win32
-              </div>
-            </div>
-
-            {/* Card 4: Eventi Kernel & Driver (Tranche 8A & 8E) */}
-            <div className="card" style={{ padding: 'var(--space-md)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <FileText size={16} color="var(--accent-primary)" />
-                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {t('care_ov_card_events')}
-                    </span>
-                  </div>
-                  <span
-                    className={`badge ${
-                      !activeDiagnostics.eventLog || activeDiagnostics.eventLog.returnedEventCount === 0
-                        ? 'badge-emerald'
-                        : activeDiagnostics.eventLog.truncated
-                        ? 'badge-amber'
-                        : 'badge-cyan'
-                    }`}
-                    style={{ fontSize: '0.7rem' }}
-                  >
-                    {!activeDiagnostics.eventLog || activeDiagnostics.eventLog.returnedEventCount === 0
-                      ? t('care_ov_card_events_zero')
-                      : activeDiagnostics.eventLog.truncated
-                      ? t('care_ov_card_events_cap')
-                      : t('care_ov_card_events_count', { count: activeDiagnostics.eventLog.returnedEventCount })}
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  {activeDiagnostics.eventLog?.truncated ? (
-                    <span style={{ color: 'var(--accent-amber)' }}>
-                      {t('care_ov_card_events_trunc')}
-                    </span>
-                  ) : !activeDiagnostics.eventLog || activeDiagnostics.eventLog.returnedEventCount === 0 ? (
-                    <span>{t('care_ov_card_events_clean')}</span>
-                  ) : (
-                    <span>{t('care_ov_card_events_found', { count: activeDiagnostics.eventLog.returnedEventCount })}</span>
-                  )}
-                </div>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                  Wevtapi_SystemLog • System (168h)
-                </span>
-                {activeDiagnostics.eventLog && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-xs"
-                    onClick={() => setIsEventLogModalOpen(true)}
-                    style={{ fontSize: '0.72rem', padding: '1px 6px', color: 'var(--accent-primary)' }}
-                  >
-                    {t('care_ov_inspect_log_btn')}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Card 5: Servizi di Sistema SCM (Tranche 8B & 8E) */}
-            <div className="card" style={{ padding: 'var(--space-md)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Activity size={16} color="var(--accent-primary)" />
-                    <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {t('care_ov_card_scm')}
-                    </span>
-                  </div>
-                  {(() => {
-                    const problematicCount = activeDiagnostics.systemServices?.services?.filter((s) => {
-                      if (s.operationalModel === 'always_running' && s.currentState !== 'running') return true;
-                      if (s.startType === 'disabled' && s.operationalModel !== 'contextual') return true;
-                      if (s.win32ExitCode !== 0) return true;
-                      return false;
-                    }).length ?? 0;
-
-                    return (
-                      <span
-                        className={`badge ${problematicCount === 0 ? 'badge-emerald' : 'badge-amber'}`}
-                        style={{ fontSize: '0.7rem' }}
-                      >
-                        {problematicCount === 0 ? t('care_ov_card_scm_ok') : t('care_ov_card_scm_err', { count: problematicCount })}
-                      </span>
-                    );
-                  })()}
-                </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  {(() => {
-                    const problematic = activeDiagnostics.systemServices?.services?.filter((s) => {
-                      if (s.operationalModel === 'always_running' && s.currentState !== 'running') return true;
-                      if (s.startType === 'disabled' && s.operationalModel !== 'contextual') return true;
-                      if (s.win32ExitCode !== 0) return true;
-                      return false;
-                    }) ?? [];
-
-                    if (problematic.length === 0) {
-                      return <span>{t('care_ov_card_scm_ok_desc')}</span>;
-                    }
-                    return (
-                      <span>
-                        {t('care_ov_card_scm_err_desc', { names: problematic.map((p) => p.displayName).join(', ') })}
-                      </span>
-                    );
-                  })()}
-                </div>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                  Advapi32_SCM • 6 Services
-                </span>
-                {activeDiagnostics.systemServices && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-xs"
-                    onClick={() => setIsServicesModalOpen(true)}
-                    style={{ fontSize: '0.72rem', padding: '1px 6px', color: 'var(--accent-primary)' }}
-                  >
-                    {t('care_ov_scm_btn')}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div
-          className="card"
-          style={{
-            padding: 'var(--space-md)',
-            background: 'var(--bg-surface-elevated)',
-            border: '1px solid var(--border-subtle)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 'var(--space-sm)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
-            <Terminal size={18} color="var(--accent-primary)" />
-            <div>
-              <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                {t('care_ov_native_title')}
-              </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                {t('care_ov_native_desc')}
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary btn-xs"
-            onClick={() => setShowDemoDiagnostics(true)}
-            style={{ fontSize: '0.75rem' }}
-          >
-            {t('care_ov_native_demo_btn')}
-          </button>
-        </div>
-      )}
+      {/* 2.3 DIAGNOSTICA NATIVA DI SISTEMA (5 CANALI) */}
+      <CareNativeDiagnosticsGrid
+        activeDiagnostics={activeDiagnostics ?? undefined}
+        showDemoDiagnostics={showDemoDiagnostics}
+        onShowDemoDiagnosticsChange={setShowDemoDiagnostics}
+        onInspectEventLog={() => onOpenEventLog?.(activeDiagnostics?.eventLog, facts.referenceDate)}
+        onInspectServices={() => onOpenServices?.(activeDiagnostics?.systemServices)}
+      />
 
       {/* 2.5 PROSSIMI PROMEMORIA (SMART MAINTENANCE SCHEDULER) */}
       <div className="care-reminders-container" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
@@ -1422,11 +1117,11 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap', marginBottom: 'var(--space-2xs)' }}>
                       <span className="care-category-tag">{rec.category.toUpperCase()}</span>
                       <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {rec.title}
+                        {resolveDescriptorWithT(rec.descriptors?.title, rec.title, t)}
                       </h4>
                     </div>
                     <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                      {rec.reason}
+                      {resolveDescriptorWithT(rec.descriptors?.reason, rec.reason, t)}
                     </div>
                   </div>
 
@@ -1440,11 +1135,15 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                 <div className="care-rec-details-box" style={{ background: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', padding: 'var(--space-sm) var(--space-md)', margin: 'var(--space-sm) 0', fontSize: '0.825rem' }}>
                   <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: 'var(--space-2xs)' }}>
                     <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>{t('care_ov_fact_label')}</span>
-                    <span style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{rec.evidence}</span>
+                    <span style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
+                      {resolveDescriptorWithT(rec.descriptors?.evidence, rec.evidence, t)}
+                    </span>
                   </div>
                   <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: 'var(--space-2xs)' }}>
                     <span style={{ color: 'var(--accent-emerald)', minWidth: '110px' }}>{t('care_ov_benefit_label')}</span>
-                    <span style={{ color: 'var(--text-secondary)' }}>{rec.expectedBenefit}</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      {resolveDescriptorWithT(rec.descriptors?.expectedBenefit, rec.expectedBenefit, t)}
+                    </span>
                   </div>
 
                   {/* Contesto Storico e Memoria del Ciclo di Vita (Tranche 5) */}
@@ -1484,13 +1183,17 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   {rec.actionDescription && (
                     <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: rec.verificationMethod ? 'var(--space-2xs)' : '0' }}>
                       <span style={{ color: 'var(--accent-cyan)', minWidth: '110px' }}>{t('care_ov_action_label')}</span>
-                      <span style={{ color: 'var(--text-secondary)' }}>{rec.actionDescription}</span>
+                      <span style={{ color: 'var(--text-secondary)' }}>
+                        {resolveDescriptorWithT(rec.descriptors?.actionDescription, rec.actionDescription, t)}
+                      </span>
                     </div>
                   )}
                   {rec.verificationMethod && (
                     <div style={{ display: 'flex', gap: 'var(--space-xs)' }}>
                       <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>{t('care_ov_verify_label')}</span>
-                      <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>{rec.verificationMethod}</span>
+                      <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                        {resolveDescriptorWithT(rec.descriptors?.verificationMethod, rec.verificationMethod, t)}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -1541,284 +1244,22 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
 
 
       {/* 4. STORICO DELLE OTTIMIZZAZIONI ESEGUITE */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
-            <History size={18} color="var(--accent-cyan)" />
-            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>
-              {t('care_ov_hist_title', { count: optimizationHistory.length })}
-            </h3>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap' }}>
-            {/* Filtri Esito */}
-            <div style={{ display: 'flex', gap: '4px', backgroundColor: 'rgba(255,255,255,0.03)', padding: '2px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
-              <button
-                type="button"
-                className="btn btn-xs"
-                style={{
-                  fontSize: '0.72rem',
-                  padding: '2px 8px',
-                  backgroundColor: historyFilter === 'ALL' ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
-                  color: historyFilter === 'ALL' ? 'var(--accent-cyan)' : 'var(--text-muted)',
-                  border: 'none',
-                }}
-                onClick={() => setHistoryFilter('ALL')}
-              >
-                {t('care_ov_hist_all', { count: historyCounts.all })}
-              </button>
-              <button
-                type="button"
-                className="btn btn-xs"
-                style={{
-                  fontSize: '0.72rem',
-                  padding: '2px 8px',
-                  backgroundColor: historyFilter === 'success' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                  color: historyFilter === 'success' ? 'var(--accent-emerald)' : 'var(--text-muted)',
-                  border: 'none',
-                }}
-                onClick={() => setHistoryFilter('success')}
-              >
-                {t('care_ov_hist_ok', { count: historyCounts.success })}
-              </button>
-              {historyCounts.cancelled > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-xs"
-                  style={{
-                    fontSize: '0.72rem',
-                    padding: '2px 8px',
-                    backgroundColor: historyFilter === 'cancelled' ? 'rgba(245, 158, 11, 0.15)' : 'transparent',
-                    color: historyFilter === 'cancelled' ? 'var(--accent-amber)' : 'var(--text-muted)',
-                    border: 'none',
-                  }}
-                  onClick={() => setHistoryFilter('cancelled')}
-                >
-                  {t('care_ov_hist_cancel', { count: historyCounts.cancelled })}
-                </button>
-              )}
-              {historyCounts.failed > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-xs"
-                  style={{
-                    fontSize: '0.72rem',
-                    padding: '2px 8px',
-                    backgroundColor: historyFilter === 'failed' ? 'rgba(244, 63, 94, 0.15)' : 'transparent',
-                    color: historyFilter === 'failed' ? 'var(--accent-ruby)' : 'var(--text-muted)',
-                    border: 'none',
-                  }}
-                  onClick={() => setHistoryFilter('failed')}
-                >
-                  {t('care_ov_hist_fail', { count: historyCounts.failed })}
-                </button>
-              )}
-            </div>
-
-            {optimizationHistory.length > 0 && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-xs"
-                style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}
-                onClick={() => setIsClearHistoryConfirmOpen(true)}
-                title={t('care_ov_hist_clear_tip')}
-              >
-                <Trash2 size={12} style={{ marginRight: '4px' }} /> {t('care_ov_hist_clear_btn')}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {filteredHistory.length === 0 ? (
-          <div className="card" style={{ padding: 'var(--space-md)', textAlign: 'center', color: 'var(--text-secondary)' }}>
-            <History size={24} color="var(--text-muted)" style={{ margin: '0 auto var(--space-xs)' }} />
-            <div style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-primary)' }}>
-              {t('care_ov_hist_empty_title')}
-            </div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-              {t('care_ov_hist_empty_desc')}
-            </div>
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
-            {filteredHistory.map((rec) => {
-              const beforeSummary = typeof rec.evidenceBefore === 'object' && rec.evidenceBefore !== null
-                ? rec.evidenceBefore.summary
-                : rec.evidenceBefore;
-              const afterSummary = typeof rec.evidenceAfter === 'object' && rec.evidenceAfter !== null
-                ? rec.evidenceAfter.summary
-                : rec.evidenceAfter;
-
-              return (
-                <div
-                  key={rec.id}
-                  className="card"
-                  onClick={() => setSelectedHistoryRecord(rec)}
-                  style={{
-                    padding: 'var(--space-sm) var(--space-md)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px',
-                    cursor: 'pointer',
-                    transition: 'border-color 0.2s',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--accent-cyan)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = '';
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-xs)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', minWidth: 0 }}>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                        {new Date(rec.timestampStarted).toLocaleDateString(bcp47, { day: '2-digit', month: '2-digit', year: 'numeric' })} {new Date(rec.timestampStarted).toLocaleTimeString(bcp47, { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                      <span style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--text-primary)' }}>
-                        {rec.recommendationTitle}
-                      </span>
-                      {rec.target && (
-                        <span className="badge badge-subtle" style={{ fontSize: '0.68rem', padding: '1px 5px' }}>
-                          {rec.target}
-                        </span>
-                      )}
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
-                      <span className={`badge ${getOutcomeBadgeClass(rec.outcome)}`} style={{ fontSize: '0.68rem', padding: '1px 6px' }}>
-                        {getOutcomeLabel(rec.outcome)}
-                      </span>
-                      <span className={`badge ${getVerificationStatusBadgeClass(rec.verificationStatus)}`} style={{ fontSize: '0.68rem', padding: '1px 6px' }}>
-                        {t('care_ov_verify_label')} {getVerificationStatusLabel(rec.verificationStatus)}
-                      </span>
-                      <ArrowRight size={14} color="var(--text-muted)" />
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {beforeSummary && afterSummary ? (
-                        <>
-                          <span style={{ color: 'var(--text-muted)' }}>{t('care_ov_hist_before')}</span>
-                          <span style={{ fontFamily: 'var(--font-mono)' }}>{beforeSummary}</span>
-                          <span style={{ color: 'var(--accent-cyan)' }}>→</span>
-                          <span style={{ color: 'var(--accent-emerald)', fontFamily: 'var(--font-mono)', fontWeight: 500 }}>
-                            {afterSummary}
-                          </span>
-                        </>
-                      ) : (
-                        <span>{rec.actionDescription}</span>
-                      )}
-                    </div>
-
-                    {rec.metricsDelta?.description && (
-                      <span style={{ color: 'var(--accent-emerald)', fontWeight: 600, fontSize: '0.75rem', flexShrink: 0, marginLeft: 'var(--space-sm)' }}>
-                        {rec.metricsDelta.description}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <CareOptimizationHistorySection
+        totalHistoryCount={optimizationHistory.length}
+        filteredHistory={filteredHistory}
+        historyFilter={historyFilter}
+        historyCounts={historyCounts}
+        bcp47={bcp47}
+        onFilterChange={setHistoryFilter}
+        onRequestClearHistory={() => setIsClearHistoryConfirmOpen(true)}
+        onSelectRecord={setSelectedHistoryRecord}
+      />
 
       {/* 5. AUDIT & FINDINGS DETTAGLIATI */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
-            <Layers size={18} color="var(--accent-amber)" />
-            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>
-              {t('care_ov_findings_title', { count: healthReport.findings.length })}
-            </h3>
-          </div>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 'var(--space-md)' }}>
-          {healthReport.findings.map((f) => (
-            <div key={f.id} className="card" style={{ padding: 'var(--space-md)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-xs)' }}>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                    {f.area}
-                  </span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    {f.metadata?.isTruncatedSample === true && (
-                      <span className="care-truncation-pill" title={t('care_ov_trunc_tip')}>
-                        {t('care_ov_trunc_pill')}
-                      </span>
-                    )}
-                    {getSeverityBadge(f.severity)}
-                  </div>
-                </div>
-
-                <h4 style={{ margin: '0 0 var(--space-2xs)', fontSize: '0.95rem', fontWeight: 600 }}>
-                  {f.title}
-                </h4>
-
-                <p style={{ margin: '0 0 var(--space-xs)', fontSize: '0.825rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                  {f.explanation}
-                </p>
-
-                {/* Correlazioni Diagnostiche (Tranche 8D-3 & 8E) */}
-                {f.correlations && f.correlations.length > 0 && (
-                  <div className="care-correlations-container">
-                    {f.correlations.map((c) => (
-                      <div key={c.correlationId} className="care-correlation-card">
-                        <div className="care-correlation-header">
-                          <span className="care-correlation-title">{c.title}</span>
-                          <span className={`badge ${
-                            c.strength === 'DIRECT_MATCH' ? 'badge-danger' :
-                            c.strength === 'RELATED_SIGNAL' ? 'badge-warning' : 'badge-neutral'
-                          }`} style={{ fontSize: '0.68rem', padding: '1px 6px' }}>
-                            {c.strength}
-                          </span>
-                        </div>
-                        <div className="care-correlation-explanation">
-                          {c.explanation}
-                        </div>
-                        <div className="care-correlation-evidence-grid">
-                          <div className="care-correlation-evidence-item">
-                            <span className="care-correlation-evidence-label">{t('care_ov_corr_hw')}</span>
-                            <span className="care-correlation-evidence-val">{c.hardwareEvidence}</span>
-                          </div>
-                          <div className="care-correlation-evidence-item">
-                            <span className="care-correlation-evidence-label">{t('care_ov_corr_ev')}</span>
-                            <span className="care-correlation-evidence-val">{c.eventEvidence}</span>
-                          </div>
-                        </div>
-
-                        {/* Preservazione Segnale Assorbito (Zero Data Loss) */}
-                        {c.absorbedFinding && (
-                          <div className="care-absorbed-box">
-                            <div className="care-absorbed-header">
-                              <span>{t('care_ov_corr_absorbed')}</span>
-                              {getSeverityBadge(c.absorbedFinding.originalSeverity)}
-                            </div>
-                            <div className="care-absorbed-title">{c.absorbedFinding.title}</div>
-                            <div className="care-absorbed-details">
-                              {c.absorbedFinding.explanation}
-                            </div>
-                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                              {t('care_ov_evidence_short')} {c.absorbedFinding.evidence}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div style={{ paddingTop: 'var(--space-xs)', borderTop: '1px solid var(--border-subtle)', fontSize: '0.775rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', marginTop: 'var(--space-xs)' }}>
-                <span>{t('care_ov_evidence_short')}</span>
-                <span style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', textAlign: 'right', marginLeft: 'var(--space-xs)' }}>{f.evidence}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      <CareHealthFindingsSection
+        findings={healthReport.findings}
+        renderSeverityBadge={getSeverityBadge}
+      />
 
       {/* 6. MODALE DI CONFERMA SICUREZZA PER AZIONI MUTANTI (USER_CONFIRMED) */}
       {confirmingRec && (
@@ -1833,30 +1274,36 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 'var(--space-sm)', padding: 'var(--space-sm)', backgroundColor: 'rgba(245, 158, 11, 0.08)', borderRadius: 'var(--radius-md)', border: '1px solid rgba(245, 158, 11, 0.25)' }}>
               <ShieldAlert size={20} color="var(--accent-amber)" style={{ flexShrink: 0, marginTop: '2px' }} />
               <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                <strong style={{ color: 'var(--text-primary)' }}>{confirmingRec.title}</strong>
-                <p style={{ margin: '4px 0 0' }}>{confirmingRec.reason}</p>
+                <strong style={{ color: 'var(--text-primary)' }}>
+                  {resolveDescriptorWithT(confirmingRec.descriptors?.title, confirmingRec.title, t)}
+                </strong>
+                <p style={{ margin: '4px 0 0' }}>
+                  {resolveDescriptorWithT(confirmingRec.descriptors?.reason, confirmingRec.reason, t)}
+                </p>
               </div>
             </div>
 
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <div>
                 <strong style={{ color: 'var(--text-primary)' }}>{t('care_ov_evidence_detected')} </strong>
-                <span>{confirmingRec.evidence}</span>
+                <span>{resolveDescriptorWithT(confirmingRec.descriptors?.evidence, confirmingRec.evidence, t)}</span>
               </div>
               <div>
                 <strong style={{ color: 'var(--accent-emerald)' }}>{t('care_ov_confirm_benefit')} </strong>
-                <span>{confirmingRec.expectedBenefit}</span>
+                <span>{resolveDescriptorWithT(confirmingRec.descriptors?.expectedBenefit, confirmingRec.expectedBenefit, t)}</span>
               </div>
               {confirmingRec.actionDescription && (
                 <div>
                   <strong style={{ color: 'var(--accent-cyan)' }}>{t('care_ov_confirm_what')} </strong>
-                  <span>{confirmingRec.actionDescription}</span>
+                  <span>{resolveDescriptorWithT(confirmingRec.descriptors?.actionDescription, confirmingRec.actionDescription, t)}</span>
                 </div>
               )}
               {confirmingRec.verificationMethod && (
                 <div>
                   <strong style={{ color: 'var(--text-muted)' }}>{t('care_ov_confirm_verify')} </strong>
-                  <span style={{ fontStyle: 'italic' }}>{confirmingRec.verificationMethod}</span>
+                  <span style={{ fontStyle: 'italic' }}>
+                    {resolveDescriptorWithT(confirmingRec.descriptors?.verificationMethod, confirmingRec.verificationMethod, t)}
+                  </span>
                 </div>
               )}
             </div>
@@ -1893,22 +1340,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         />
       )}
 
-      {/* 8. MODALE ISPEZIONE EVENT LOG WINDOWS */}
-      <EventLogInspectionModal
-        isOpen={isEventLogModalOpen}
-        onClose={() => setIsEventLogModalOpen(false)}
-        eventLogSnapshot={activeDiagnostics?.eventLog}
-        referenceDate={facts.referenceDate}
-      />
-
-      {/* 9. MODALE STATO SERVIZI WINDOWS SCM */}
-      <WindowsServicesInspectionModal
-        isOpen={isServicesModalOpen}
-        onClose={() => setIsServicesModalOpen(false)}
-        servicesSnapshot={activeDiagnostics?.systemServices}
-      />
-
-      {/* 10. MODALE CONFERMA AZZERAMENTO STORICO (UX-06) */}
+      {/* 8. MODALE CONFERMA AZZERAMENTO STORICO (UX-06) */}
       <ConfirmModal
         isOpen={isClearHistoryConfirmOpen}
         message={t('care_ov_hist_clear_confirm')}

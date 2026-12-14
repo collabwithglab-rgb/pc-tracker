@@ -31,7 +31,48 @@ import {
   CorrelationStrength,
 } from '../types/diagnostics';
 import { computeDiagnosticCorrelations } from './diagnosticCorrelationEngine';
-import { translate } from '../locales';
+import { translate, localizedText } from '../locales';
+import type { LocalizedTextDescriptor, SupportedLocale } from '../types';
+import type { TranslationKey, TranslationParams } from '../locales/translator';
+
+type LocalizedFieldSpec =
+  | { key: TranslationKey; params?: TranslationParams }
+  | { raw: string; descriptor?: LocalizedTextDescriptor };
+
+function resolveField(
+  locale: SupportedLocale,
+  spec: LocalizedFieldSpec
+): { text: string; descriptor?: LocalizedTextDescriptor } {
+  if ('raw' in spec) {
+    return { text: spec.raw, descriptor: spec.descriptor };
+  }
+  return localizedText(locale, spec.key, spec.params);
+}
+
+function buildLocalizedFinding(
+  locale: SupportedLocale,
+  base: Omit<HealthFinding, 'title' | 'evidence' | 'explanation' | 'descriptors'>,
+  fields: {
+    title: LocalizedFieldSpec;
+    evidence: LocalizedFieldSpec;
+    explanation: LocalizedFieldSpec;
+  }
+): HealthFinding {
+  const title = resolveField(locale, fields.title);
+  const evidence = resolveField(locale, fields.evidence);
+  const explanation = resolveField(locale, fields.explanation);
+  return {
+    ...base,
+    title: title.text,
+    evidence: evidence.text,
+    explanation: explanation.text,
+    descriptors: {
+      ...(title.descriptor ? { title: title.descriptor } : {}),
+      ...(evidence.descriptor ? { evidence: evidence.descriptor } : {}),
+      ...(explanation.descriptor ? { explanation: explanation.descriptor } : {}),
+    },
+  };
+}
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
@@ -134,49 +175,31 @@ export function isHardwareGap(channelId: string, status: DiagnosticChannelStatus
 /**
  * Valuta obiettivamente i fatti di sistema e produce il report di salute completo.
  */
-export function evaluateSystemHealth(facts: SystemFactsInput): SystemHealthReport {
+export function evaluateSystemHealth(
+  facts: SystemFactsInput,
+  locale: SupportedLocale = 'it'
+): SystemHealthReport {
   const findings: HealthFinding[] = [];
   const refDate = facts.referenceDate || new Date().toISOString();
 
-  // 1. Valutazione Sottosistema Storage (S.M.A.R.T. e Volumi)
-  evaluateStorageHealth(facts, findings);
+  evaluateStorageHealth(facts, findings, locale);
+  evaluateMemoryHealth(facts, findings, locale);
+  evaluateMemoryCommitAndPressure(facts, findings, locale);
+  evaluateDeviceProblems(facts, findings, locale);
+  evaluateGpuAndThermalHealth(facts, findings, locale);
+  evaluateMaintenanceHealth(facts, findings, refDate, locale);
+  evaluateSystemAndSecurityHealth(facts, findings, locale);
 
-  // 2. Valutazione Sottosistema Memoria RAM Fisica
-  evaluateMemoryHealth(facts, findings);
-
-  // 2b. Valutazione Diagnostica Spazio di Commit Memoria Virtuale (Tranche 7B)
-  evaluateMemoryCommitAndPressure(facts, findings);
-
-  // 3. Valutazione Integrità Periferiche e Driver Hardware (Tranche 7B)
-  evaluateDeviceProblems(facts, findings);
-
-  // 4. Valutazione Sottosistema GPU & Termiche (incluso confronto con Personal Baseline)
-  evaluateGpuAndThermalHealth(facts, findings);
-
-  // 5. Valutazione Registro Manutenzione e Cura Fisica
-  evaluateMaintenanceHealth(facts, findings, refDate);
-
-  // 6. Valutazione Integrità di Sistema e Sicurezza Kernel
-  evaluateSystemAndSecurityHealth(facts, findings);
-
-  // 6b. Valutazione Registro Eventi Hardware e Kernel (Tranche 8D-1)
-  const eventFindings = evaluateEventLogHealth(facts);
+  const eventFindings = evaluateEventLogHealth(facts, locale);
   findings.push(...eventFindings);
 
-  // 6c. Valutazione Salute Servizi di Sistema Windows (Tranche 8D-2)
-  const serviceFindings = evaluateWindowsServicesHealth(facts);
+  const serviceFindings = evaluateWindowsServicesHealth(facts, locale);
   findings.push(...serviceFindings);
 
-  // 6e. Valutazione Windows Update e Startup Intelligence (Tranche 10)
-  evaluateWindowsUpdateAndStartupHealth(facts, findings);
+  evaluateWindowsUpdateAndStartupHealth(facts, findings, locale);
+  evaluateDisplayAndAudioHealth(facts, findings, locale);
+  evaluateNetworkIntelligenceHealth(facts, findings, locale);
 
-  // 6f. Valutazione Display Diagnostics & Audio Intelligence (Tranche 11)
-  evaluateDisplayAndAudioHealth(facts, findings);
-
-  // 6g. Valutazione Scheda di Rete, Link Speed e Wi-Fi Intelligence (Tranche 12)
-  evaluateNetworkIntelligenceHealth(facts, findings);
-
-  // 6d. Calcolo e Arricchimento Correlazioni Diagnostiche (Tranche 8D-3)
   const correlationInput: DiagnosticCorrelationInput = {
     deviceProblems: facts.diagnostics?.deviceProblems,
     eventLog: facts.diagnostics?.eventLog,
@@ -185,14 +208,11 @@ export function evaluateSystemHealth(facts: SystemFactsInput): SystemHealthRepor
     smartDisks: facts.smartDisks,
     powerStatus: facts.diagnostics?.powerStatus,
   };
-  const correlations = computeDiagnosticCorrelations(correlationInput, refDate);
+  const correlations = computeDiagnosticCorrelations(correlationInput, refDate, locale);
   const finalFindings = enrichFindingsWithCorrelations(findings, correlations);
 
-  // 7. Calcolo del punteggio sintetico e ripartizione per area sui finding finali
   const report = buildHealthReport(finalFindings, refDate);
-
-  // 8. Calcolo puro della Copertura Diagnostica (indipendente dallo Health Score)
-  report.diagnosticCoverage = computeDiagnosticCoverage(facts);
+  report.diagnosticCoverage = computeDiagnosticCoverage(facts, locale);
 
   return report;
 }
@@ -201,8 +221,11 @@ export function evaluateSystemHealth(facts: SystemFactsInput): SystemHealthRepor
 // 1. STORAGE HEALTH EVALUATION
 // ---------------------------------------------------------------------------
 
-function evaluateStorageHealth(facts: SystemFactsInput, findings: HealthFinding[]): void {
-  // A. Analisi S.M.A.R.T. e contatori di affidabilità fisici
+function evaluateStorageHealth(
+  facts: SystemFactsInput,
+  findings: HealthFinding[],
+  locale: SupportedLocale
+): void {
   if (facts.smartDisks && facts.smartDisks.length > 0) {
     for (const disk of facts.smartDisks) {
       if (
@@ -211,15 +234,14 @@ function evaluateStorageHealth(facts: SystemFactsInput, findings: HealthFinding[
         disk.smartStatus === 'unavailable' ||
         disk.smartStatus === 'not_detected'
       ) {
-        // Registri SMART non accessibili o non supportati: non penalizzano lo Health Score.
-        // Lo stato del canale è tracciato separatamente in computeDiagnosticCoverage.
         continue;
       }
 
       const isHealthyStatus = (disk.healthStatus || '').toLowerCase().includes('healthy');
       const hasErrors = disk.readErrorsTotal > 0 || disk.writeErrorsTotal > 0;
       const isCriticalWear = disk.wearPercentage !== undefined && disk.wearPercentage >= 90;
-      const isHighWear = disk.wearPercentage !== undefined && disk.wearPercentage >= 80 && disk.wearPercentage < 90;
+      const isHighWear =
+        disk.wearPercentage !== undefined && disk.wearPercentage >= 80 && disk.wearPercentage < 90;
       const isOverheating = disk.temperatureCelsius !== undefined && disk.temperatureCelsius >= 70;
 
       const isExplicitlyUnhealthy =
@@ -229,82 +251,139 @@ function evaluateStorageHealth(facts: SystemFactsInput, findings: HealthFinding[
         disk.healthStatus.toLowerCase() !== 'unknown';
 
       if (isExplicitlyUnhealthy || isCriticalWear || (disk.readErrorsTotal > 0 && disk.writeErrorsTotal > 0)) {
-        findings.push({
-          id: `smart-critical-${disk.deviceId}`,
-          severity: 'CRITICAL',
-          area: 'storage',
-          title: `Integrità Disco Compromessa: ${disk.friendlyName}`,
-          evidence: `Rilevati ${disk.readErrorsTotal} errori lettura, ${disk.writeErrorsTotal} errori scrittura, usura ${disk.wearPercentage ?? 'N/D'}%`,
-          explanation: 'L\'unità di memorizzazione fisica presenta errori di lettura/scrittura o celle di memoria flash quasi esaurite. Rischio concreto di corruzione dati o guasto hardware.',
-          confidence: 'HIGH',
-          recommendedActionId: 'backup-disk',
-          metadata: { deviceId: disk.deviceId, wear: disk.wearPercentage ?? 0 },
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `smart-critical-${disk.deviceId}`,
+              severity: 'CRITICAL',
+              area: 'storage',
+              confidence: 'HIGH',
+              recommendedActionId: 'backup-disk',
+              metadata: { deviceId: disk.deviceId, wear: disk.wearPercentage ?? 0 },
+            },
+            {
+              title: { key: 'hf_smart_crit_title', params: { drive: disk.friendlyName } },
+              evidence: {
+                key: 'hf_smart_crit_ev',
+                params: {
+                  readErrors: disk.readErrorsTotal,
+                  writeErrors: disk.writeErrorsTotal,
+                  wear: disk.wearPercentage ?? 'N/D',
+                },
+              },
+              explanation: { key: 'hf_smart_crit_expl' },
+            }
+          )
+        );
       } else if (isHighWear) {
-        findings.push({
-          id: `smart-wear-warning-${disk.deviceId}`,
-          severity: 'WARNING',
-          area: 'storage',
-          title: `Usura Elevata Celle SSD: ${disk.friendlyName}`,
-          evidence: `Livello di usura al ${disk.wearPercentage}% (${100 - (disk.wearPercentage || 0)}% vita utile residua)`,
-          explanation: 'L\'SSD ha consumato oltre l\'80% dei cicli di riscrittura garantiti dal produttore. È opportuno pianificare una sostituzione preventiva.',
-          confidence: 'HIGH',
-          recommendedActionId: 'monitor-storage',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `smart-wear-warning-${disk.deviceId}`,
+              severity: 'WARNING',
+              area: 'storage',
+              confidence: 'HIGH',
+              recommendedActionId: 'monitor-storage',
+            },
+            {
+              title: { key: 'hf_smart_wear_title', params: { drive: disk.friendlyName } },
+              evidence: {
+                key: 'hf_smart_wear_ev',
+                params: {
+                  wear: disk.wearPercentage ?? 0,
+                  remaining: 100 - (disk.wearPercentage || 0),
+                },
+              },
+              explanation: { key: 'hf_smart_wear_expl' },
+            }
+          )
+        );
       } else if (isOverheating) {
-        findings.push({
-          id: `smart-temp-warning-${disk.deviceId}`,
-          severity: 'WARNING',
-          area: 'thermal',
-          title: `Temperatura Elevata SSD: ${disk.friendlyName}`,
-          evidence: `Temperatura del controller rilevata a ${disk.temperatureCelsius}°C`,
-          explanation: 'Temperature prolungate superiori a 70°C degradano le prestazioni del controller NVMe per thermal throttling e ne accelerano l\'invecchiamento.',
-          confidence: 'HIGH',
-          recommendedActionId: 'inspect-cooling',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `smart-temp-warning-${disk.deviceId}`,
+              severity: 'WARNING',
+              area: 'thermal',
+              confidence: 'HIGH',
+              recommendedActionId: 'inspect-cooling',
+            },
+            {
+              title: { key: 'hf_smart_temp_title', params: { drive: disk.friendlyName } },
+              evidence: {
+                key: 'hf_smart_temp_ev',
+                params: { temp: disk.temperatureCelsius ?? 0 },
+              },
+              explanation: { key: 'hf_smart_temp_expl' },
+            }
+          )
+        );
       } else if (hasErrors) {
-        findings.push({
-          id: `smart-errors-attention-${disk.deviceId}`,
-          severity: 'ATTENTION',
-          area: 'storage',
-          title: `Errori I/O Rilevati su Disco: ${disk.friendlyName}`,
-          evidence: `${disk.readErrorsTotal} errori lettura, ${disk.writeErrorsTotal} errori scrittura registrati`,
-          explanation: 'Errori isolati di I/O possono derivare da cavi SATA difettosi, contatti M.2 sporchi o settori danneggiati riallocati.',
-          confidence: 'MEDIUM',
-          recommendedActionId: 'check-disk',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `smart-errors-attention-${disk.deviceId}`,
+              severity: 'ATTENTION',
+              area: 'storage',
+              confidence: 'MEDIUM',
+              recommendedActionId: 'check-disk',
+            },
+            {
+              title: { key: 'hf_smart_err_title', params: { drive: disk.friendlyName } },
+              evidence: {
+                key: 'hf_smart_err_ev',
+                params: {
+                  readErrors: disk.readErrorsTotal,
+                  writeErrors: disk.writeErrorsTotal,
+                },
+              },
+              explanation: { key: 'hf_smart_err_expl' },
+            }
+          )
+        );
       } else if (isHealthyStatus && (disk.wearPercentage === undefined || disk.wearPercentage < 50)) {
-        findings.push({
-          id: `smart-healthy-${disk.deviceId}`,
-          severity: 'GOOD',
-          area: 'storage',
-          title: `Stato S.M.A.R.T. Integro: ${disk.friendlyName}`,
-          evidence: '0 errori I/O, stato di salute nominale verificato dal controller',
-          explanation: 'Il supporto di memorizzazione opera nei parametri ottimali di fabbrica.',
-          confidence: 'HIGH',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `smart-healthy-${disk.deviceId}`,
+              severity: 'GOOD',
+              area: 'storage',
+              confidence: 'HIGH',
+            },
+            {
+              title: { key: 'hf_smart_ok_title', params: { drive: disk.friendlyName } },
+              evidence: { key: 'hf_smart_ok_ev' },
+              explanation: { key: 'hf_smart_ok_expl' },
+            }
+          )
+        );
       }
     }
   }
 
-  // B. Analisi saturazione volumi logici (da drives o da monitoring snapshot)
-  const volumeList = facts.drives && facts.drives.length > 0
-    ? facts.drives.map((d) => ({
-        letter: d.driveLetter.toUpperCase().replace(':', ''),
-        usedBytes: d.totalBytes - d.freeBytes,
-        totalBytes: d.totalBytes,
-        freeBytes: d.freeBytes,
-        isSSD: d.isSSD,
-        trimSupported: d.trimSupported,
-      }))
-    : (facts.monitoring?.storage || []).map((s) => ({
-        letter: s.driveLetter.toUpperCase().replace(':', ''),
-        usedBytes: s.usedBytes,
-        totalBytes: s.totalBytes,
-        freeBytes: s.freeBytes,
-        isSSD: true,
-        trimSupported: true,
-      }));
+  const volumeList =
+    facts.drives && facts.drives.length > 0
+      ? facts.drives.map((d) => ({
+          letter: d.driveLetter.toUpperCase().replace(':', ''),
+          usedBytes: d.totalBytes - d.freeBytes,
+          totalBytes: d.totalBytes,
+          freeBytes: d.freeBytes,
+          isSSD: d.isSSD,
+          trimSupported: d.trimSupported,
+        }))
+      : (facts.monitoring?.storage || []).map((s) => ({
+          letter: s.driveLetter.toUpperCase().replace(':', ''),
+          usedBytes: s.usedBytes,
+          totalBytes: s.totalBytes,
+          freeBytes: s.freeBytes,
+          isSSD: true,
+          trimSupported: true,
+        }));
 
   for (const vol of volumeList) {
     if (vol.totalBytes <= 0) continue;
@@ -314,76 +393,131 @@ function evaluateStorageHealth(facts: SystemFactsInput, findings: HealthFinding[
 
     if (isSystemDrive) {
       if (usagePct >= 90 || vol.freeBytes < 15 * 1024 * 1024 * 1024) {
-        findings.push({
-          id: 'storage-c-critical',
-          severity: 'CRITICAL',
-          area: 'storage',
-          title: 'Spazio Critico su Unità di Sistema C:',
-          evidence: `Spazio occupato al ${usagePct.toFixed(1)}% (soli ${freeGb} GB liberi)`,
-          explanation: 'Meno di 15 GB o oltre il 90% di occupazione su C: impedisce l\'installazione degli aggiornamenti cumulativi di Windows e la corretta allocazione del file di paging.',
-          confidence: 'HIGH',
-          recommendedActionId: 'clean-disk',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'storage-c-critical',
+              severity: 'CRITICAL',
+              area: 'storage',
+              confidence: 'HIGH',
+              recommendedActionId: 'clean-disk',
+            },
+            {
+              title: { key: 'hf_vol_c_crit_title' },
+              evidence: {
+                key: 'hf_vol_c_crit_ev',
+                params: { pct: usagePct.toFixed(1), freeGb },
+              },
+              explanation: { key: 'hf_vol_c_crit_expl' },
+            }
+          )
+        );
       } else if (usagePct >= 82) {
-        findings.push({
-          id: 'storage-c-attention',
-          severity: 'ATTENTION',
-          area: 'storage',
-          title: 'Spazio Ridotto su Unità di Sistema C:',
-          evidence: `Spazio occupato all'${usagePct.toFixed(1)}% (${freeGb} GB liberi)`,
-          explanation: 'Gli SSD NVMe/SATA riducono la velocità di scrittura sequenziale quando lo spazio libero scende sotto il 15-20% per saturazione della cache SLC.',
-          confidence: 'HIGH',
-          recommendedActionId: 'clean-disk',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'storage-c-attention',
+              severity: 'ATTENTION',
+              area: 'storage',
+              confidence: 'HIGH',
+              recommendedActionId: 'clean-disk',
+            },
+            {
+              title: { key: 'hf_vol_c_att_title' },
+              evidence: {
+                key: 'hf_vol_c_att_ev',
+                params: { pct: usagePct.toFixed(1), freeGb },
+              },
+              explanation: { key: 'hf_vol_c_att_expl' },
+            }
+          )
+        );
       } else {
-        findings.push({
-          id: 'storage-c-healthy',
-          severity: 'GOOD',
-          area: 'storage',
-          title: 'Capacità Unità di Sistema C: Ottimale',
-          evidence: `Spazio occupato al ${usagePct.toFixed(1)}% (${freeGb} GB liberi)`,
-          explanation: 'Margine di spazio ampiamente sufficiente per cache, aggiornamenti e prestazioni ottimali dell\'SSD.',
-          confidence: 'HIGH',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'storage-c-healthy',
+              severity: 'GOOD',
+              area: 'storage',
+              confidence: 'HIGH',
+            },
+            {
+              title: { key: 'hf_vol_c_ok_title' },
+              evidence: {
+                key: 'hf_vol_c_ok_ev',
+                params: { pct: usagePct.toFixed(1), freeGb },
+              },
+              explanation: { key: 'hf_vol_c_ok_expl' },
+            }
+          )
+        );
       }
     } else {
-      // Unità secondarie
       if (usagePct >= 95) {
-        findings.push({
-          id: `storage-${vol.letter}-warning`,
-          severity: 'WARNING',
-          area: 'storage',
-          title: `Volume ${vol.letter}: Quasi Saturo`,
-          evidence: `Occupazione al ${usagePct.toFixed(1)}% (${freeGb} GB liberi)`,
-          explanation: 'Il volume di archiviazione secondario è prossimo al riempimento totale.',
-          confidence: 'HIGH',
-          recommendedActionId: 'clean-disk',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `storage-${vol.letter}-warning`,
+              severity: 'WARNING',
+              area: 'storage',
+              confidence: 'HIGH',
+              recommendedActionId: 'clean-disk',
+            },
+            {
+              title: { key: 'hf_vol_sec_warn_title', params: { letter: vol.letter } },
+              evidence: {
+                key: 'hf_vol_sec_warn_ev',
+                params: { pct: usagePct.toFixed(1), freeGb },
+              },
+              explanation: { key: 'hf_vol_sec_warn_expl' },
+            }
+          )
+        );
       } else if (usagePct >= 88) {
-        findings.push({
-          id: `storage-${vol.letter}-attention`,
-          severity: 'ATTENTION',
-          area: 'storage',
-          title: `Volume ${vol.letter}: Elevata Occupazione`,
-          evidence: `Occupazione all'${usagePct.toFixed(1)}% (${freeGb} GB liberi)`,
-          explanation: 'Lo spazio sul volume secondario sta esaurendosi.',
-          confidence: 'MEDIUM',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `storage-${vol.letter}-attention`,
+              severity: 'ATTENTION',
+              area: 'storage',
+              confidence: 'MEDIUM',
+            },
+            {
+              title: { key: 'hf_vol_sec_att_title', params: { letter: vol.letter } },
+              evidence: {
+                key: 'hf_vol_sec_att_ev',
+                params: { pct: usagePct.toFixed(1), freeGb },
+              },
+              explanation: { key: 'hf_vol_sec_att_expl' },
+            }
+          )
+        );
       }
     }
 
-    // Segnalazione TRIM supportato
     if (vol.isSSD && vol.trimSupported) {
-      findings.push({
-        id: `storage-trim-supported-${vol.letter}`,
-        severity: 'INFO',
-        area: 'storage',
-        title: `Ottimizzazione TRIM Supportata su ${vol.letter}:`,
-        evidence: 'Il controller SSD supporta le istruzioni ATA/NVMe Dataset Management (TRIM)',
-        explanation: 'Il comando TRIM notifica al controller i blocchi non più utilizzati dai file cancellati, mantenendo costante la velocità di scrittura.',
-        confidence: 'HIGH',
-        recommendedActionId: 'run-trim',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: `storage-trim-supported-${vol.letter}`,
+            severity: 'INFO',
+            area: 'storage',
+            confidence: 'HIGH',
+            recommendedActionId: 'run-trim',
+          },
+          {
+            title: { key: 'hf_trim_info_title', params: { letter: vol.letter } },
+            evidence: { key: 'hf_trim_info_ev' },
+            explanation: { key: 'hf_trim_info_expl' },
+          }
+        )
+      );
     }
   }
 }
@@ -392,7 +526,11 @@ function evaluateStorageHealth(facts: SystemFactsInput, findings: HealthFinding[
 // 2. MEMORY HEALTH EVALUATION
 // ---------------------------------------------------------------------------
 
-function evaluateMemoryHealth(facts: SystemFactsInput, findings: HealthFinding[]): void {
+function evaluateMemoryHealth(
+  facts: SystemFactsInput,
+  findings: HealthFinding[],
+  locale: SupportedLocale
+): void {
   const mem = facts.monitoring?.memory;
   if (!mem || mem.totalBytes <= 0) return;
 
@@ -402,36 +540,66 @@ function evaluateMemoryHealth(facts: SystemFactsInput, findings: HealthFinding[]
   const availGb = toGb(mem.availableBytes);
 
   if (usagePct >= 92) {
-    findings.push({
-      id: 'ram-critical-pressure',
-      severity: 'WARNING',
-      area: 'ram',
-      title: 'Pressione Elevata su Memoria RAM',
-      evidence: `Utilizzo al ${usagePct.toFixed(1)}% (${usedGb} GB usati su ${totalGb} GB totali)`,
-      explanation: 'La memoria fisica RAM è quasi satura. Windows sta riversando attivamente pagine di memoria sul file di paging del disco, provocando cali di reattività e micro-stuttering.',
-      confidence: 'HIGH',
-      recommendedActionId: 'close-heavy-apps',
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'ram-critical-pressure',
+          severity: 'WARNING',
+          area: 'ram',
+          confidence: 'HIGH',
+          recommendedActionId: 'close-heavy-apps',
+        },
+        {
+          title: { key: 'hf_ram_crit_title' },
+          evidence: {
+            key: 'hf_ram_crit_ev',
+            params: { pct: usagePct.toFixed(1), usedGb, totalGb },
+          },
+          explanation: { key: 'hf_ram_crit_expl' },
+        }
+      )
+    );
   } else if (usagePct >= 82) {
-    findings.push({
-      id: 'ram-attention-pressure',
-      severity: 'ATTENTION',
-      area: 'ram',
-      title: 'Carico Significativo di Memoria RAM',
-      evidence: `Utilizzo all'${usagePct.toFixed(1)}% (${availGb} GB disponibili)`,
-      explanation: 'Il sistema sta consumando oltre l\'80% della memoria fisica disponibile. Verifica la presenza di schede browser o processi in background ad alto consumo.',
-      confidence: 'MEDIUM',
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'ram-attention-pressure',
+          severity: 'ATTENTION',
+          area: 'ram',
+          confidence: 'MEDIUM',
+        },
+        {
+          title: { key: 'hf_ram_att_title' },
+          evidence: {
+            key: 'hf_ram_att_ev',
+            params: { pct: usagePct.toFixed(1), availGb },
+          },
+          explanation: { key: 'hf_ram_att_expl' },
+        }
+      )
+    );
   } else if (usagePct < 75) {
-    findings.push({
-      id: 'ram-healthy',
-      severity: 'GOOD',
-      area: 'ram',
-      title: 'Margine di Memoria RAM Abbondante',
-      evidence: `Utilizzo al ${usagePct.toFixed(1)}% (${availGb} GB memoria libera/in cache)`,
-      explanation: 'La memoria fisica a disposizione favorisce un multitasking fluido minimizzando il ricorso allo swap su disco.',
-      confidence: 'HIGH',
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'ram-healthy',
+          severity: 'GOOD',
+          area: 'ram',
+          confidence: 'HIGH',
+        },
+        {
+          title: { key: 'hf_ram_ok_title' },
+          evidence: {
+            key: 'hf_ram_ok_ev',
+            params: { pct: usagePct.toFixed(1), availGb },
+          },
+          explanation: { key: 'hf_ram_ok_expl' },
+        }
+      )
+    );
   }
 }
 
@@ -439,10 +607,13 @@ function evaluateMemoryHealth(facts: SystemFactsInput, findings: HealthFinding[]
 // 2b. MEMORY COMMIT & PRESSURE EVALUATION (TRANCHE 7B - RULE J)
 // ---------------------------------------------------------------------------
 
-function evaluateMemoryCommitAndPressure(facts: SystemFactsInput, findings: HealthFinding[]): void {
+function evaluateMemoryCommitAndPressure(
+  facts: SystemFactsInput,
+  findings: HealthFinding[],
+  locale: SupportedLocale
+): void {
   const commit = facts.diagnostics?.memoryCommit;
   if (!commit || commit.availability !== 'available' || commit.commitLimitBytes <= 0) {
-    // API non disponibile o unsupported: coverage only, nessun impatto sullo Health Score
     return;
   }
 
@@ -453,47 +624,91 @@ function evaluateMemoryCommitAndPressure(facts: SystemFactsInput, findings: Heal
   const commitLimitGb = toGb(commit.commitLimitBytes);
   const physAvailPct = 100 - physPct;
 
-  // Saturazione critica: commit estremo E RAM fisica quasi esaurita
   if (
     commitPct >= MEMORY_COMMIT_CRITICAL_THRESHOLD_PERCENT &&
     physAvailPct <= MEMORY_PHYSICAL_CRITICAL_AVAILABILITY_PERCENT
   ) {
-    findings.push({
-      id: 'memory-commit-critical-exhaustion',
-      severity: 'WARNING',
-      area: 'ram',
-      title: 'Saturazione Elevata dello Spazio di Commit',
-      evidence: `Spazio di commit al ${commitPct.toFixed(1)}% (${commitTotalGb} GB su ${commitLimitGb} GB) e RAM fisica residua a soli ${availPhysGb} GB`,
-      explanation: 'La memoria virtuale protetta dal file di paging e la RAM fisica sono prossime all\'esaurimento. Possibili rallentamenti marcati o errori di allocazione nelle applicazioni più pesanti.',
-      confidence: 'HIGH',
-      recommendedActionId: 'inspect-memory-pressure',
-      metadata: { commitPct, physPct, commitTotalGb, commitLimitGb },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'memory-commit-critical-exhaustion',
+          severity: 'WARNING',
+          area: 'ram',
+          confidence: 'HIGH',
+          recommendedActionId: 'inspect-memory-pressure',
+          metadata: { commitPct, physPct, commitTotalGb, commitLimitGb },
+        },
+        {
+          title: { key: 'hf_commit_crit_title' },
+          evidence: {
+            key: 'hf_commit_crit_ev',
+            params: {
+              commitPct: commitPct.toFixed(1),
+              commitTotalGb,
+              commitLimitGb,
+              availPhysGb,
+            },
+          },
+          explanation: { key: 'hf_commit_crit_expl' },
+        }
+      )
+    );
   } else if (
     commitPct >= MEMORY_COMMIT_HIGH_THRESHOLD_PERCENT &&
     physAvailPct <= MEMORY_PHYSICAL_LOW_AVAILABILITY_PERCENT
   ) {
-    findings.push({
-      id: 'memory-commit-high-pressure',
-      severity: 'ATTENTION',
-      area: 'ram',
-      title: 'Pressione Significativa sullo Spazio di Commit',
-      evidence: `Spazio di commit all'${commitPct.toFixed(1)}% (${commitTotalGb} GB su ${commitLimitGb} GB, ${availPhysGb} GB RAM fisica disponibile)`,
-      explanation: 'Le applicazioni attive hanno prenotato una quota consistente di spazio di commit nel sistema operativo. Il sistema opera correttamente ma con margine ridotto.',
-      confidence: 'MEDIUM',
-      recommendedActionId: 'inspect-memory-pressure',
-      metadata: { commitPct, physPct },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'memory-commit-high-pressure',
+          severity: 'ATTENTION',
+          area: 'ram',
+          confidence: 'MEDIUM',
+          recommendedActionId: 'inspect-memory-pressure',
+          metadata: { commitPct, physPct },
+        },
+        {
+          title: { key: 'hf_commit_high_title' },
+          evidence: {
+            key: 'hf_commit_high_ev',
+            params: {
+              commitPct: commitPct.toFixed(1),
+              commitTotalGb,
+              commitLimitGb,
+              availPhysGb,
+            },
+          },
+          explanation: { key: 'hf_commit_high_expl' },
+        }
+      )
+    );
   } else if (commitPct < 75 && physPct < 75) {
-    findings.push({
-      id: 'memory-commit-optimal',
-      severity: 'GOOD',
-      area: 'ram',
-      title: 'Spazio di Commit e Allocazione Memoria Ottimali',
-      evidence: `Spazio di commit al ${commitPct.toFixed(1)}% (${commitTotalGb} GB su ${commitLimitGb} GB), RAM fisica disponibile ${availPhysGb} GB`,
-      explanation: 'Ampio margine sia nella memoria RAM fisica che nel file di paging di Windows, ideale per carichi multitasking e sessioni di lavoro intensive.',
-      confidence: 'HIGH',
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'memory-commit-optimal',
+          severity: 'GOOD',
+          area: 'ram',
+          confidence: 'HIGH',
+        },
+        {
+          title: { key: 'hf_commit_ok_title' },
+          evidence: {
+            key: 'hf_commit_ok_ev',
+            params: {
+              commitPct: commitPct.toFixed(1),
+              commitTotalGb,
+              commitLimitGb,
+              availPhysGb,
+            },
+          },
+          explanation: { key: 'hf_commit_ok_expl' },
+        }
+      )
+    );
   }
 }
 
@@ -501,23 +716,36 @@ function evaluateMemoryCommitAndPressure(facts: SystemFactsInput, findings: Heal
 // 2c. DEVICE & DRIVER FAULTS EVALUATION (TRANCHE 7B - RULE I)
 // ---------------------------------------------------------------------------
 
-function evaluateDeviceProblems(facts: SystemFactsInput, findings: HealthFinding[]): void {
+function evaluateDeviceProblems(
+  facts: SystemFactsInput,
+  findings: HealthFinding[],
+  locale: SupportedLocale
+): void {
   const devFacts = facts.diagnostics?.deviceProblems;
   if (!devFacts || devFacts.availability !== 'available') {
-    // Canale non disponibile: tracciato in Diagnostic Coverage, nessun finding penalizzante
     return;
   }
 
   if (devFacts.problemCount === 0 || devFacts.devicesWithProblems.length === 0) {
-    findings.push({
-      id: 'device-tree-healthy',
-      severity: 'GOOD',
-      area: 'system',
-      title: 'Tutti i Dispositivi e Driver Funzionanti',
-      evidence: `${devFacts.totalDevicesScanned} nodi hardware scansionati in Gestione Dispositivi senza errori`,
-      explanation: 'Nessuna periferica, controller o driver di sistema ha segnalato codici di errore o problemi di avvio a Windows.',
-      confidence: 'HIGH',
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'device-tree-healthy',
+          severity: 'GOOD',
+          area: 'system',
+          confidence: 'HIGH',
+        },
+        {
+          title: { key: 'hf_dev_ok_title' },
+          evidence: {
+            key: 'hf_dev_ok_ev',
+            params: { count: devFacts.totalDevicesScanned },
+          },
+          explanation: { key: 'hf_dev_ok_expl' },
+        }
+      )
+    );
     return;
   }
 
@@ -533,29 +761,45 @@ function evaluateDeviceProblems(facts: SystemFactsInput, findings: HealthFinding
     else if (isInfo) severity = 'INFO';
 
     const safeId = dev.deviceId.replace(/[^a-zA-Z0-9-_]/g, '_').slice(-24);
-    findings.push({
-      id: `device-fault-${dev.problemCode}-${safeId}`,
-      severity,
-      area: 'system',
-      title: `Problema Periferica: ${devName}`,
-      evidence: `${dev.problemLabel}: ${dev.problemDescription}`,
-      explanation: `Windows segnala uno stato anomalo per il dispositivo. Codice problema: ${dev.problemCode}. Stato flag: 0x${(dev.statusFlags ?? 0).toString(16).toUpperCase()}.`,
-      confidence: 'HIGH',
-      recommendedActionId: 'inspect-device-fault',
-      metadata: { deviceId: dev.deviceId, problemCode: dev.problemCode },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: `device-fault-${dev.problemCode}-${safeId}`,
+          severity,
+          area: 'system',
+          confidence: 'HIGH',
+          recommendedActionId: 'inspect-device-fault',
+          metadata: { deviceId: dev.deviceId, problemCode: dev.problemCode },
+        },
+        {
+          title: { key: 'hf_dev_fault_title', params: { device: devName } },
+          evidence: { raw: `${dev.problemLabel}: ${dev.problemDescription}` },
+          explanation: {
+            key: 'hf_dev_fault_expl',
+            params: {
+              code: dev.problemCode,
+              flags: (dev.statusFlags ?? 0).toString(16).toUpperCase(),
+            },
+          },
+        }
+      )
+    );
   }
 }
 
 // ---------------------------------------------------------------------------
-// 3. GPU & THERMAL EVALUATION (CON PERSONAL BASELINE)
+// 3. GPU & THERMAL EVALUATION (WITH PERSONAL BASELINE)
 // ---------------------------------------------------------------------------
 
-function evaluateGpuAndThermalHealth(facts: SystemFactsInput, findings: HealthFinding[]): void {
+function evaluateGpuAndThermalHealth(
+  facts: SystemFactsInput,
+  findings: HealthFinding[],
+  locale: SupportedLocale
+): void {
   const gpus = facts.monitoring?.gpus;
   if (!gpus || gpus.length === 0) return;
 
-  // Cerca un profilo Daily GPU per il confronto con Personal Baseline
   const dailyGpuProfile = (facts.tuningProfiles || []).find(
     (p) => p.category === 'gpu' && p.stability === 'daily' && p.temperatures?.load !== undefined
   );
@@ -563,7 +807,6 @@ function evaluateGpuAndThermalHealth(facts: SystemFactsInput, findings: HealthFi
 
   for (const gpu of gpus) {
     if (!gpu.isDiscrete && gpus.some((g) => g.isDiscrete)) {
-      // Ignora alert termici secondari per la iGPU se è presente una GPU dedicata attiva
       continue;
     }
 
@@ -571,40 +814,60 @@ function evaluateGpuAndThermalHealth(facts: SystemFactsInput, findings: HealthFi
       const temp = gpu.coreTemperatureCelsius.value;
 
       if (temp >= 88) {
-        findings.push({
-          id: `gpu-temp-critical-${gpu.id}`,
-          severity: 'CRITICAL',
-          area: 'thermal',
-          title: `Surriscaldamento Critico GPU: ${gpu.name}`,
-          evidence: `Temperatura di funzionamento a ${temp}°C`,
-          explanation: 'La GPU opera oltre la soglia termica di sicurezza di picco. Il chip applica il thermal throttling forzato riducendo frequenze e voltaggi.',
-          confidence: 'HIGH',
-          recommendedActionId: 'inspect-cooling',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `gpu-temp-critical-${gpu.id}`,
+              severity: 'CRITICAL',
+              area: 'thermal',
+              confidence: 'HIGH',
+              recommendedActionId: 'inspect-cooling',
+            },
+            {
+              title: { key: 'hf_gpu_crit_title', params: { gpu: gpu.name } },
+              evidence: { key: 'hf_gpu_crit_ev', params: { temp } },
+              explanation: { key: 'hf_gpu_crit_expl' },
+            }
+          )
+        );
       } else if (temp >= 82) {
-        findings.push({
-          id: `gpu-temp-warning-${gpu.id}`,
-          severity: 'WARNING',
-          area: 'thermal',
-          title: `Temperatura GPU Elevata: ${gpu.name}`,
-          evidence: `Temperatura rilevata di ${temp}°C`,
-          explanation: 'La temperatura operativa della scheda video è superiore alla media ideale (65-78°C). È consigliata una verifica del profilo ventole o del flusso d\'aria del case.',
-          confidence: 'HIGH',
-          recommendedActionId: 'inspect-cooling',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `gpu-temp-warning-${gpu.id}`,
+              severity: 'WARNING',
+              area: 'thermal',
+              confidence: 'HIGH',
+              recommendedActionId: 'inspect-cooling',
+            },
+            {
+              title: { key: 'hf_gpu_warn_title', params: { gpu: gpu.name } },
+              evidence: { key: 'hf_gpu_warn_ev', params: { temp } },
+              explanation: { key: 'hf_gpu_warn_expl' },
+            }
+          )
+        );
       } else if (temp <= 74 && temp >= 25) {
-        findings.push({
-          id: `gpu-temp-healthy-${gpu.id}`,
-          severity: 'GOOD',
-          area: 'thermal',
-          title: `Termiche GPU Ottimali: ${gpu.name}`,
-          evidence: `Temperatura operativa a ${temp}°C`,
-          explanation: 'Il sistema di dissipazione della scheda grafica mantiene temperature eccellenti.',
-          confidence: 'HIGH',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `gpu-temp-healthy-${gpu.id}`,
+              severity: 'GOOD',
+              area: 'thermal',
+              confidence: 'HIGH',
+            },
+            {
+              title: { key: 'hf_gpu_ok_title', params: { gpu: gpu.name } },
+              evidence: { key: 'hf_gpu_ok_ev', params: { temp } },
+              explanation: { key: 'hf_gpu_ok_expl' },
+            }
+          )
+        );
       }
 
-      // Confronto Personal Baseline
       if (
         baselineLoadTemp !== undefined &&
         isMetricAvailable(gpu.utilizationPercent) &&
@@ -612,60 +875,103 @@ function evaluateGpuAndThermalHealth(facts: SystemFactsInput, findings: HealthFi
       ) {
         const delta = temp - baselineLoadTemp;
         if (delta >= 8) {
-          findings.push({
-            id: `gpu-baseline-divergence-${gpu.id}`,
-            severity: 'WARNING',
-            area: 'thermal',
-            title: `Deviazione Termica da Personal Baseline: ${gpu.name}`,
-            evidence: `Carico al ${gpu.utilizationPercent.value}%: ${temp}°C misurati (+${delta.toFixed(0)}°C rispetto al riferimento Daily registrato di ${baselineLoadTemp}°C)`,
-            explanation: `La GPU sotto carico opera ${delta.toFixed(0)}°C più calda rispetto a quando hai validato il tuo profilo Daily ("${dailyGpuProfile?.name}"). Questa deviazione può indicare polvere accumulata nei radiatori o degrado della pasta termica.`,
-            confidence: 'HIGH',
-            recommendedActionId: 'clean-filters',
-            metadata: { currentTemp: temp, baselineTemp: baselineLoadTemp, delta },
-          });
+          findings.push(
+            buildLocalizedFinding(
+              locale,
+              {
+                id: `gpu-baseline-divergence-${gpu.id}`,
+                severity: 'WARNING',
+                area: 'thermal',
+                confidence: 'HIGH',
+                recommendedActionId: 'clean-filters',
+                metadata: { currentTemp: temp, baselineTemp: baselineLoadTemp, delta },
+              },
+              {
+                title: { key: 'hf_gpu_base_title', params: { gpu: gpu.name } },
+                evidence: {
+                  key: 'hf_gpu_base_ev',
+                  params: {
+                    load: gpu.utilizationPercent.value,
+                    temp,
+                    delta: delta.toFixed(0),
+                    baselineTemp: baselineLoadTemp,
+                  },
+                },
+                explanation: {
+                  key: 'hf_gpu_base_expl',
+                  params: {
+                    delta: delta.toFixed(0),
+                    profileName: dailyGpuProfile?.name || '',
+                  },
+                },
+              }
+            )
+          );
         }
       }
     }
 
-    // Monitoraggio Hotspot / Giunzione GPU (specifico AMD RDNA o schede con sensore Hotspot)
     if (isMetricAvailable(gpu.hotspotTemperatureCelsius)) {
       const hotspot = gpu.hotspotTemperatureCelsius.value;
       if (hotspot >= 110) {
-        findings.push({
-          id: `gpu-hotspot-critical-${gpu.id}`,
-          severity: 'CRITICAL',
-          area: 'thermal',
-          title: `Surriscaldamento Critico Hotspot GPU: ${gpu.name}`,
-          evidence: `Hotspot TJunction: ${hotspot}°C`,
-          explanation: 'Sensore Hotspot TJunction oltre soglia limite 110°C: thermal throttling hardware in corso.',
-          confidence: 'HIGH',
-          recommendedActionId: 'inspect-cooling',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `gpu-hotspot-critical-${gpu.id}`,
+              severity: 'CRITICAL',
+              area: 'thermal',
+              confidence: 'HIGH',
+              recommendedActionId: 'inspect-cooling',
+            },
+            {
+              title: { key: 'hf_gpu_hot_crit_title', params: { gpu: gpu.name } },
+              evidence: { raw: `Hotspot TJunction: ${hotspot}°C` },
+              explanation: { key: 'hf_gpu_hot_crit_expl' },
+            }
+          )
+        );
       } else if (hotspot >= 100) {
-        findings.push({
-          id: `gpu-hotspot-warning-${gpu.id}`,
-          severity: 'WARNING',
-          area: 'thermal',
-          title: `Temperatura Hotspot GPU Elevata: ${gpu.name}`,
-          evidence: `Hotspot TJunction: ${hotspot}°C`,
-          explanation: 'Sensore Hotspot TJunction prossimo a soglia 110°C: consigliata verifica ventilazione airflow case.',
-          confidence: 'HIGH',
-          recommendedActionId: 'inspect-cooling',
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `gpu-hotspot-warning-${gpu.id}`,
+              severity: 'WARNING',
+              area: 'thermal',
+              confidence: 'HIGH',
+              recommendedActionId: 'inspect-cooling',
+            },
+            {
+              title: { key: 'hf_gpu_hot_warn_title', params: { gpu: gpu.name } },
+              evidence: { raw: `Hotspot TJunction: ${hotspot}°C` },
+              explanation: { key: 'hf_gpu_hot_warn_expl' },
+            }
+          )
+        );
       }
     }
 
-    // Monitoraggio VRAM Saturation
     if (isMetricAvailable(gpu.vramUtilizationPercent) && gpu.vramUtilizationPercent.value >= 95) {
-      findings.push({
-        id: `gpu-vram-saturation-${gpu.id}`,
-        severity: 'ATTENTION',
-        area: 'gpu',
-        title: `Memoria Video VRAM Quasi Satura: ${gpu.name}`,
-        evidence: `VRAM occupata al ${gpu.vramUtilizationPercent.value}%`,
-        explanation: 'La memoria grafica dedicata è prossima all\'esaurimento. Se i giochi superano la VRAM, l\'allocazione scivola sulla RAM di sistema provocando cali di FPS.',
-        confidence: 'HIGH',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: `gpu-vram-saturation-${gpu.id}`,
+            severity: 'ATTENTION',
+            area: 'gpu',
+            confidence: 'HIGH',
+          },
+          {
+            title: { key: 'hf_gpu_vram_title', params: { gpu: gpu.name } },
+            evidence: {
+              key: 'hf_gpu_vram_ev',
+              params: { pct: gpu.vramUtilizationPercent.value },
+            },
+            explanation: { key: 'hf_gpu_vram_expl' },
+          }
+        )
+      );
     }
   }
 }
@@ -677,11 +983,11 @@ function evaluateGpuAndThermalHealth(facts: SystemFactsInput, findings: HealthFi
 function evaluateMaintenanceHealth(
   facts: SystemFactsInput,
   findings: HealthFinding[],
-  refDate: string
+  refDate: string,
+  locale: SupportedLocale
 ): void {
   const entries = facts.maintenanceEntries || [];
 
-  // A. Analisi Pasta Termica
   const thermalPasteEntries = entries
     .filter((e) => e.type === 'thermal_paste' || e.type === 'thermal_pad')
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -691,52 +997,81 @@ function evaluateMaintenanceHealth(
     const days = computeDaysBetween(latest.date, refDate);
 
     if (days >= 730) {
-      findings.push({
-        id: 'maint-thermal-paste-overdue',
-        severity: 'WARNING',
-        area: 'maintenance',
-        title: 'Sostituzione Pasta Termica Consigliata',
-        evidence: `Ultima applicazione registrata ${days} giorni fa (${latest.date})`,
-        explanation: 'Le paste termiche standard a base di ossidi metallici o polimeri subiscono degradazione (pump-out ed essiccamento) dopo 2 anni di cicli termici.',
-        confidence: 'HIGH',
-        recommendedActionId: 'apply-thermal-paste',
-        metadata: { daysElapsed: days, lastDate: latest.date },
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'maint-thermal-paste-overdue',
+            severity: 'WARNING',
+            area: 'maintenance',
+            confidence: 'HIGH',
+            recommendedActionId: 'apply-thermal-paste',
+            metadata: { daysElapsed: days, lastDate: latest.date },
+          },
+          {
+            title: { key: 'hf_paste_over_title' },
+            evidence: { key: 'hf_paste_over_ev', params: { days, date: latest.date } },
+            explanation: { key: 'hf_paste_over_expl' },
+          }
+        )
+      );
     } else if (days >= 365) {
-      findings.push({
-        id: 'maint-thermal-paste-monitor',
-        severity: 'ATTENTION',
-        area: 'maintenance',
-        title: 'Pasta Termica: Ispezione Annuale Consigliata',
-        evidence: `Ultima applicazione ${days} giorni fa (${latest.date})`,
-        explanation: 'È trascorso oltre un anno dall\'ultima applicazione. Verifica che le temperature in idle e sotto carico non mostrino aumenti anomali.',
-        confidence: 'MEDIUM',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'maint-thermal-paste-monitor',
+            severity: 'ATTENTION',
+            area: 'maintenance',
+            confidence: 'MEDIUM',
+          },
+          {
+            title: { key: 'hf_paste_mon_title' },
+            evidence: { key: 'hf_paste_mon_ev', params: { days, date: latest.date } },
+            explanation: { key: 'hf_paste_mon_expl' },
+          }
+        )
+      );
     } else if (days <= 90) {
-      findings.push({
-        id: 'maint-thermal-paste-fresh',
-        severity: 'GOOD',
-        area: 'maintenance',
-        title: 'Pasta Termica Recente e Protetta',
-        evidence: `Sostituita di recente (${days} giorni fa, ${latest.productUsed || 'pasta applicata'})`,
-        explanation: 'Il composto termoconduttivo tra CPU/GPU e dissipatore è fresco e favorisce un ottimale scambio termico.',
-        confidence: 'HIGH',
-      });
+      const product =
+        latest.productUsed || translate(locale, 'hf_paste_fresh_fallback');
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'maint-thermal-paste-fresh',
+            severity: 'GOOD',
+            area: 'maintenance',
+            confidence: 'HIGH',
+          },
+          {
+            title: { key: 'hf_paste_fresh_title' },
+            evidence: { key: 'hf_paste_fresh_ev', params: { days, product } },
+            explanation: { key: 'hf_paste_fresh_expl' },
+          }
+        )
+      );
     }
   } else if ((facts.currentRigComponents || []).some((c) => c.category === 'cpu' || c.category === 'gpu')) {
-    findings.push({
-      id: 'maint-thermal-paste-never',
-      severity: 'INFO',
-      area: 'maintenance',
-      title: 'Nessun Cambio Pasta Termica nel Registro',
-      evidence: 'Nessun intervento registrato nel diario di cura del PC',
-      explanation: 'Annotare le sostituzioni di pasta o pad termici nel registro consente all\'Health Engine di calcolare le scadenze e confrontare le temperature storiche.',
-      confidence: 'HIGH',
-      recommendedActionId: 'log-maintenance',
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'maint-thermal-paste-never',
+          severity: 'INFO',
+          area: 'maintenance',
+          confidence: 'HIGH',
+          recommendedActionId: 'log-maintenance',
+        },
+        {
+          title: { key: 'hf_paste_never_title' },
+          evidence: { key: 'hf_paste_never_ev' },
+          explanation: { key: 'hf_paste_never_expl' },
+        }
+      )
+    );
   }
 
-  // B. Analisi Pulizia Filtri e Ventole
   const cleaningEntries = entries
     .filter((e) => e.type === 'cleaning' || e.type === 'filter_cleaning' || e.type === 'fan_cleaning')
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -746,26 +1081,40 @@ function evaluateMaintenanceHealth(
     const days = computeDaysBetween(latest.date, refDate);
 
     if (days >= 180) {
-      findings.push({
-        id: 'maint-filters-due',
-        severity: 'ATTENTION',
-        area: 'maintenance',
-        title: 'Pulizia Filtri Antipolvere Consigliata',
-        evidence: `Ultima pulizia registrata ${days} giorni fa (${latest.date})`,
-        explanation: 'I filtri antipolvere del case tendono a intasarsi dopo 4-6 mesi, riducendo l\'apporto d\'aria fresca verso radiatori e scheda video.',
-        confidence: 'HIGH',
-        recommendedActionId: 'clean-filters',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'maint-filters-due',
+            severity: 'ATTENTION',
+            area: 'maintenance',
+            confidence: 'HIGH',
+            recommendedActionId: 'clean-filters',
+          },
+          {
+            title: { key: 'hf_filters_due_title' },
+            evidence: { key: 'hf_filters_due_ev', params: { days, date: latest.date } },
+            explanation: { key: 'hf_filters_due_expl' },
+          }
+        )
+      );
     } else if (days <= 45) {
-      findings.push({
-        id: 'maint-filters-clean',
-        severity: 'GOOD',
-        area: 'maintenance',
-        title: 'Filtri Antipolvere e Flusso d\'Aria Puliti',
-        evidence: `Pulizia effettuata di recente (${days} giorni fa)`,
-        explanation: 'Il flusso d\'aria in aspirazione è libero da accumuli di polvere, favorendo il raffreddamento passivo e attivo.',
-        confidence: 'HIGH',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'maint-filters-clean',
+            severity: 'GOOD',
+            area: 'maintenance',
+            confidence: 'HIGH',
+          },
+          {
+            title: { key: 'hf_filters_ok_title' },
+            evidence: { key: 'hf_filters_ok_ev', params: { days } },
+            explanation: { key: 'hf_filters_ok_expl' },
+          }
+        )
+      );
     }
   }
 }
@@ -774,261 +1123,366 @@ function evaluateMaintenanceHealth(
 // 5. SYSTEM INTEGRITY & SECURITY EVALUATION
 // ---------------------------------------------------------------------------
 
-function evaluateSystemAndSecurityHealth(facts: SystemFactsInput, findings: HealthFinding[]): void {
-  // A. Integrità File di Sistema Windows (SFC)
+function evaluateSystemAndSecurityHealth(
+  facts: SystemFactsInput,
+  findings: HealthFinding[],
+  locale: SupportedLocale
+): void {
   if (facts.systemFilesStatus === 'corrupted') {
-    findings.push({
-      id: 'system-sfc-corrupted',
-      severity: 'WARNING',
-      area: 'system',
-      title: 'File di Sistema Windows Danneggiati',
-      evidence: 'La verifica di integrità SFC (System File Checker) ha riscontrato file protetti alterati o corrotti',
-      explanation: 'File di sistema corrotti possono provocare crash casuali, errori nelle DLL di runtime e malfunzionamenti del sottosistema Windows Update.',
-      confidence: 'HIGH',
-      recommendedActionId: 'sfc-repair',
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'system-sfc-corrupted',
+          severity: 'WARNING',
+          area: 'system',
+          confidence: 'HIGH',
+          recommendedActionId: 'sfc-repair',
+        },
+        {
+          title: { key: 'hf_sfc_bad_title' },
+          evidence: { key: 'hf_sfc_bad_ev' },
+          explanation: { key: 'hf_sfc_bad_expl' },
+        }
+      )
+    );
   } else if (facts.systemFilesStatus === 'clean') {
-    findings.push({
-      id: 'system-sfc-clean',
-      severity: 'GOOD',
-      area: 'system',
-      title: 'Integrità File di Sistema Windows Convalidata',
-      evidence: 'Scansione SFC completata: nessuna violazione di integrità riscontrata',
-      explanation: 'Tutti i componenti fondamentali del sistema operativo corrispondono agli hash crittografici ufficiali Microsoft.',
-      confidence: 'HIGH',
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'system-sfc-clean',
+          severity: 'GOOD',
+          area: 'system',
+          confidence: 'HIGH',
+        },
+        {
+          title: { key: 'hf_sfc_ok_title' },
+          evidence: { key: 'hf_sfc_ok_ev' },
+          explanation: { key: 'hf_sfc_ok_expl' },
+        }
+      )
+    );
   }
 
-  // B. Audit Sicurezza Kernel e Hardware
   const sec = facts.securityAudit;
   if (sec) {
     if (!sec.secureBootEnabled) {
-      findings.push({
-        id: 'sec-secure-boot-disabled',
-        severity: 'ATTENTION',
-        area: 'security',
-        title: 'Secure Boot Non Attivo nel Firmware',
-        evidence: 'Stato rilevato da Windows UEFI: disabilitato',
-        explanation: 'Secure Boot impedisce l\'esecuzione di bootkit e codice malevolo prima del caricamento del sistema operativo. È consigliabile attivarlo nel BIOS.',
-        confidence: 'HIGH',
-        recommendedActionId: 'enable-secure-boot',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'sec-secure-boot-disabled',
+            severity: 'ATTENTION',
+            area: 'security',
+            confidence: 'HIGH',
+            recommendedActionId: 'enable-secure-boot',
+          },
+          {
+            title: { key: 'hf_secboot_off_title' },
+            evidence: { key: 'hf_secboot_off_ev' },
+            explanation: { key: 'hf_secboot_off_expl' },
+          }
+        )
+      );
     }
 
     if (!sec.tpmPresent || !sec.tpmReady) {
-      findings.push({
-        id: 'sec-tpm-missing',
-        severity: 'ATTENTION',
-        area: 'security',
-        title: 'Modulo TPM 2.0 Assente o Non Inizializzato',
-        evidence: 'TPM non rilevato o non pronto all\'uso',
-        explanation: 'Il modulo TPM è richiesto da Windows 11 per BitLocker, isolamento credenziali e protezione biometrica Windows Hello.',
-        confidence: 'HIGH',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'sec-tpm-missing',
+            severity: 'ATTENTION',
+            area: 'security',
+            confidence: 'HIGH',
+          },
+          {
+            title: { key: 'hf_tpm_off_title' },
+            evidence: { key: 'hf_tpm_off_ev' },
+            explanation: { key: 'hf_tpm_off_expl' },
+          }
+        )
+      );
     }
 
     if (!sec.vbsRunning) {
-      findings.push({
-        id: 'sec-vbs-disabled',
-        severity: 'INFO',
-        area: 'security',
-        title: 'Virtualization-Based Security (VBS) Non Attiva',
-        evidence: 'Isolamento basato su virtualizzazione non attivo',
-        explanation: 'VBS utilizza l\'hypervisor di Windows per creare un ambiente sicuro di memoria separato dal sistema operativo.',
-        confidence: 'MEDIUM',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'sec-vbs-disabled',
+            severity: 'INFO',
+            area: 'security',
+            confidence: 'MEDIUM',
+          },
+          {
+            title: { key: 'hf_vbs_off_title' },
+            evidence: { key: 'hf_vbs_off_ev' },
+            explanation: { key: 'hf_vbs_off_expl' },
+          }
+        )
+      );
     }
 
     if (!sec.hvciRunning) {
-      findings.push({
-        id: 'sec-hvci-disabled',
-        severity: 'INFO',
-        area: 'security',
-        title: 'Integrità della Memoria (HVCI) Disabilitata',
-        evidence: 'Controllo crittografico del codice kernel inattivo',
-        explanation: 'L\'integrità della memoria protegge i processi del kernel da attacchi di iniezione di codice da parte di driver difettosi o malevoli.',
-        confidence: 'MEDIUM',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'sec-hvci-disabled',
+            severity: 'INFO',
+            area: 'security',
+            confidence: 'MEDIUM',
+          },
+          {
+            title: { key: 'hf_hvci_off_title' },
+            evidence: { key: 'hf_hvci_off_ev' },
+            explanation: { key: 'hf_hvci_off_expl' },
+          }
+        )
+      );
     }
 
     if (sec.hostsCustomEntriesCount > 10) {
-      findings.push({
-        id: 'sec-hosts-custom-rules',
-        severity: 'ATTENTION',
-        area: 'security',
-        title: 'Numerose Regole Personalizzate nel File Hosts',
-        evidence: `${sec.hostsCustomEntriesCount} regole custom rilevate in System32\\drivers\\etc\\hosts`,
-        explanation: 'Un elevato numero di voci nel file hosts può causare problemi di risoluzione DNS o essere residuo di adware / software di blocco.',
-        confidence: 'MEDIUM',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'sec-hosts-custom-rules',
+            severity: 'ATTENTION',
+            area: 'security',
+            confidence: 'MEDIUM',
+          },
+          {
+            title: { key: 'hf_hosts_title' },
+            evidence: {
+              key: 'hf_hosts_ev',
+              params: { count: sec.hostsCustomEntriesCount },
+            },
+            explanation: { key: 'hf_hosts_expl' },
+          }
+        )
+      );
     }
 
     if (sec.secureBootEnabled && sec.tpmReady && sec.vbsRunning && sec.hvciRunning) {
-      findings.push({
-        id: 'sec-optimal-security',
-        severity: 'GOOD',
-        area: 'security',
-        title: 'Sicurezza Piattaforma e Kernel Ottimale',
-        evidence: 'Secure Boot, TPM 2.0, VBS e HVCI tutti attivi',
-        explanation: 'La piattaforma Windows sfrutta al massimo le difese hardware e hypervisor di sicurezza.',
-        confidence: 'HIGH',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'sec-optimal-security',
+            severity: 'GOOD',
+            area: 'security',
+            confidence: 'HIGH',
+          },
+          {
+            title: { key: 'hf_sec_ok_title' },
+            evidence: { key: 'hf_sec_ok_ev' },
+            explanation: { key: 'hf_sec_ok_expl' },
+          }
+        )
+      );
     }
   }
 }
 
-/**
- * Valutazione di Windows Update e Startup Intelligence (Tranche 10).
- * Finding deterministico per riavvio pendente e warning informativo per startup apps > 15.
- */
 export function evaluateWindowsUpdateAndStartupHealth(
   facts: SystemFactsInput,
-  findings: HealthFinding[]
+  findings: HealthFinding[],
+  locale: SupportedLocale = 'it'
 ): void {
-  // A. Riavvio di sistema pendente da Windows Update / CBS / FileRenameOperations
   if (facts.windowsUpdate?.rebootPending) {
     const sources = facts.windowsUpdate.rebootSources || [];
     const sourcesLabel = sources.length > 0 ? sources.join(', ') : 'Windows Update';
-    findings.push({
-      id: 'system-reboot-pending',
-      severity: 'WARNING',
-      area: 'system',
-      title: translate('it', 'health_finding_reboot_pending_title'),
-      evidence: sourcesLabel,
-      explanation: translate('it', 'health_finding_reboot_pending_explanation'),
-      confidence: 'HIGH',
-      recommendedActionId: 'reboot_system_patch',
-      metadata: {
-        rebootSources: sources.join('; '),
-        pendingRenames: facts.windowsUpdate.pendingFileRenameCount,
-      },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'system-reboot-pending',
+          severity: 'WARNING',
+          area: 'system',
+          confidence: 'HIGH',
+          recommendedActionId: 'reboot_system_patch',
+          metadata: {
+            rebootSources: sources.join('; '),
+            pendingRenames: facts.windowsUpdate.pendingFileRenameCount,
+          },
+        },
+        {
+          title: { key: 'health_finding_reboot_pending_title' },
+          evidence: { raw: sourcesLabel },
+          explanation: { key: 'health_finding_reboot_pending_explanation' },
+        }
+      )
+    );
   }
 
-  // B. Warning informativo per numero elevato di applicazioni con avvio automatico (>15)
   if (facts.startupApps && facts.startupApps.enabledCount > 15) {
-    findings.push({
-      id: 'startup-apps-high-count',
-      severity: 'ATTENTION',
-      area: 'system',
-      title: translate('it', 'health_finding_startup_apps_high_title'),
-      evidence: `${facts.startupApps.enabledCount} / ${facts.startupApps.totalApps}`,
-      explanation: translate('it', 'health_finding_startup_apps_high_explanation'),
-      confidence: 'HIGH',
-      recommendedActionId: 'review_startup_apps',
-      metadata: {
-        enabledCount: facts.startupApps.enabledCount,
-        totalApps: facts.startupApps.totalApps,
-      },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'startup-apps-high-count',
+          severity: 'ATTENTION',
+          area: 'system',
+          confidence: 'HIGH',
+          recommendedActionId: 'review_startup_apps',
+          metadata: {
+            enabledCount: facts.startupApps.enabledCount,
+            totalApps: facts.startupApps.totalApps,
+          },
+        },
+        {
+          title: { key: 'health_finding_startup_apps_high_title' },
+          evidence: { raw: `${facts.startupApps.enabledCount} / ${facts.startupApps.totalApps}` },
+          explanation: { key: 'health_finding_startup_apps_high_explanation' },
+        }
+      )
+    );
   }
 }
 
-/**
- * Valutazione di Display Diagnostics & Audio Latency Intelligence (Tranche 11).
- * Finding deterministico per monitor ad alto refresh rate limitato a frequenza ridotta,
- * monitor multipli con refresh rate disallineati e problemi/sample rate nel sottosistema audio.
- */
 export function evaluateDisplayAndAudioHealth(
   facts: SystemFactsInput,
-  findings: HealthFinding[]
+  findings: HealthFinding[],
+  locale: SupportedLocale = 'it'
 ): void {
-  // A. Monitor ad alto refresh rate configurato a frequenza limitata (es. 144Hz limitato a 60Hz)
   if (facts.displayDiagnostics?.monitors) {
     for (const monitor of facts.displayDiagnostics.monitors) {
       if (monitor.isRefreshRateLimited) {
-        findings.push({
-          id: `display-refresh-rate-limited-${monitor.id}`,
-          severity: 'WARNING',
-          area: 'system',
-          title: translate('it', 'health_finding_display_limited_title', {
-            monitor: monitor.monitorName,
-            currentHz: monitor.currentRefreshRate,
-            maxHz: monitor.maxSupportedRefreshRate,
-          }),
-          evidence: `${monitor.currentRefreshRate} Hz (max: ${monitor.maxSupportedRefreshRate} Hz)`,
-          explanation: translate('it', 'health_finding_display_limited_explanation', {
-            monitor: monitor.monitorName,
-            currentHz: monitor.currentRefreshRate,
-            maxHz: monitor.maxSupportedRefreshRate,
-          }),
-          confidence: 'HIGH',
-          recommendedActionId: 'optimize_display_refresh_rate',
-          metadata: {
-            monitorId: monitor.id,
-            monitorName: monitor.monitorName,
-            currentRefreshRate: monitor.currentRefreshRate,
-            maxSupportedRefreshRate: monitor.maxSupportedRefreshRate,
-          },
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `display-refresh-rate-limited-${monitor.id}`,
+              severity: 'WARNING',
+              area: 'system',
+              confidence: 'HIGH',
+              recommendedActionId: 'optimize_display_refresh_rate',
+              metadata: {
+                monitorId: monitor.id,
+                monitorName: monitor.monitorName,
+                currentRefreshRate: monitor.currentRefreshRate,
+                maxSupportedRefreshRate: monitor.maxSupportedRefreshRate,
+              },
+            },
+            {
+              title: {
+                key: 'health_finding_display_limited_title',
+                params: {
+                  monitor: monitor.monitorName,
+                  currentHz: monitor.currentRefreshRate,
+                  maxHz: monitor.maxSupportedRefreshRate,
+                },
+              },
+              evidence: {
+                raw: `${monitor.currentRefreshRate} Hz (max: ${monitor.maxSupportedRefreshRate} Hz)`,
+              },
+              explanation: {
+                key: 'health_finding_display_limited_explanation',
+                params: {
+                  monitor: monitor.monitorName,
+                  currentHz: monitor.currentRefreshRate,
+                  maxHz: monitor.maxSupportedRefreshRate,
+                },
+              },
+            }
+          )
+        );
       }
     }
 
-    // B. Multi-monitor con refresh rate disallineati
     if (facts.displayDiagnostics.hasMixedRefreshRates) {
-      findings.push({
-        id: 'display-mixed-refresh-rates',
-        severity: 'INFO',
-        area: 'system',
-        title: translate('it', 'health_finding_display_mixed_rates_title'),
-        evidence: facts.displayDiagnostics.monitors.map((m) => `${m.currentRefreshRate} Hz`).join(' / '),
-        explanation: translate('it', 'health_finding_display_mixed_rates_explanation'),
-        confidence: 'HIGH',
-        recommendedActionId: 'review_display_settings',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'display-mixed-refresh-rates',
+            severity: 'INFO',
+            area: 'system',
+            confidence: 'HIGH',
+            recommendedActionId: 'review_display_settings',
+          },
+          {
+            title: { key: 'health_finding_display_mixed_rates_title' },
+            evidence: {
+              raw: facts.displayDiagnostics.monitors.map((m) => `${m.currentRefreshRate} Hz`).join(' / '),
+            },
+            explanation: { key: 'health_finding_display_mixed_rates_explanation' },
+          }
+        )
+      );
     }
   }
 
-  // C. Sottosistema Audio & Sample Rate
   if (facts.audioDiagnostics) {
     if (!facts.audioDiagnostics.audioServiceRunning) {
-      findings.push({
-        id: 'audio-service-stopped',
-        severity: 'WARNING',
-        area: 'system',
-        title: translate('it', 'health_finding_audio_service_stopped_title'),
-        evidence: 'Audiosrv: STOPPED',
-        explanation: translate('it', 'health_finding_audio_service_stopped_explanation'),
-        confidence: 'HIGH',
-        recommendedActionId: 'review_audio_subsystem',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'audio-service-stopped',
+            severity: 'WARNING',
+            area: 'system',
+            confidence: 'HIGH',
+            recommendedActionId: 'review_audio_subsystem',
+          },
+          {
+            title: { key: 'health_finding_audio_service_stopped_title' },
+            evidence: { raw: 'Audiosrv: STOPPED' },
+            explanation: { key: 'health_finding_audio_service_stopped_explanation' },
+          }
+        )
+      );
     } else if (
       facts.audioDiagnostics.engineStatus === 'degraded' ||
       (facts.audioDiagnostics.defaultSampleRateHz && facts.audioDiagnostics.defaultSampleRateHz < 44100)
     ) {
-      findings.push({
-        id: 'audio-sample-rate-degraded',
-        severity: 'ATTENTION',
-        area: 'system',
-        title: translate('it', 'health_finding_audio_sample_rate_degraded_title'),
-        evidence: `${facts.audioDiagnostics.defaultSampleRateHz || 0} Hz`,
-        explanation: translate('it', 'health_finding_audio_sample_rate_degraded_explanation'),
-        confidence: 'HIGH',
-        recommendedActionId: 'optimize_audio_format',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'audio-sample-rate-degraded',
+            severity: 'ATTENTION',
+            area: 'system',
+            confidence: 'HIGH',
+            recommendedActionId: 'optimize_audio_format',
+          },
+          {
+            title: { key: 'health_finding_audio_sample_rate_degraded_title' },
+            evidence: { raw: `${facts.audioDiagnostics.defaultSampleRateHz || 0} Hz` },
+            explanation: { key: 'health_finding_audio_sample_rate_degraded_explanation' },
+          }
+        )
+      );
     } else if (facts.audioDiagnostics.glitchOrIssueDetected) {
-      findings.push({
-        id: 'audio-issues-detected',
-        severity: 'ATTENTION',
-        area: 'system',
-        title: translate('it', 'health_finding_audio_issues_title'),
-        evidence: facts.audioDiagnostics.issueSummary || 'Audio issues detected',
-        explanation: translate('it', 'health_finding_audio_issues_explanation'),
-        confidence: 'MEDIUM',
-        recommendedActionId: 'review_audio_subsystem',
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'audio-issues-detected',
+            severity: 'ATTENTION',
+            area: 'system',
+            confidence: 'MEDIUM',
+            recommendedActionId: 'review_audio_subsystem',
+          },
+          {
+            title: { key: 'health_finding_audio_issues_title' },
+            evidence: { raw: facts.audioDiagnostics.issueSummary || 'Audio issues detected' },
+            explanation: { key: 'health_finding_audio_issues_explanation' },
+          }
+        )
+      );
     }
   }
 }
 
-/**
- * 6g. Valutazione Scheda di Rete, Negoziazione Link Speed e Segnale Wi-Fi (Tranche 12)
- */
 export function evaluateNetworkIntelligenceHealth(
   facts: SystemFactsInput,
-  findings: HealthFinding[]
+  findings: HealthFinding[],
+  locale: SupportedLocale = 'it'
 ): void {
-  // A. Negoziazione Link Ethernet ridotta (es. scheda Gigabit/2.5G limitata a 100 Mbps o 10 Mbps)
   if (facts.networkAdapter) {
     const adapter = facts.networkAdapter;
     const isEthernet = adapter.adapterType === 'ethernet';
@@ -1039,64 +1493,89 @@ export function evaluateNetworkIntelligenceHealth(
         adapter.isLinkSpeedDowngraded ||
         (adapter.linkSpeedMbps > 0 &&
           adapter.linkSpeedMbps <= 100 &&
-          ((adapter.maxSpeedMbps ?? 0) >= 1000));
+          (adapter.maxSpeedMbps ?? 0) >= 1000);
 
       if (isDowngraded) {
-        findings.push({
-          id: 'network-ethernet-link-downgraded',
-          severity: 'WARNING',
-          area: 'system',
-          title: translate('it', 'health_finding_ethernet_link_downgraded_title', {
-            speed: adapter.linkSpeedMbps,
-          }),
-          evidence: `${adapter.linkSpeedMbps} Mbps (capacità nominale: ${
-            adapter.maxSpeedMbps ? `${adapter.maxSpeedMbps} Mbps` : '1000+ Mbps'
-          })`,
-          explanation: translate('it', 'health_finding_ethernet_link_downgraded_explanation', {
-            adapter: adapter.adapterName || adapter.description,
-            speed: adapter.linkSpeedMbps,
-          }),
-          confidence: 'HIGH',
-          recommendedActionId: 'opt-network-verify-ethernet-cable',
-          metadata: {
-            adapterName: adapter.adapterName,
-            description: adapter.description,
-            linkSpeedMbps: adapter.linkSpeedMbps,
-            maxSpeedMbps: adapter.maxSpeedMbps ?? 1000,
-          },
-        });
+        const nominal = adapter.maxSpeedMbps ? `${adapter.maxSpeedMbps} Mbps` : '1000+ Mbps';
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'network-ethernet-link-downgraded',
+              severity: 'WARNING',
+              area: 'system',
+              confidence: 'HIGH',
+              recommendedActionId: 'opt-network-verify-ethernet-cable',
+              metadata: {
+                adapterName: adapter.adapterName,
+                description: adapter.description,
+                linkSpeedMbps: adapter.linkSpeedMbps,
+                maxSpeedMbps: adapter.maxSpeedMbps ?? 1000,
+              },
+            },
+            {
+              title: {
+                key: 'health_finding_ethernet_link_downgraded_title',
+                params: { speed: adapter.linkSpeedMbps },
+              },
+              evidence: {
+                key: 'hf_eth_downgrade_ev',
+                params: { speed: adapter.linkSpeedMbps, nominal },
+              },
+              explanation: {
+                key: 'health_finding_ethernet_link_downgraded_explanation',
+                params: {
+                  adapter: adapter.adapterName || adapter.description,
+                  speed: adapter.linkSpeedMbps,
+                },
+              },
+            }
+          )
+        );
       }
     }
   }
 
-  // B. Qualità del Segnale Wi-Fi debole (< 45%) con rischio instabilità e jitter elevato
   if (facts.wifiSignal?.isConnected) {
     const wifi = facts.wifiSignal;
     if (wifi.signalQualityPercent > 0 && wifi.signalQualityPercent < 45) {
       const isCritical = wifi.signalQualityPercent < 30;
-      findings.push({
-        id: 'network-wifi-weak-signal',
-        severity: isCritical ? 'WARNING' : 'ATTENTION',
-        area: 'system',
-        title: translate('it', 'health_finding_wifi_weak_signal_title', {
-          percent: wifi.signalQualityPercent,
-        }),
-        evidence: `${wifi.signalQualityPercent}% (${wifi.rssiDbm} dBm, ${wifi.band} - ${wifi.standard})`,
-        explanation: translate('it', 'health_finding_wifi_weak_signal_explanation', {
-          ssid: wifi.ssid || 'Wi-Fi',
-          percent: wifi.signalQualityPercent,
-          rssi: wifi.rssiDbm,
-        }),
-        confidence: 'HIGH',
-        recommendedActionId: 'opt-network-optimize-wifi-reception',
-        metadata: {
-          ssid: wifi.ssid || '',
-          signalQualityPercent: wifi.signalQualityPercent,
-          rssiDbm: wifi.rssiDbm,
-          band: wifi.band,
-          standard: wifi.standard,
-        },
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'network-wifi-weak-signal',
+            severity: isCritical ? 'WARNING' : 'ATTENTION',
+            area: 'system',
+            confidence: 'HIGH',
+            recommendedActionId: 'opt-network-optimize-wifi-reception',
+            metadata: {
+              ssid: wifi.ssid || '',
+              signalQualityPercent: wifi.signalQualityPercent,
+              rssiDbm: wifi.rssiDbm,
+              band: wifi.band,
+              standard: wifi.standard,
+            },
+          },
+          {
+            title: {
+              key: 'health_finding_wifi_weak_signal_title',
+              params: { percent: wifi.signalQualityPercent },
+            },
+            evidence: {
+              raw: `${wifi.signalQualityPercent}% (${wifi.rssiDbm} dBm, ${wifi.band} - ${wifi.standard})`,
+            },
+            explanation: {
+              key: 'health_finding_wifi_weak_signal_explanation',
+              params: {
+                ssid: wifi.ssid || 'Wi-Fi',
+                percent: wifi.signalQualityPercent,
+                rssi: wifi.rssiDbm,
+              },
+            },
+          }
+        )
+      );
     }
   }
 }
@@ -1129,7 +1608,10 @@ export const DISPLAY_4101_FREQUENT_THRESHOLD = 3;
  * - Truncation Safety: se truncated === true, usa "nel campione limitato di diagnostica".
  * - Divieto categorico di parole causali non dimostrate (es. "CPU guasta", "alimentatore guasto", ecc.).
  */
-export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[] {
+export function evaluateEventLogHealth(
+  facts: SystemFactsInput,
+  locale: SupportedLocale = 'it'
+): HealthFinding[] {
   const eventLog = facts.diagnostics?.eventLog;
   if (!eventLog || eventLog.availability !== 'available') {
     return [];
@@ -1143,17 +1625,14 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
   const isTruncated = eventLog.truncated ?? false;
   const findings: HealthFinding[] = [];
 
-  // Helper locale per format evidence conforme a Truncation Safety
-  const formatEvidence = (count: number, desc: string): string => {
-    if (isTruncated) {
-      return `${count} ${count === 1 ? 'evento rilevato' : 'eventi rilevati'} nel campione limitato di diagnostica (${desc})`;
-    }
-    return `${count} ${count === 1 ? 'evento registrato' : 'eventi registrati'} nel registro di sistema (${desc})`;
-  };
-
-  // 1. Filtraggio e Raggruppamento per Categoria di Evento Supportata
-  // L'ordine di valutazione è FISSO e DETERMINISTICO per garantire Permutation Invariance:
-  // WHEA 17, WHEA 18, WHEA 19, WHEA 47, KP41, Disk 7, Disk 11, Disk 51, NTFS 55, NTFS 98, Display 4101
+  const buildEvSpec = (
+    count: number,
+    descKey: TranslationKey,
+    descParams?: TranslationParams
+  ): LocalizedFieldSpec => ({
+    key: isTruncated ? 'diag_ev_truncated' : 'diag_ev_full',
+    params: { count, description: translate(locale, descKey, descParams) },
+  });
 
   // A. WHEA 17 (PCIe Corrected)
   const whea17Events = rawEvents.filter(
@@ -1162,18 +1641,23 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
   if (whea17Events.length > 0) {
     const count = whea17Events.length;
     const isRepeated = count >= WHEA_17_ATTENTION_THRESHOLD;
-    findings.push({
-      id: isRepeated ? 'event-whea-17-repeated' : 'event-whea-17-isolated',
-      severity: isRepeated ? 'ATTENTION' : 'INFO',
-      area: 'system',
-      title: isRepeated ? 'Segnali Ripetuti Corretti Bus PCIe (WHEA 17)' : 'Segnali Corretti Bus PCIe (WHEA 17)',
-      evidence: formatEvidence(count, 'WHEA 17: correzione errori trasmissione bus PCIe'),
-      explanation: isRepeated
-        ? 'Rilevati frequenti segnali di correzione automatica sul bus PCIe (policy PC Tracker: 5 o più eventi). Suggerisce la verifica del corretto alloggiamento delle schede di espansione o dei supporti M.2.'
-        : 'Rilevati segnali di correzione automatica sul bus PCIe. L\'architettura hardware e Windows hanno gestito e corretto l\'anomalia in modo trasparente senza perdita di dati.',
-      confidence: 'HIGH',
-      metadata: { eventId: 17, count, isTruncated },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: isRepeated ? 'event-whea-17-repeated' : 'event-whea-17-isolated',
+          severity: isRepeated ? 'ATTENTION' : 'INFO',
+          area: 'system',
+          confidence: 'HIGH',
+          metadata: { eventId: 17, count, isTruncated },
+        },
+        {
+          title: { key: isRepeated ? 'hf_ev_whea17_rep_title' : 'hf_ev_whea17_iso_title' },
+          evidence: buildEvSpec(count, 'hf_ev_whea17_desc'),
+          explanation: { key: isRepeated ? 'hf_ev_whea17_rep_expl' : 'hf_ev_whea17_iso_expl' },
+        }
+      )
+    );
   }
 
   // B. WHEA 18 (Uncorrected Hardware MCE)
@@ -1183,20 +1667,23 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
   if (whea18Events.length > 0) {
     const count = whea18Events.length;
     const isRepeated = count >= WHEA_18_CRITICAL_THRESHOLD;
-    findings.push({
-      id: isRepeated ? 'event-whea-18-repeated' : 'event-whea-18-single',
-      severity: isRepeated ? 'CRITICAL' : 'WARNING',
-      area: 'cpu',
-      title: isRepeated
-        ? 'Eccezioni Hardware MCE Non Corrette Ricorrenti (WHEA 18)'
-        : 'Eccezione Hardware MCE Non Corretta (WHEA 18)',
-      evidence: formatEvidence(count, 'WHEA 18: eccezione hardware irreversibile non corretta dal processore'),
-      explanation: isRepeated
-        ? 'Rilevate molteplici eccezioni hardware MCE irreversibili (policy PC Tracker: 2 o più eventi). Il processore segnala instabilità di calcolo o tensione che richiede la verifica dei profili operativi.'
-        : 'Rilevata eccezione hardware Machine Check Exception (MCE) non corretta segnalata dal processore a Windows. Indica instabilità temporanea di calcolo o tensione, senza presupporre un danno permanente al silicio.',
-      confidence: 'HIGH',
-      metadata: { eventId: 18, count, isTruncated },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: isRepeated ? 'event-whea-18-repeated' : 'event-whea-18-single',
+          severity: isRepeated ? 'CRITICAL' : 'WARNING',
+          area: 'cpu',
+          confidence: 'HIGH',
+          metadata: { eventId: 18, count, isTruncated },
+        },
+        {
+          title: { key: isRepeated ? 'hf_ev_whea18_rep_title' : 'hf_ev_whea18_iso_title' },
+          evidence: buildEvSpec(count, 'hf_ev_whea18_desc'),
+          explanation: { key: isRepeated ? 'hf_ev_whea18_rep_expl' : 'hf_ev_whea18_iso_expl' },
+        }
+      )
+    );
   }
 
   // C. WHEA 19 (Corrected Hardware MCE)
@@ -1206,20 +1693,23 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
   if (whea19Events.length > 0) {
     const count = whea19Events.length;
     const isRepeated = count >= WHEA_19_WARNING_THRESHOLD;
-    findings.push({
-      id: isRepeated ? 'event-whea-19-repeated' : 'event-whea-19-isolated',
-      severity: isRepeated ? 'WARNING' : 'ATTENTION',
-      area: 'cpu',
-      title: isRepeated
-        ? 'Frequenti Segnali MCE Corretti dall\'Hardware (WHEA 19)'
-        : 'Segnali MCE Corretti dall\'Hardware (WHEA 19)',
-      evidence: formatEvidence(count, 'WHEA 19: correzione interna errori MCE dal processore'),
-      explanation: isRepeated
-        ? 'Rilevate frequenti correzioni hardware MCE dal processore (policy PC Tracker: 3 o più eventi). Segnala instabilità di margine nei calcoli interni della CPU.'
-        : 'Rilevati errori hardware Machine Check Exception (MCE) corretti autonomamente dal processore prima di generare un blocco. Indica un\'anomalia gestita senza interruzione del sistema operativo.',
-      confidence: 'HIGH',
-      metadata: { eventId: 19, count, isTruncated },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: isRepeated ? 'event-whea-19-repeated' : 'event-whea-19-isolated',
+          severity: isRepeated ? 'WARNING' : 'ATTENTION',
+          area: 'cpu',
+          confidence: 'HIGH',
+          metadata: { eventId: 19, count, isTruncated },
+        },
+        {
+          title: { key: isRepeated ? 'hf_ev_whea19_rep_title' : 'hf_ev_whea19_iso_title' },
+          evidence: buildEvSpec(count, 'hf_ev_whea19_desc'),
+          explanation: { key: isRepeated ? 'hf_ev_whea19_rep_expl' : 'hf_ev_whea19_iso_expl' },
+        }
+      )
+    );
   }
 
   // D. WHEA 47 (Corrected Memory)
@@ -1229,20 +1719,23 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
   if (whea47Events.length > 0) {
     const count = whea47Events.length;
     const isRepeated = count >= WHEA_47_WARNING_THRESHOLD;
-    findings.push({
-      id: isRepeated ? 'event-whea-47-repeated' : 'event-whea-47-isolated',
-      severity: isRepeated ? 'WARNING' : 'ATTENTION',
-      area: 'ram',
-      title: isRepeated
-        ? 'Frequenti Correzioni Memoria Rilevate (WHEA 47)'
-        : 'Segnali di Correzione Memoria (WHEA 47)',
-      evidence: formatEvidence(count, 'WHEA 47: correzione errore memoria RAM/controller'),
-      explanation: isRepeated
-        ? 'Rilevate frequenti correzioni di memoria (policy PC Tracker: 3 o più eventi). Segnala potenziale instabilità nei banchi RAM o nei profili di memoria.'
-        : 'Rilevato errore di memoria corretto dal controller o dal meccanismo di parità. L\'integrità dei dati in esecuzione è stata preservata.',
-      confidence: 'HIGH',
-      metadata: { eventId: 47, count, isTruncated },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: isRepeated ? 'event-whea-47-repeated' : 'event-whea-47-isolated',
+          severity: isRepeated ? 'WARNING' : 'ATTENTION',
+          area: 'ram',
+          confidence: 'HIGH',
+          metadata: { eventId: 47, count, isTruncated },
+        },
+        {
+          title: { key: isRepeated ? 'hf_ev_whea47_rep_title' : 'hf_ev_whea47_iso_title' },
+          evidence: buildEvSpec(count, 'hf_ev_whea47_desc'),
+          explanation: { key: isRepeated ? 'hf_ev_whea47_rep_expl' : 'hf_ev_whea47_iso_expl' },
+        }
+      )
+    );
   }
 
   // E. Kernel-Power 41 (Unclean Reboot / Bugcheck)
@@ -1259,32 +1752,46 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
 
     if (nonBugcheckEvents.length > 0) {
       const count = nonBugcheckEvents.length;
-      findings.push({
-        id: 'event-kp41-unclean-reboot',
-        severity: 'ATTENTION',
-        area: 'system',
-        title: 'Riavvio/arresto non pulito rilevato (Kernel-Power 41)',
-        evidence: formatEvidence(count, 'Kernel-Power 41: riavvio o arresto non pulito senza codice bugcheck (0x0)'),
-        explanation: 'Possibili cause includono interruzione dell\'alimentazione, reset hardware o arresto forzato. La causa non è determinata da questo evento da solo.',
-        confidence: 'HIGH',
-        metadata: { eventId: 41, bugcheckCode: 0, count, isTruncated },
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'event-kp41-unclean-reboot',
+            severity: 'ATTENTION',
+            area: 'system',
+            confidence: 'HIGH',
+            metadata: { eventId: 41, bugcheckCode: 0, count, isTruncated },
+          },
+          {
+            title: { key: 'hf_ev_kp41_unclean_title' },
+            evidence: buildEvSpec(count, 'hf_ev_kp41_unclean_desc'),
+            explanation: { key: 'hf_ev_kp41_unclean_expl' },
+          }
+        )
+      );
     }
 
     if (bugcheckEvents.length > 0) {
       const count = bugcheckEvents.length;
       const sampleBugcheck = (bugcheckEvents[0].payload as { type: 'kernelPower'; bugcheckCode: number }).bugcheckCode;
       const hexCode = `0x${sampleBugcheck.toString(16).toUpperCase()}`;
-      findings.push({
-        id: 'event-kp41-bugcheck',
-        severity: 'WARNING',
-        area: 'system',
-        title: 'Riavvio Imprevisto con Codice Bugcheck (Kernel-Power 41)',
-        evidence: formatEvidence(count, `Kernel-Power 41: arresto anomalo con codice bugcheck kernel ${hexCode}`),
-        explanation: `Il sistema ha registrato un arresto anomalo del kernel con codice bugcheck ${hexCode}. Indica un crash di sistema gestito dal kernel senza implicare un guasto fisico accertato dell'alimentatore o della scheda madre.`,
-        confidence: 'HIGH',
-        metadata: { eventId: 41, bugcheckCode: sampleBugcheck, count, isTruncated },
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'event-kp41-bugcheck',
+            severity: 'WARNING',
+            area: 'system',
+            confidence: 'HIGH',
+            metadata: { eventId: 41, bugcheckCode: sampleBugcheck, count, isTruncated },
+          },
+          {
+            title: { key: 'hf_ev_kp41_bug_title' },
+            evidence: buildEvSpec(count, 'hf_ev_kp41_bug_desc', { hexCode }),
+            explanation: { key: 'hf_ev_kp41_bug_expl', params: { hexCode } },
+          }
+        )
+      );
     }
   }
 
@@ -1300,24 +1807,29 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
     const hasCorroboratedDevFault = (facts.diagnostics?.deviceProblems?.devicesWithProblems || []).some(
       (d) => (d.severity === 'critical' || d.severity === 'warning') && d.deviceId.toLowerCase().includes('disk')
     );
-    const isRepeatedOrCorroborated = count >= DISK_7_REPEATED_THRESHOLD || hasCorroboratedSmart || hasCorroboratedDevFault;
-    const target = disk7Events[0].targetContext || 'dispositivo di archiviazione';
+    const isRepeatedOrCorroborated =
+      count >= DISK_7_REPEATED_THRESHOLD || hasCorroboratedSmart || hasCorroboratedDevFault;
+    const target =
+      disk7Events[0].targetContext || translate(locale, 'hf_ev_disk7_target_fallback');
 
-    findings.push({
-      id: isRepeatedOrCorroborated ? 'event-disk-7-repeated' : 'event-disk-7-isolated',
-      severity: isRepeatedOrCorroborated ? 'WARNING' : 'ATTENTION',
-      area: 'storage',
-      title: isRepeatedOrCorroborated
-        ? 'Blocchi Danneggiati Rilevati su Disco (Disk 7)'
-        : 'Segnalazione Blocco Danneggiato su Disco (Disk 7)',
-      evidence: formatEvidence(count, `disk 7: blocco con difficoltà di lettura su ${target}`),
-      explanation: isRepeatedOrCorroborated
-        ? 'Rilevati molteplici eventi di blocco danneggiato o confermati da anomalie nel comparto di archiviazione. È consigliata una scansione di coerenza e un controllo preventivo dei backup.'
-        : 'Il driver del disco ha segnalato un blocco con difficoltà di lettura. Può trattarsi di un settore riallocato o di un errore transitorio di I/O, senza implicare la rottura immediata del supporto.',
-      confidence: 'HIGH',
-      recommendedActionId: 'chkdsk-scan',
-      metadata: { eventId: 7, count, isTruncated },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: isRepeatedOrCorroborated ? 'event-disk-7-repeated' : 'event-disk-7-isolated',
+          severity: isRepeatedOrCorroborated ? 'WARNING' : 'ATTENTION',
+          area: 'storage',
+          confidence: 'HIGH',
+          recommendedActionId: 'chkdsk-scan',
+          metadata: { eventId: 7, count, isTruncated },
+        },
+        {
+          title: { key: isRepeatedOrCorroborated ? 'hf_ev_disk7_rep_title' : 'hf_ev_disk7_iso_title' },
+          evidence: buildEvSpec(count, 'hf_ev_disk7_desc', { target }),
+          explanation: { key: isRepeatedOrCorroborated ? 'hf_ev_disk7_rep_expl' : 'hf_ev_disk7_iso_expl' },
+        }
+      )
+    );
   }
 
   // G. Disk 11 (Controller Communication Error)
@@ -1326,17 +1838,25 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
   );
   if (disk11Events.length > 0) {
     const count = disk11Events.length;
-    const target = disk11Events[0].targetContext || 'controller storage';
-    findings.push({
-      id: 'event-disk-11-communication',
-      severity: 'ATTENTION',
-      area: 'storage',
-      title: 'Segnali di Comunicazione Controller Storage (Disk 11)',
-      evidence: formatEvidence(count, `disk 11: difficoltà di comunicazione del controller su ${target}`),
-      explanation: 'Il driver di archiviazione ha rilevato un errore di comunicazione o timeout con il controller del disco. Può dipendere da contatti, cavi dati o gestione energetica dell\'interfaccia.',
-      confidence: 'MEDIUM',
-      metadata: { eventId: 11, count, isTruncated },
-    });
+    const target =
+      disk11Events[0].targetContext || translate(locale, 'hf_ev_disk11_target_fallback');
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'event-disk-11-communication',
+          severity: 'ATTENTION',
+          area: 'storage',
+          confidence: 'MEDIUM',
+          metadata: { eventId: 11, count, isTruncated },
+        },
+        {
+          title: { key: 'hf_ev_disk11_title' },
+          evidence: buildEvSpec(count, 'hf_ev_disk11_desc', { target }),
+          explanation: { key: 'hf_ev_disk11_expl' },
+        }
+      )
+    );
   }
 
   // H. Disk 51 (Paging Operation Error)
@@ -1345,17 +1865,25 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
   );
   if (disk51Events.length > 0) {
     const count = disk51Events.length;
-    const target = disk51Events[0].targetContext || 'file di paging';
-    findings.push({
-      id: 'event-disk-51-paging',
-      severity: 'ATTENTION',
-      area: 'storage',
-      title: 'Segnale di Errore I/O durante Paging su Disco (Disk 51)',
-      evidence: formatEvidence(count, `disk 51: errore durante operazione di paging su ${target}`),
-      explanation: 'Si è verificato un errore durante un\'operazione di paging su disco. Indica contesa I/O o latenza elevata durante la scrittura della memoria virtuale, trattandosi di un segnale di allerta temporaneo del sottosistema di archiviazione.',
-      confidence: 'MEDIUM',
-      metadata: { eventId: 51, count, isTruncated },
-    });
+    const target =
+      disk51Events[0].targetContext || translate(locale, 'hf_ev_disk51_target_fallback');
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'event-disk-51-paging',
+          severity: 'ATTENTION',
+          area: 'storage',
+          confidence: 'MEDIUM',
+          metadata: { eventId: 51, count, isTruncated },
+        },
+        {
+          title: { key: 'hf_ev_disk51_title' },
+          evidence: buildEvSpec(count, 'hf_ev_disk51_desc', { target }),
+          explanation: { key: 'hf_ev_disk51_expl' },
+        }
+      )
+    );
   }
 
   // I. NTFS 55 (Filesystem Structure Corrupted)
@@ -1364,18 +1892,26 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
   );
   if (ntfs55Events.length > 0) {
     const count = ntfs55Events.length;
-    const target = ntfs55Events[0].targetContext || 'volume NTFS';
-    findings.push({
-      id: 'event-ntfs-55-corruption',
-      severity: 'WARNING',
-      area: 'storage',
-      title: 'Struttura File System Danneggiata (NTFS 55)',
-      evidence: formatEvidence(count, `Ntfs 55: corruzione logica della struttura file system su ${target}`),
-      explanation: 'Il sottosistema NTFS ha riscontrato un danneggiamento nella struttura logica del file system su una partizione. È necessaria una verifica di integrità con l\'utility CHKDSK per prevenire incongruenze nei dati.',
-      confidence: 'HIGH',
-      recommendedActionId: 'chkdsk-scan',
-      metadata: { eventId: 55, count, isTruncated },
-    });
+    const target =
+      ntfs55Events[0].targetContext || translate(locale, 'hf_ev_ntfs_target_fallback');
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: 'event-ntfs-55-corruption',
+          severity: 'WARNING',
+          area: 'storage',
+          confidence: 'HIGH',
+          recommendedActionId: 'chkdsk-scan',
+          metadata: { eventId: 55, count, isTruncated },
+        },
+        {
+          title: { key: 'hf_ev_ntfs55_title' },
+          evidence: buildEvSpec(count, 'hf_ev_ntfs55_desc', { target }),
+          explanation: { key: 'hf_ev_ntfs55_expl' },
+        }
+      )
+    );
   }
 
   // J. NTFS 98 (Filesystem Check / Verification Signal)
@@ -1384,37 +1920,54 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
   );
   if (ntfs98Events.length > 0) {
     const count = ntfs98Events.length;
-    const target = ntfs98Events[0].targetContext || 'volume NTFS';
+    const target =
+      ntfs98Events[0].targetContext || translate(locale, 'hf_ev_ntfs_target_fallback');
     const isCheckRequired = ntfs98Events.some(
       (e) =>
         e.level === 3 ||
-        (e.payload?.type === 'ntfs' && e.payload.repairHint && /check|scan|repair|corrupt|chkdsk/i.test(e.payload.repairHint)) ||
+        (e.payload?.type === 'ntfs' &&
+          e.payload.repairHint &&
+          /check|scan|repair|corrupt|chkdsk/i.test(e.payload.repairHint)) ||
         (e.targetContext && /check|repair|scan|corrupt|required/i.test(e.targetContext))
     );
 
     if (isCheckRequired) {
-      findings.push({
-        id: 'event-ntfs-98-check-required',
-        severity: 'ATTENTION',
-        area: 'storage',
-        title: 'Verifica Integrità File System Richiesta (NTFS 98)',
-        evidence: formatEvidence(count, `Ntfs 98: richiesta di scansione o controllo di integrità per ${target}`),
-        explanation: 'Il file system NTFS ha notificato la necessità di una scansione di coerenza sul volume. È opportuno pianificare un controllo del volume con CHKDSK per assicurare la consistenza della tabella dei file.',
-        confidence: 'HIGH',
-        recommendedActionId: 'chkdsk-scan',
-        metadata: { eventId: 98, count, checkRequired: true, isTruncated },
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'event-ntfs-98-check-required',
+            severity: 'ATTENTION',
+            area: 'storage',
+            confidence: 'HIGH',
+            recommendedActionId: 'chkdsk-scan',
+            metadata: { eventId: 98, count, checkRequired: true, isTruncated },
+          },
+          {
+            title: { key: 'hf_ev_ntfs98_req_title' },
+            evidence: buildEvSpec(count, 'hf_ev_ntfs98_req_desc', { target }),
+            explanation: { key: 'hf_ev_ntfs98_req_expl' },
+          }
+        )
+      );
     } else {
-      findings.push({
-        id: 'event-ntfs-98-verified',
-        severity: 'INFO',
-        area: 'storage',
-        title: 'Notifica Verifica Integrità File System (NTFS 98)',
-        evidence: formatEvidence(count, `Ntfs 98: controllo di integrità registrato per ${target}`),
-        explanation: 'Il file system NTFS ha completato o registrato un controllo informativo di coerenza sul volume, senza evidenza di violazioni catastrofiche.',
-        confidence: 'HIGH',
-        metadata: { eventId: 98, count, checkRequired: false, isTruncated },
-      });
+      findings.push(
+        buildLocalizedFinding(
+          locale,
+          {
+            id: 'event-ntfs-98-verified',
+            severity: 'INFO',
+            area: 'storage',
+            confidence: 'HIGH',
+            metadata: { eventId: 98, count, checkRequired: false, isTruncated },
+          },
+          {
+            title: { key: 'hf_ev_ntfs98_ok_title' },
+            evidence: buildEvSpec(count, 'hf_ev_ntfs98_ok_desc', { target }),
+            explanation: { key: 'hf_ev_ntfs98_ok_expl' },
+          }
+        )
+      );
     }
   }
 
@@ -1428,23 +1981,26 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
     const driverName =
       (display4101Events[0].payload?.type === 'display' && display4101Events[0].payload.driverName) ||
       display4101Events[0].targetContext ||
-      'driver video';
+      translate(locale, 'hf_ev_tdr_driver_fallback');
 
-    findings.push({
-      id: isFrequent ? 'event-display-tdr-frequent' : 'event-display-tdr-isolated',
-      severity: isFrequent ? 'WARNING' : 'ATTENTION',
-      area: 'gpu',
-      title: isFrequent
-        ? 'Frequenti Ripristini Driver Video TDR (Display 4101)'
-        : 'Ripristino Driver Video per Timeout TDR (Display 4101)',
-      evidence: formatEvidence(count, `Display 4101: timeout e ripristino del driver grafico (${driverName})`),
-      explanation: isFrequent
-        ? 'Rilevati molteplici eventi TDR di ripristino del driver video (policy PC Tracker: 3 o più eventi). Suggerisce instabilità dell\'ambiente grafico, incompatibilità driver o corruzione della shader cache.'
-        : 'Windows ha rilevato un blocco temporaneo del driver grafico e ne ha eseguito il ripristino automatico (Timeout Detection and Recovery). Indica un\'interruzione momentanea dell\'ambiente video ripristinata dal sistema operativo.',
-      confidence: 'HIGH',
-      recommendedActionId: 'clean-shader-cache',
-      metadata: { eventId: 4101, count, isTruncated },
-    });
+    findings.push(
+      buildLocalizedFinding(
+        locale,
+        {
+          id: isFrequent ? 'event-display-tdr-frequent' : 'event-display-tdr-isolated',
+          severity: isFrequent ? 'WARNING' : 'ATTENTION',
+          area: 'gpu',
+          confidence: 'HIGH',
+          recommendedActionId: 'clean-shader-cache',
+          metadata: { eventId: 4101, count, isTruncated },
+        },
+        {
+          title: { key: isFrequent ? 'hf_ev_tdr_freq_title' : 'hf_ev_tdr_iso_title' },
+          evidence: buildEvSpec(count, 'hf_ev_tdr_desc', { driver: driverName }),
+          explanation: { key: isFrequent ? 'hf_ev_tdr_freq_expl' : 'hf_ev_tdr_iso_expl' },
+        }
+      )
+    );
   }
 
   return findings;
@@ -1454,21 +2010,10 @@ export function evaluateEventLogHealth(facts: SystemFactsInput): HealthFinding[]
 // 5c. WINDOWS SERVICES HEALTH EVALUATION (TRANCHE 8D-2)
 // ---------------------------------------------------------------------------
 
-/**
- * Valutazione pura dei fatti dei Servizi di Sistema Windows (Tranche 8D-2).
- * 
- * Regole architetturali:
- * - Funzione pura: riceve facts e restituisce SEMPRE un nuovo array di HealthFinding[].
- * - Nessuna mutazione degli input.
- * - Nessun uso di Date.now(), I/O, IPC o DB.
- * - Availability Gate: se systemServices.availability !== 'available', restituisce [].
- *   services: [] con availability !== 'available' NON indica servizi sani (Coverage Gap).
- * - Catalogo mirato esclusivo: EventLog, Winmgmt, wuauserv, TrustedInstaller, VSS, WinDefend.
- * - Rispetta il modello operativo (always_running, on_demand, contextual), stato corrente, tipo di avvio e exit code.
- * - Permutation Invariance: ordinamento deterministico dei findings indipendentemente dall'ordine dei servizi in input.
- * - Deduplicazione: nessun finding duplicato.
- */
-export function evaluateWindowsServicesHealth(facts: SystemFactsInput): HealthFinding[] {
+export function evaluateWindowsServicesHealth(
+  facts: SystemFactsInput,
+  locale: SupportedLocale = 'it'
+): HealthFinding[] {
   const systemServices = facts.diagnostics?.systemServices;
   if (!systemServices || systemServices.availability !== 'available') {
     return [];
@@ -1479,7 +2024,6 @@ export function evaluateWindowsServicesHealth(facts: SystemFactsInput): HealthFi
     return [];
   }
 
-  // Mappa deduplicata dei servizi per nome (previene duplicati in input)
   const serviceMap = new Map<string, WindowsServiceNativeFact>();
   for (const s of rawServices) {
     if (!serviceMap.has(s.serviceName)) {
@@ -1489,187 +2033,247 @@ export function evaluateWindowsServicesHealth(facts: SystemFactsInput): HealthFi
 
   const findings: HealthFinding[] = [];
 
-  // Scansione deterministica nell'ordine del catalogo ufficiale di 6 servizi
+  const formatExitDetail = (win32ExitCode: number, serviceSpecificExitCode?: number | null): string => {
+    if (win32ExitCode === 0) return '';
+    return serviceSpecificExitCode != null
+      ? translate(locale, 'hf_svc_exit_detail_spec', {
+          exitCode: win32ExitCode,
+          specificCode: serviceSpecificExitCode,
+        })
+      : translate(locale, 'hf_svc_exit_detail', { exitCode: win32ExitCode });
+  };
+
+  const formatSpecSuffix = (serviceSpecificExitCode?: number | null): string =>
+    serviceSpecificExitCode != null
+      ? translate(locale, 'hf_svc_spec_suffix', { specificCode: serviceSpecificExitCode })
+      : '';
+
   for (const item of WINDOWS_SERVICES_CATALOG) {
     const service = serviceMap.get(item.serviceName);
     if (!service) continue;
 
     const { serviceName, currentState, startType, win32ExitCode, serviceSpecificExitCode } = service;
+    const specSuffix = formatSpecSuffix(serviceSpecificExitCode);
 
     if (serviceName === 'EventLog') {
-      // EVENTLOG (always_running):
-      // currentState === stopped -> CRITICAL
       if (currentState === 'stopped') {
-        const hasAbnormalExit = win32ExitCode !== 0;
-        const exitDetail = hasAbnormalExit
-          ? `, codice di uscita Win32 anomalo: ${win32ExitCode}${
-              serviceSpecificExitCode != null ? ` (codice specifico: ${serviceSpecificExitCode})` : ''
-            }`
-          : '';
-
-        findings.push({
-          id: 'service-eventlog-stopped',
-          severity: 'CRITICAL',
-          area: 'system',
-          title: 'Servizio Registro Eventi Windows Arrestato (EventLog)',
-          evidence: `Servizio Windows Event Log (EventLog) in stato arrestato (stopped, modello: always_running)${exitDetail}`,
-          explanation:
-            'Il servizio Windows Event Log è fondamentale per la registrazione degli eventi di sistema, sicurezza e diagnostica hardware. Il suo arresto impedisce il monitoraggio e il rilevamento delle anomalie.',
-          confidence: 'HIGH',
-          metadata: {
-            serviceName: 'EventLog',
-            currentState,
-            win32ExitCode,
-            ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
-          },
-        });
+        const exitDetail = formatExitDetail(win32ExitCode, serviceSpecificExitCode);
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'service-eventlog-stopped',
+              severity: 'CRITICAL',
+              area: 'system',
+              confidence: 'HIGH',
+              metadata: {
+                serviceName: 'EventLog',
+                currentState,
+                win32ExitCode,
+                ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
+              },
+            },
+            {
+              title: { key: 'hf_svc_eventlog_stop_title' },
+              evidence: { key: 'hf_svc_eventlog_stop_ev', params: { exitDetail } },
+              explanation: { key: 'hf_svc_eventlog_stop_expl' },
+            }
+          )
+        );
       } else if (win32ExitCode !== 0) {
-        // Se non è stopped ma ha exit code anomalo
-        findings.push({
-          id: 'service-eventlog-abnormal-exit',
-          severity: 'WARNING',
-          area: 'system',
-          title: 'Arresto o Errore Anomalo del Servizio EventLog',
-          evidence: `Servizio EventLog con codice di uscita Win32: ${win32ExitCode}${
-            serviceSpecificExitCode != null ? ` (codice specifico: ${serviceSpecificExitCode})` : ''
-          }`,
-          explanation: `Il servizio EventLog ha registrato un codice di errore non nullo (Win32 exit code ${win32ExitCode}).`,
-          confidence: 'HIGH',
-          metadata: {
-            serviceName: 'EventLog',
-            win32ExitCode,
-            ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
-          },
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'service-eventlog-abnormal-exit',
+              severity: 'WARNING',
+              area: 'system',
+              confidence: 'HIGH',
+              metadata: {
+                serviceName: 'EventLog',
+                win32ExitCode,
+                ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
+              },
+            },
+            {
+              title: { key: 'hf_svc_eventlog_err_title' },
+              evidence: {
+                key: 'hf_svc_err_ev_generic',
+                params: { serviceName: 'EventLog', exitCode: win32ExitCode, specSuffix },
+              },
+              explanation: {
+                key: 'hf_svc_err_expl_named',
+                params: { serviceName: 'EventLog', exitCode: win32ExitCode },
+              },
+            }
+          )
+        );
       }
     } else if (serviceName === 'Winmgmt') {
-      // WINMGMT (always_running):
-      // currentState === stopped -> WARNING
       if (currentState === 'stopped') {
-        const hasAbnormalExit = win32ExitCode !== 0;
-        const exitDetail = hasAbnormalExit
-          ? `, codice di uscita Win32 anomalo: ${win32ExitCode}${
-              serviceSpecificExitCode != null ? ` (codice specifico: ${serviceSpecificExitCode})` : ''
-            }`
-          : '';
-
-        findings.push({
-          id: 'service-winmgmt-stopped',
-          severity: 'WARNING',
-          area: 'system',
-          title: 'Servizio Strumentazione Gestione Windows Arrestato (Winmgmt)',
-          evidence: `Servizio WMI (Winmgmt) in stato arrestato (stopped, modello: always_running)${exitDetail}`,
-          explanation:
-            'Il servizio WMI (Windows Management Instrumentation) fornisce accesso ai dati diagnostici e di gestione dell\'hardware. Il suo arresto può degradare la telemetria di sistema.',
-          confidence: 'HIGH',
-          metadata: {
-            serviceName: 'Winmgmt',
-            currentState,
-            win32ExitCode,
-            ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
-          },
-        });
+        const exitDetail = formatExitDetail(win32ExitCode, serviceSpecificExitCode);
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'service-winmgmt-stopped',
+              severity: 'WARNING',
+              area: 'system',
+              confidence: 'HIGH',
+              metadata: {
+                serviceName: 'Winmgmt',
+                currentState,
+                win32ExitCode,
+                ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
+              },
+            },
+            {
+              title: { key: 'hf_svc_winmgmt_stop_title' },
+              evidence: { key: 'hf_svc_winmgmt_stop_ev', params: { exitDetail } },
+              explanation: { key: 'hf_svc_winmgmt_stop_expl' },
+            }
+          )
+        );
       } else if (win32ExitCode !== 0) {
-        findings.push({
-          id: 'service-winmgmt-abnormal-exit',
-          severity: 'WARNING',
-          area: 'system',
-          title: 'Arresto o Errore Anomalo del Servizio Winmgmt',
-          evidence: `Servizio Winmgmt con codice di uscita Win32: ${win32ExitCode}${
-            serviceSpecificExitCode != null ? ` (codice specifico: ${serviceSpecificExitCode})` : ''
-          }`,
-          explanation: `Il servizio Winmgmt ha registrato un codice di errore non nullo (Win32 exit code ${win32ExitCode}).`,
-          confidence: 'HIGH',
-          metadata: {
-            serviceName: 'Winmgmt',
-            win32ExitCode,
-            ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
-          },
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'service-winmgmt-abnormal-exit',
+              severity: 'WARNING',
+              area: 'system',
+              confidence: 'HIGH',
+              metadata: {
+                serviceName: 'Winmgmt',
+                win32ExitCode,
+                ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
+              },
+            },
+            {
+              title: { key: 'hf_svc_winmgmt_err_title' },
+              evidence: {
+                key: 'hf_svc_err_ev_generic',
+                params: { serviceName: 'Winmgmt', exitCode: win32ExitCode, specSuffix },
+              },
+              explanation: {
+                key: 'hf_svc_err_expl_named',
+                params: { serviceName: 'Winmgmt', exitCode: win32ExitCode },
+              },
+            }
+          )
+        );
       }
     } else if (serviceName === 'VSS') {
-      // VSS (on_demand):
-      // startType === disabled -> ATTENTION
       if (startType === 'disabled') {
-        findings.push({
-          id: 'service-vss-disabled',
-          severity: 'ATTENTION',
-          area: 'system',
-          title: 'Servizio Copia Shadow del Volume Disabilitato (VSS)',
-          evidence: 'Servizio VSS configurato con tipo di avvio disabilitato (startType: disabled)',
-          explanation:
-            'Il servizio Volume Shadow Copy è disabilitato. Ciò impedisce la creazione di punti di ripristino di sistema e snapshot di backup dei volumi.',
-          confidence: 'HIGH',
-          metadata: {
-            serviceName: 'VSS',
-            startType: 'disabled',
-          },
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'service-vss-disabled',
+              severity: 'ATTENTION',
+              area: 'system',
+              confidence: 'HIGH',
+              metadata: { serviceName: 'VSS', startType: 'disabled' },
+            },
+            {
+              title: { key: 'hf_svc_vss_dis_title' },
+              evidence: { key: 'hf_svc_vss_dis_ev' },
+              explanation: { key: 'hf_svc_vss_dis_expl' },
+            }
+          )
+        );
       }
-      // Se win32ExitCode !== 0 (arresto anomalo)
       if (win32ExitCode !== 0) {
-        findings.push({
-          id: 'service-vss-abnormal-exit',
-          severity: 'WARNING',
-          area: 'system',
-          title: 'Arresto Anomalo del Servizio Volume Shadow Copy (VSS)',
-          evidence: `Servizio VSS terminato con codice di uscita Win32: ${win32ExitCode}${
-            serviceSpecificExitCode != null ? ` (codice specifico: ${serviceSpecificExitCode})` : ''
-          }`,
-          explanation: `Il servizio VSS ha riscontrato un codice di errore non nullo (Win32 exit code ${win32ExitCode}) durante l'esecuzione o l'arresto.`,
-          confidence: 'HIGH',
-          metadata: {
-            serviceName: 'VSS',
-            win32ExitCode,
-            ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
-          },
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'service-vss-abnormal-exit',
+              severity: 'WARNING',
+              area: 'system',
+              confidence: 'HIGH',
+              metadata: {
+                serviceName: 'VSS',
+                win32ExitCode,
+                ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
+              },
+            },
+            {
+              title: { key: 'hf_svc_vss_err_title' },
+              evidence: {
+                key: 'hf_svc_term_ev_generic',
+                params: { serviceName: 'VSS', exitCode: win32ExitCode, specSuffix },
+              },
+              explanation: {
+                key: 'hf_svc_vss_err_expl',
+                params: { exitCode: win32ExitCode },
+              },
+            }
+          )
+        );
       }
-      // stopped + demand + win32ExitCode === 0 -> nessun finding (comportamento on-demand standard)
     } else if (serviceName === 'wuauserv' || serviceName === 'TrustedInstaller') {
-      // ON-DEMAND (wuauserv, TrustedInstaller):
-      // stopped + demand + win32ExitCode === 0 -> nessun finding
-      // win32ExitCode !== 0 -> finding arresto anomalo
       if (win32ExitCode !== 0) {
-        findings.push({
-          id: `service-${serviceName.toLowerCase()}-abnormal-exit`,
-          severity: 'WARNING',
-          area: 'system',
-          title: `Arresto Anomalo del Servizio ${service.displayName || serviceName}`,
-          evidence: `Servizio ${serviceName} terminato con codice di uscita Win32: ${win32ExitCode}${
-            serviceSpecificExitCode != null ? ` (codice specifico: ${serviceSpecificExitCode})` : ''
-          }`,
-          explanation: `Il servizio ha riscontrato un codice di errore non nullo (Win32 exit code ${win32ExitCode}) durante l'esecuzione o l'arresto.`,
-          confidence: 'HIGH',
-          metadata: {
-            serviceName,
-            win32ExitCode,
-            ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
-          },
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: `service-${serviceName.toLowerCase()}-abnormal-exit`,
+              severity: 'WARNING',
+              area: 'system',
+              confidence: 'HIGH',
+              metadata: {
+                serviceName,
+                win32ExitCode,
+                ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
+              },
+            },
+            {
+              title: {
+                key: 'hf_svc_generic_err_title',
+                params: { displayName: service.displayName || serviceName },
+              },
+              evidence: {
+                key: 'hf_svc_term_ev_generic',
+                params: { serviceName, exitCode: win32ExitCode, specSuffix },
+              },
+              explanation: {
+                key: 'hf_svc_generic_err_expl',
+                params: { exitCode: win32ExitCode },
+              },
+            }
+          )
+        );
       }
     } else if (serviceName === 'WinDefend') {
-      // WINDEFEND (contextual):
-      // Non dedurre "nessun antivirus alternativo" senza fact esplicito.
-      // Se dato third-party AV è unknown: nessun finding per stato stopped.
-      // Se win32ExitCode !== 0 -> finding arresto anomalo.
       if (win32ExitCode !== 0) {
-        findings.push({
-          id: 'service-windefend-abnormal-exit',
-          severity: 'WARNING',
-          area: 'system',
-          title: 'Arresto Anomalo del Servizio Microsoft Defender Antivirus (WinDefend)',
-          evidence: `Servizio WinDefend terminato con codice di uscita Win32: ${win32ExitCode}${
-            serviceSpecificExitCode != null ? ` (codice specifico: ${serviceSpecificExitCode})` : ''
-          }`,
-          explanation: `Il servizio Microsoft Defender ha riscontrato un codice di errore non nullo (Win32 exit code ${win32ExitCode}) durante l'esecuzione o l'arresto.`,
-          confidence: 'HIGH',
-          metadata: {
-            serviceName: 'WinDefend',
-            win32ExitCode,
-            ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
-          },
-        });
+        findings.push(
+          buildLocalizedFinding(
+            locale,
+            {
+              id: 'service-windefend-abnormal-exit',
+              severity: 'WARNING',
+              area: 'system',
+              confidence: 'HIGH',
+              metadata: {
+                serviceName: 'WinDefend',
+                win32ExitCode,
+                ...(serviceSpecificExitCode != null ? { serviceSpecificExitCode } : {}),
+              },
+            },
+            {
+              title: { key: 'hf_svc_windefend_err_title' },
+              evidence: {
+                key: 'hf_svc_term_ev_generic',
+                params: { serviceName: 'WinDefend', exitCode: win32ExitCode, specSuffix },
+              },
+              explanation: {
+                key: 'hf_svc_windefend_err_expl',
+                params: { exitCode: win32ExitCode },
+              },
+            }
+          )
+        );
       }
     }
   }
@@ -2019,6 +2623,7 @@ export function enrichFindingsWithCorrelations(
             hardwareEvidence: sanitizedHardwareEvidence,
             eventEvidence: sanitizedEventEvidence,
             explanation: sanitizedExplanation,
+            ...(correlation.descriptors ? { descriptors: correlation.descriptors } : {}),
           });
           continue;
         }
@@ -2035,6 +2640,7 @@ export function enrichFindingsWithCorrelations(
             hardwareEvidence: sanitizedHardwareEvidence,
             eventEvidence: sanitizedEventEvidence,
             explanation: sanitizedExplanation,
+            ...(correlation.descriptors ? { descriptors: correlation.descriptors } : {}),
           });
           continue;
         }
@@ -2053,6 +2659,7 @@ export function enrichFindingsWithCorrelations(
           explanation: secondary.explanation,
           ...(secondary.recommendedActionId ? { recommendedActionId: secondary.recommendedActionId } : {}),
           ...(secondary.metadata ? { metadata: { ...secondary.metadata } } : {}),
+          ...(secondary.descriptors ? { descriptors: secondary.descriptors } : {}),
         };
 
         // Eredita recommendedActionId se l'anchor non ne possiede uno
@@ -2069,6 +2676,7 @@ export function enrichFindingsWithCorrelations(
           eventEvidence: sanitizedEventEvidence,
           explanation: sanitizedExplanation,
           absorbedFinding: absorbedData,
+          ...(correlation.descriptors ? { descriptors: correlation.descriptors } : {}),
         });
       } else {
         // compatible.length === 1: Anchor unico senza secondario da assorbire
@@ -2080,6 +2688,7 @@ export function enrichFindingsWithCorrelations(
           hardwareEvidence: sanitizedHardwareEvidence,
           eventEvidence: sanitizedEventEvidence,
           explanation: sanitizedExplanation,
+          ...(correlation.descriptors ? { descriptors: correlation.descriptors } : {}),
         });
       }
     } else {
@@ -2094,6 +2703,7 @@ export function enrichFindingsWithCorrelations(
           hardwareEvidence: sanitizedHardwareEvidence,
           eventEvidence: sanitizedEventEvidence,
           explanation: sanitizedExplanation,
+          ...(correlation.descriptors ? { descriptors: correlation.descriptors } : {}),
         });
       }
     }
@@ -2225,158 +2835,155 @@ function buildHealthReport(findings: HealthFinding[], evaluatedAt: string): Syst
  * Le metriche 'unavailable' o 'unsupported' NON penalizzano lo Health Score.
  * "Nessuna anomalia rilevata" NON implica che tutti i sensori siano presenti o disponibili.
  */
-export function computeDiagnosticCoverage(facts: SystemFactsInput): DiagnosticCoverage {
+export function computeDiagnosticCoverage(
+  facts: SystemFactsInput,
+  locale: SupportedLocale = 'it'
+): DiagnosticCoverage {
   const channels: DiagnosticChannel[] = [];
   const mon = facts.monitoring;
 
-  // 1. Carico Processore (CPU Load)
-  if (mon && isMetricAvailable(mon.cpu.utilizationPercent)) {
+  const pushChannel = (
+    id: string,
+    labelKey: TranslationKey,
+    area: HealthAffectedArea,
+    status: DiagnosticChannelStatus,
+    options?: {
+      source?: string;
+      detailsSpec?: LocalizedFieldSpec;
+    }
+  ) => {
+    const label = localizedText(locale, labelKey);
+    const details = options?.detailsSpec ? resolveField(locale, options.detailsSpec) : undefined;
     channels.push({
-      id: 'cpu_load',
-      label: 'Carico Processore (CPU)',
-      area: 'cpu',
-      status: 'available',
+      id,
+      label: label.text,
+      area,
+      status,
+      ...(options?.source ? { source: options.source } : {}),
+      ...(details ? { details: details.text } : {}),
+      descriptors: {
+        label: label.descriptor,
+        ...(details?.descriptor ? { details: details.descriptor } : {}),
+      },
+    });
+  };
+
+  // 1. CPU Load
+  if (mon && isMetricAvailable(mon.cpu.utilizationPercent)) {
+    pushChannel('cpu_load', 'dc_ch_cpu_load_label', 'cpu', 'available', {
       source: mon.cpu.utilizationPercent.source || 'Win32_Perf',
     });
   } else {
     const avail = mon?.cpu.utilizationPercent.availability;
-    channels.push({
-      id: 'cpu_load',
-      label: 'Carico Processore (CPU)',
-      area: 'cpu',
-      status: (avail as DiagnosticChannelStatus) || 'unavailable',
-      details: mon ? 'Dato di utilizzo CPU non disponibile' : 'Snapshot di telemetria non attivo',
-    });
+    pushChannel(
+      'cpu_load',
+      'dc_ch_cpu_load_label',
+      'cpu',
+      (avail as DiagnosticChannelStatus) || 'unavailable',
+      { detailsSpec: { key: mon ? 'dc_ch_cpu_load_unavail' : 'dc_ch_no_telemetry' } }
+    );
   }
 
-  // 2. Temperatura Package CPU
+  // 2. CPU Package Temperature
   if (mon && isMetricAvailable(mon.cpu.packageTemperatureCelsius)) {
-    channels.push({
-      id: 'cpu_temp',
-      label: 'Temperatura Package CPU',
-      area: 'thermal',
-      status: 'available',
+    pushChannel('cpu_temp', 'dc_ch_cpu_temp_label', 'thermal', 'available', {
       source: mon.cpu.packageTemperatureCelsius.source || 'ACPI',
     });
   } else {
     const avail = mon?.cpu.packageTemperatureCelsius.availability;
-    channels.push({
-      id: 'cpu_temp',
-      label: 'Temperatura Package CPU',
-      area: 'thermal',
-      status: avail === 'unsupported' ? 'unsupported' : (avail as DiagnosticChannelStatus) || 'unavailable',
-      details: avail === 'unsupported'
-        ? 'Non supportato nativamente dall\'OS senza driver ad anello 0 (kernel ring-0)'
-        : 'Sensore termico CPU non disponibile',
-    });
+    pushChannel(
+      'cpu_temp',
+      'dc_ch_cpu_temp_label',
+      'thermal',
+      avail === 'unsupported' ? 'unsupported' : (avail as DiagnosticChannelStatus) || 'unavailable',
+      { detailsSpec: { key: avail === 'unsupported' ? 'dc_ch_cpu_temp_unsup' : 'dc_ch_cpu_temp_unavail' } }
+    );
   }
 
-  // 3. Consumo Energetico CPU (Power Package)
+  // 3. CPU Package Power
   if (mon && isMetricAvailable(mon.cpu.packagePowerWatts)) {
-    channels.push({
-      id: 'cpu_power',
-      label: 'Consumo Energetico CPU',
-      area: 'cpu',
-      status: 'available',
+    pushChannel('cpu_power', 'dc_ch_cpu_power_label', 'cpu', 'available', {
       source: mon.cpu.packagePowerWatts.source || 'RAPL',
     });
   } else {
     const avail = mon?.cpu.packagePowerWatts.availability;
-    channels.push({
-      id: 'cpu_power',
-      label: 'Consumo Energetico CPU',
-      area: 'cpu',
-      status: avail === 'unsupported' ? 'unsupported' : (avail as DiagnosticChannelStatus) || 'unavailable',
-      details: avail === 'unsupported'
-        ? 'Interfaccia RAPL / contatori energetici non accessibili in user-space standard'
-        : 'Dato energetico CPU non disponibile',
-    });
+    pushChannel(
+      'cpu_power',
+      'dc_ch_cpu_power_label',
+      'cpu',
+      avail === 'unsupported' ? 'unsupported' : (avail as DiagnosticChannelStatus) || 'unavailable',
+      { detailsSpec: { key: avail === 'unsupported' ? 'dc_ch_cpu_power_unsup' : 'dc_ch_cpu_power_unavail' } }
+    );
   }
 
-  // 4. Memoria di Sistema (RAM)
+  // 4. System Memory (RAM)
   if (mon && mon.memory && mon.memory.totalBytes > 0) {
-    channels.push({
-      id: 'ram_usage',
-      label: 'Memoria di Sistema (RAM)',
-      area: 'ram',
-      status: 'available',
+    pushChannel('ram_usage', 'dc_ch_ram_label', 'ram', 'available', {
       source: 'GlobalMemoryStatusEx',
     });
   } else {
-    channels.push({
-      id: 'ram_usage',
-      label: 'Memoria di Sistema (RAM)',
-      area: 'ram',
-      status: 'unavailable',
-      details: 'Dati di memoria fisica non disponibili',
+    pushChannel('ram_usage', 'dc_ch_ram_label', 'ram', 'unavailable', {
+      detailsSpec: { key: 'dc_ch_ram_unavail' },
     });
   }
 
-  // 5. Telemetria e Carico GPU
+  // 5. GPU Telemetry & Load
   const gpus = mon?.gpus || [];
   const primaryGpu = gpus.find((g) => g.isDiscrete) || gpus[0];
   if (primaryGpu) {
     if (isMetricAvailable(primaryGpu.utilizationPercent)) {
-      channels.push({
-        id: 'gpu_telemetry',
-        label: 'Carico e Memoria GPU',
-        area: 'gpu',
-        status: 'available',
+      pushChannel('gpu_telemetry', 'dc_ch_gpu_tel_label', 'gpu', 'available', {
         source: primaryGpu.utilizationPercent.source || 'NVML',
       });
     } else {
       const avail = primaryGpu.utilizationPercent.availability;
-      channels.push({
-        id: 'gpu_telemetry',
-        label: 'Carico e Memoria GPU',
-        area: 'gpu',
-        status: (avail as DiagnosticChannelStatus) || 'unavailable',
-        details: 'Telemetria GPU non disponibile per il dispositivo rilevato',
-      });
+      pushChannel(
+        'gpu_telemetry',
+        'dc_ch_gpu_tel_label',
+        'gpu',
+        (avail as DiagnosticChannelStatus) || 'unavailable',
+        { detailsSpec: { key: 'dc_ch_gpu_tel_unavail' } }
+      );
     }
   } else {
     const hasGpuInRig = (facts.currentRigComponents || []).some((c) => c.category === 'gpu');
-    channels.push({
-      id: 'gpu_telemetry',
-      label: 'Carico e Memoria GPU',
-      area: 'gpu',
-      status: hasGpuInRig ? 'unavailable' : 'not_detected',
-      details: hasGpuInRig ? 'GPU configurata nel rig ma telemetria non rilevata' : 'Nessuna scheda grafica rilevata',
-    });
+    pushChannel(
+      'gpu_telemetry',
+      'dc_ch_gpu_tel_label',
+      'gpu',
+      hasGpuInRig ? 'unavailable' : 'not_detected',
+      { detailsSpec: { key: hasGpuInRig ? 'dc_ch_gpu_tel_rig' : 'dc_ch_gpu_none' } }
+    );
   }
 
-  // 6. Temperatura Core GPU
+  // 6. GPU Core Temperature
   if (primaryGpu) {
     if (isMetricAvailable(primaryGpu.coreTemperatureCelsius)) {
-      channels.push({
-        id: 'gpu_temp',
-        label: 'Temperatura Core GPU',
-        area: 'thermal',
-        status: 'available',
+      pushChannel('gpu_temp', 'dc_ch_gpu_temp_label', 'thermal', 'available', {
         source: primaryGpu.coreTemperatureCelsius.source || 'NVML',
       });
     } else {
       const avail = primaryGpu.coreTemperatureCelsius.availability;
-      channels.push({
-        id: 'gpu_temp',
-        label: 'Temperatura Core GPU',
-        area: 'thermal',
-        status: (avail as DiagnosticChannelStatus) || 'unavailable',
-        details: 'Sensore termico GPU non accessibile',
-      });
+      pushChannel(
+        'gpu_temp',
+        'dc_ch_gpu_temp_label',
+        'thermal',
+        (avail as DiagnosticChannelStatus) || 'unavailable',
+        { detailsSpec: { key: 'dc_ch_gpu_temp_unavail' } }
+      );
     }
   } else {
     const hasGpuInRig = (facts.currentRigComponents || []).some((c) => c.category === 'gpu');
-    channels.push({
-      id: 'gpu_temp',
-      label: 'Temperatura Core GPU',
-      area: 'thermal',
-      status: hasGpuInRig ? 'unavailable' : 'not_detected',
-      details: hasGpuInRig ? 'GPU presente nel rig ma termiche non lette' : 'Nessuna scheda grafica rilevata',
-    });
+    pushChannel(
+      'gpu_temp',
+      'dc_ch_gpu_temp_label',
+      'thermal',
+      hasGpuInRig ? 'unavailable' : 'not_detected',
+      { detailsSpec: { key: hasGpuInRig ? 'dc_ch_gpu_temp_rig' : 'dc_ch_gpu_none' } }
+    );
   }
 
-  // 7. Affidabilità S.M.A.R.T. Dischi
+  // 7. Drive S.M.A.R.T. Reliability
   if (facts.smartDisks && facts.smartDisks.length > 0) {
     const hasPermissionIssue = facts.smartDisks.some((d) => d.smartStatus === 'permission_required');
     const isAllUnsupported = facts.smartDisks.every((d) => d.smartStatus === 'unsupported');
@@ -2384,258 +2991,186 @@ export function computeDiagnosticCoverage(facts: SystemFactsInput): DiagnosticCo
     const isAllUnavailable = facts.smartDisks.every((d) => d.smartStatus === 'unavailable');
     const hasError = facts.smartDisks.some((d) => d.smartStatus === 'error');
     if (hasPermissionIssue) {
-      channels.push({
-        id: 'storage_smart',
-        label: 'Affidabilità S.M.A.R.T. Dischi',
-        area: 'storage',
-        status: 'permission_required',
-        details: 'Accesso ai registri di usura e temperatura limitato senza elevazione UAC',
+      pushChannel('storage_smart', 'dc_ch_smart_label', 'storage', 'permission_required', {
+        detailsSpec: { key: 'dc_ch_smart_perm' },
       });
     } else if (isAllUnsupported) {
-      channels.push({
-        id: 'storage_smart',
-        label: 'Affidabilità S.M.A.R.T. Dischi',
-        area: 'storage',
-        status: 'unsupported',
-        details: 'Contatori S.M.A.R.T. non supportati dai dispositivi di archiviazione attuali',
+      pushChannel('storage_smart', 'dc_ch_smart_label', 'storage', 'unsupported', {
+        detailsSpec: { key: 'dc_ch_smart_unsup' },
       });
     } else if (isAllNotDetected) {
-      channels.push({
-        id: 'storage_smart',
-        label: 'Affidabilità S.M.A.R.T. Dischi',
-        area: 'storage',
-        status: 'not_detected',
-        details: 'Nessun dispositivo di archiviazione compatibile con telemetria S.M.A.R.T. rilevato',
+      pushChannel('storage_smart', 'dc_ch_smart_label', 'storage', 'not_detected', {
+        detailsSpec: { key: 'dc_ch_smart_notdet' },
       });
     } else if (isAllUnavailable) {
-      channels.push({
-        id: 'storage_smart',
-        label: 'Affidabilità S.M.A.R.T. Dischi',
-        area: 'storage',
-        status: 'unavailable',
-        details: 'Dati S.M.A.R.T. non disponibili per i dispositivi attuali',
+      pushChannel('storage_smart', 'dc_ch_smart_label', 'storage', 'unavailable', {
+        detailsSpec: { key: 'dc_ch_smart_unavail' },
       });
     } else if (hasError) {
-      channels.push({
-        id: 'storage_smart',
-        label: 'Affidabilità S.M.A.R.T. Dischi',
-        area: 'storage',
-        status: 'error',
-        details: 'Errore durante la lettura dei registri S.M.A.R.T.',
+      pushChannel('storage_smart', 'dc_ch_smart_label', 'storage', 'error', {
+        detailsSpec: { key: 'dc_ch_smart_err' },
       });
     } else {
-      channels.push({
-        id: 'storage_smart',
-        label: 'Affidabilità S.M.A.R.T. Dischi',
-        area: 'storage',
-        status: 'available',
+      pushChannel('storage_smart', 'dc_ch_smart_label', 'storage', 'available', {
         source: 'StorageReliabilityCounters',
       });
     }
   } else {
-    channels.push({
-      id: 'storage_smart',
-      label: 'Affidabilità S.M.A.R.T. Dischi',
-      area: 'storage',
-      status: 'unavailable',
-      details: 'Nessun dato S.M.A.R.T. caricato',
+    pushChannel('storage_smart', 'dc_ch_smart_label', 'storage', 'unavailable', {
+      detailsSpec: { key: 'dc_ch_smart_none' },
     });
   }
 
-  // 8. Spazio e File System Volumi
+  // 8. Volume Space & File Systems
   const drives = facts.drives || [];
   const monStorage = mon?.storage || [];
   if (drives.length > 0 || monStorage.length > 0) {
-    channels.push({
-      id: 'storage_volumes',
-      label: 'Spazio e File System Volumi',
-      area: 'storage',
-      status: 'available',
+    pushChannel('storage_volumes', 'dc_ch_vol_label', 'storage', 'available', {
       source: 'Win32_Volume',
     });
   } else {
-    channels.push({
-      id: 'storage_volumes',
-      label: 'Spazio e File System Volumi',
-      area: 'storage',
-      status: 'unavailable',
-      details: 'Nessun volume di archiviazione rilevato',
+    pushChannel('storage_volumes', 'dc_ch_vol_label', 'storage', 'unavailable', {
+      detailsSpec: { key: 'dc_ch_vol_none' },
     });
   }
 
-  // 9. Audit Sicurezza Hardware & Kernel
+  // 9. Hardware & Kernel Security Audit
   if (facts.securityAudit) {
-    channels.push({
-      id: 'system_security',
-      label: 'Audit Sicurezza Hardware & Kernel',
-      area: 'security',
-      status: 'available',
+    pushChannel('system_security', 'dc_ch_sec_label', 'security', 'available', {
       source: 'WMI_Security',
     });
   } else {
-    channels.push({
-      id: 'system_security',
-      label: 'Audit Sicurezza Hardware & Kernel',
-      area: 'security',
-      status: 'unavailable',
-      details: 'Audit sicurezza non eseguito',
+    pushChannel('system_security', 'dc_ch_sec_label', 'security', 'unavailable', {
+      detailsSpec: { key: 'dc_ch_sec_none' },
     });
   }
 
-  // 10. Integrità File di Sistema Windows (SFC)
+  // 10. Windows System File Integrity (SFC)
   if (facts.systemFilesStatus === 'clean' || facts.systemFilesStatus === 'corrupted') {
-    channels.push({
-      id: 'system_files',
-      label: 'Integrità File di Sistema Windows',
-      area: 'system',
-      status: 'available',
+    pushChannel('system_files', 'dc_ch_sfc_label', 'system', 'available', {
       source: 'SFC_Verify',
     });
   } else if (facts.systemFilesStatus === 'requires_elevation') {
-    channels.push({
-      id: 'system_files',
-      label: 'Integrità File di Sistema Windows',
-      area: 'system',
-      status: 'permission_required',
-      details: 'Scansione SFC richiede elevazione dei privilegi UAC',
+    pushChannel('system_files', 'dc_ch_sfc_label', 'system', 'permission_required', {
+      detailsSpec: { key: 'dc_ch_sfc_perm' },
     });
   } else {
-    channels.push({
-      id: 'system_files',
-      label: 'Integrità File di Sistema Windows',
-      area: 'system',
-      status: 'unavailable',
-      details: 'Scansione integrità file di sistema non eseguita',
+    pushChannel('system_files', 'dc_ch_sfc_label', 'system', 'unavailable', {
+      detailsSpec: { key: 'dc_ch_sfc_none' },
     });
   }
 
-  // 11. Integrità Dispositivi & Driver Hardware (DevNode)
+  // 11. Hardware Devices & Driver Status
   const devFacts = facts.diagnostics?.deviceProblems;
   if (devFacts && devFacts.availability === 'available') {
-    channels.push({
-      id: 'device_faults',
-      label: 'Stato Periferiche & Driver Hardware',
-      area: 'system',
-      status: 'available',
+    pushChannel('device_faults', 'dc_ch_dev_label', 'system', 'available', {
       source: devFacts.source || 'CM_Get_DevNode_Status',
-      details: `${devFacts.totalDevicesScanned} periferiche verificate (${devFacts.problemCount} con codice problema)`,
+      detailsSpec: {
+        key: 'dc_ch_dev_ok',
+        params: { scanned: devFacts.totalDevicesScanned, problems: devFacts.problemCount },
+      },
     });
   } else {
     const status = (devFacts?.availability as DiagnosticChannelStatus) || 'unavailable';
-    channels.push({
-      id: 'device_faults',
-      label: 'Stato Periferiche & Driver Hardware',
-      area: 'system',
-      status,
-      details: devFacts?.errorDetails || 'Scansione nodi hardware Windows non eseguita',
+    pushChannel('device_faults', 'dc_ch_dev_label', 'system', status, {
+      detailsSpec: devFacts?.errorDetails
+        ? { raw: devFacts.errorDetails }
+        : { key: 'dc_ch_dev_none' },
     });
   }
 
-  // 12. Spazio di Commit Memoria Virtuale
+  // 12. Virtual Memory Commit Space
   const memCommit = facts.diagnostics?.memoryCommit;
   if (memCommit && memCommit.availability === 'available' && memCommit.commitLimitBytes > 0) {
-    channels.push({
-      id: 'memory_commit',
-      label: 'Spazio di Commit Memoria Virtuale',
-      area: 'ram',
-      status: 'available',
+    pushChannel('memory_commit', 'dc_ch_commit_label', 'ram', 'available', {
       source: memCommit.source || 'GetPerformanceInfo',
-      details: `Commit ${memCommit.commitUtilizationPercent}% (${toGb(memCommit.commitTotalBytes)} GB su ${toGb(memCommit.commitLimitBytes)} GB)`,
+      detailsSpec: {
+        key: 'dc_ch_commit_ok',
+        params: {
+          pct: memCommit.commitUtilizationPercent,
+          totalGb: toGb(memCommit.commitTotalBytes),
+          limitGb: toGb(memCommit.commitLimitBytes),
+        },
+      },
     });
   } else {
     const status = (memCommit?.availability as DiagnosticChannelStatus) || 'unavailable';
-    channels.push({
-      id: 'memory_commit',
-      label: 'Spazio di Commit Memoria Virtuale',
-      area: 'ram',
-      status,
-      details: memCommit?.errorDetails || 'Dati di commit della memoria virtuale non disponibili',
+    pushChannel('memory_commit', 'dc_ch_commit_label', 'ram', status, {
+      detailsSpec: memCommit?.errorDetails
+        ? { raw: memCommit.errorDetails }
+        : { key: 'dc_ch_commit_none' },
     });
   }
 
-  // 13. Architettura Energetica & Alimentazione
+  // 13. Power Architecture & Supply
   const pwrStatus = facts.diagnostics?.powerStatus;
   if (pwrStatus && pwrStatus.availability === 'available') {
-    const pwrDesc = pwrStatus.powerArchitecture === 'desktop_like'
-      ? 'Desktop Fisso (Rete Elettrica AC)'
-      : pwrStatus.isOnBattery
-      ? `Portatile su Batteria (${pwrStatus.batteryLifePercent ?? 'N/D'}%)`
-      : 'Portatile Collegato a Rete AC';
-    channels.push({
-      id: 'power_architecture',
-      label: 'Architettura Energetica & Alimentazione',
-      area: 'system',
-      status: 'available',
+    const detailsSpec: LocalizedFieldSpec =
+      pwrStatus.powerArchitecture === 'desktop_like'
+        ? { key: 'dc_ch_pwr_desktop' }
+        : pwrStatus.isOnBattery
+        ? { key: 'dc_ch_pwr_battery', params: { pct: pwrStatus.batteryLifePercent ?? 'N/D' } }
+        : { key: 'dc_ch_pwr_ac' };
+    pushChannel('power_architecture', 'dc_ch_pwr_label', 'system', 'available', {
       source: pwrStatus.source || 'GetSystemPowerStatus',
-      details: pwrDesc,
+      detailsSpec,
     });
   } else {
     const status = (pwrStatus?.availability as DiagnosticChannelStatus) || 'unavailable';
-    channels.push({
-      id: 'power_architecture',
-      label: 'Architettura Energetica & Alimentazione',
-      area: 'system',
-      status,
-      details: pwrStatus?.errorDetails || 'Stato di alimentazione energetica non rilevato',
+    pushChannel('power_architecture', 'dc_ch_pwr_label', 'system', status, {
+      detailsSpec: pwrStatus?.errorDetails
+        ? { raw: pwrStatus.errorDetails }
+        : { key: 'dc_ch_pwr_none' },
     });
   }
 
-  // 14. Registro Eventi Hardware e Kernel (Event Log)
+  // 14. Hardware & Kernel Event Log
   const evtLog = facts.diagnostics?.eventLog;
   if (evtLog && evtLog.availability === 'available') {
-    channels.push({
-      id: 'system_events',
-      label: 'Registro Eventi Hardware e Kernel',
-      area: 'system',
-      status: 'available',
+    const count = evtLog.returnedEventCount ?? evtLog.events?.length ?? 0;
+    pushChannel('system_events', 'dc_ch_ev_label', 'system', 'available', {
       source: evtLog.source || 'Wevtapi_SystemLog',
-      details: `${evtLog.returnedEventCount ?? evtLog.events?.length ?? 0} eventi analizzati${evtLog.truncated ? ' (campione parziale)' : ''}`,
+      detailsSpec: {
+        key: evtLog.truncated ? 'dc_ch_ev_ok_trunc' : 'dc_ch_ev_ok',
+        params: { count },
+      },
     });
   } else {
     const status = (evtLog?.availability as DiagnosticChannelStatus) || 'unavailable';
-    channels.push({
-      id: 'system_events',
-      label: 'Registro Eventi Hardware e Kernel',
-      area: 'system',
-      status,
+    pushChannel('system_events', 'dc_ch_ev_label', 'system', status, {
       source: evtLog?.source || 'Wevtapi_SystemLog',
-      details: evtLog?.errorDetails || 'Acquisizione registro eventi di sistema non eseguita',
+      detailsSpec: evtLog?.errorDetails
+        ? { raw: evtLog.errorDetails }
+        : { key: 'dc_ch_ev_none' },
     });
   }
 
-  // 15. Servizi di Sistema Windows (Advapi32 SCM)
+  // 15. Critical System Services (Advapi32 SCM)
   const sysServices = facts.diagnostics?.systemServices;
   if (sysServices && sysServices.availability === 'available') {
-    channels.push({
-      id: 'system_services',
-      label: 'Stato Servizi Critici di Sistema',
-      area: 'system',
-      status: 'available',
+    pushChannel('system_services', 'dc_ch_svc_label', 'system', 'available', {
       source: sysServices.source || 'Advapi32_SCM',
-      details: `${sysServices.services?.length ?? 0}/${sysServices.catalogCount || 6} servizi verificati`,
+      detailsSpec: {
+        key: 'dc_ch_svc_ok',
+        params: {
+          checked: sysServices.services?.length ?? 0,
+          catalog: sysServices.catalogCount || 6,
+        },
+      },
     });
   } else {
     const status = (sysServices?.availability as DiagnosticChannelStatus) || 'unavailable';
-    channels.push({
-      id: 'system_services',
-      label: 'Stato Servizi Critici di Sistema',
-      area: 'system',
-      status,
+    pushChannel('system_services', 'dc_ch_svc_label', 'system', status, {
       source: sysServices?.source || 'Advapi32_SCM',
-      details: sysServices?.errorDetails || 'Interrogazione Service Control Manager non eseguita',
+      detailsSpec: sysServices?.errorDetails
+        ? { raw: sysServices.errorDetails }
+        : { key: 'dc_ch_svc_none' },
     });
   }
 
   const totalChannels = channels.length;
   const availableChannels = channels.filter((c) => c.status === 'available').length;
   const percentage = Math.round((availableChannels / totalChannels) * 100);
-
-  // Distinzione semantica rigorosa tra Coverage Gap e Hardware Gap (Tranche 8D-2.1)
-  // hasHardwareGaps riflette esclusivamente lacune reali nei sensori/telemetria hardware (isHardwareGap).
-  // Canali OS, driver state e contatori virtuali (cpu_load, ram_usage, storage_volumes,
-  // system_security, system_files, device_faults, memory_commit, power_architecture,
-  // system_events, system_services), così come stati di telemetria/accesso (unavailable,
-  // permission_required, error, unsupported), generano Coverage Gap ma NON impostano hasHardwareGaps.
   const hasHardwareGaps = channels.some((c) => isHardwareGap(c.id, c.status));
 
   let level: DiagnosticCoverageLevel = 'full';
@@ -2645,14 +3180,16 @@ export function computeDiagnosticCoverage(facts: SystemFactsInput): DiagnosticCo
     level = 'partial';
   }
 
-  let summary = '';
-  if (level === 'full') {
-    summary = `Copertura diagnostica completa (${availableChannels}/${totalChannels} sensori attivi). Tutti i canali diagnostici rispondono affidabilmente.`;
-  } else if (level === 'partial') {
-    summary = `Copertura diagnostica parziale (${availableChannels}/${totalChannels} sensori attivi). Nessuna anomalia rilevata sui sensori disponibili; metriche non supportate dall'OS senza driver dedicati non penalizzano lo Health Score.`;
-  } else {
-    summary = `Copertura diagnostica minima (${availableChannels}/${totalChannels} sensori attivi). Esegui una scansione completa o avvia il monitoraggio per estendere la copertura.`;
-  }
+  const summaryKey: TranslationKey =
+    level === 'full'
+      ? 'dc_summary_full'
+      : level === 'partial'
+      ? 'dc_summary_partial'
+      : 'dc_summary_minimal';
+  const summaryRes = localizedText(locale, summaryKey, {
+    available: availableChannels,
+    total: totalChannels,
+  });
 
   return {
     level,
@@ -2660,7 +3197,8 @@ export function computeDiagnosticCoverage(facts: SystemFactsInput): DiagnosticCo
     totalChannels,
     availableChannels,
     channels,
-    summary,
+    summary: summaryRes.text,
+    summaryDescriptor: summaryRes.descriptor,
     hasHardwareGaps,
   };
 }

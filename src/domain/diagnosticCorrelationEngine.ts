@@ -36,6 +36,9 @@ import {
 } from '../types/diagnostics';
 import { HealthAffectedArea } from '../types/health';
 import { WINDOWS_SERVICES_CATALOG } from '../types/diagnostics';
+import type { LocalizedTextDescriptor, SupportedLocale } from '../types';
+import { translate, localizedText } from '../locales';
+import type { TranslationKey, TranslationParams } from '../locales/translator';
 
 export interface DiagnosticEventGroup {
   groupKey: string;
@@ -220,18 +223,19 @@ export function groupAndDeduplicateEvents(
 }
 
 /**
- * Format string controllata per il conteggio degli eventi che rispetta la regola Truncation Safety.
- * Mai emettere "totali" se isTruncatedSample è true.
+ * Controlled event count formatting complying with Truncation Safety.
+ * Never emit totals when isTruncatedSample is true.
  */
-function formatEventEvidence(
+function buildEventEvidence(
+  locale: SupportedLocale,
   count: number,
   isTruncated: boolean,
-  description: string
-): string {
-  if (isTruncated) {
-    return `${count} ${count === 1 ? 'evento rilevato' : 'eventi rilevati'} nel campione limitato di diagnostica (${description})`;
-  }
-  return `${count} ${count === 1 ? 'evento registrato' : 'eventi registrati'} nel registro di sistema (${description})`;
+  descriptionKey: TranslationKey,
+  descriptionParams?: TranslationParams
+): { text: string; descriptor: LocalizedTextDescriptor } {
+  const description = translate(locale, descriptionKey, descriptionParams);
+  const key: TranslationKey = isTruncated ? 'diag_ev_truncated' : 'diag_ev_full';
+  return localizedText(locale, key, { count, description });
 }
 
 // ---------------------------------------------------------------------------
@@ -419,7 +423,8 @@ function matchesStorageTarget(
  */
 export function computeDiagnosticCorrelations(
   input: DiagnosticCorrelationInput,
-  referenceDate: string
+  referenceDate: string,
+  locale: SupportedLocale = 'it'
 ): DiagnosticCorrelation[] {
   if (!input || !referenceDate || typeof referenceDate !== 'string') {
     return [];
@@ -471,7 +476,10 @@ export function computeDiagnosticCorrelations(
     const sampleEvent = group.events[0];
     const driverName =
       sampleEvent.payload?.type === 'display' ? sampleEvent.payload.driverName : undefined;
-    const target = group.targetContext || driverName || 'sottosistema video';
+    const target =
+      group.targetContext ||
+      driverName ||
+      translate(locale, 'diag_corr_target_video_subsystem');
 
     const gpuFaults = deviceProblemsList.filter(isGpuDevice);
 
@@ -485,73 +493,118 @@ export function computeDiagnosticCorrelations(
           matchedAnyDirect = true;
           const safeKey = sanitizeEvidenceKey(dev.deviceId);
           const id = `correlation:gpu:device_driver_match:${safeKey}`;
+          const driverLabel = driverName || target;
+          const title = localizedText(locale, 'diag_corr_gpu_direct_title');
+          const hw = localizedText(locale, 'diag_corr_gpu_direct_hw', {
+            device: dev.friendlyName || dev.deviceId,
+            code: dev.problemCode,
+            label: dev.problemLabel,
+          });
+          const ev = buildEventEvidence(
+            locale,
+            group.occurrenceCount,
+            isTruncated,
+            'diag_corr_gpu_direct_ev_desc',
+            { driver: driverLabel }
+          );
+          const expl = localizedText(locale, 'diag_corr_gpu_direct_expl', {
+            code: dev.problemCode,
+            driver: driverLabel,
+          });
 
           correlationsMap.set(id, {
             id,
             strength: 'DIRECT_MATCH',
             affectedArea: 'gpu',
-            title: 'Correlazione Driver Grafico TDR e Stato Dispositivo GPU',
-            hardwareEvidence: `Dispositivo ${dev.friendlyName || dev.deviceId} in stato anomalo (Codice ${dev.problemCode}: ${dev.problemLabel})`,
-            eventEvidence: formatEventEvidence(
-              group.occurrenceCount,
-              isTruncated,
-              `Display 4101: TDR driver ${driverName || target}`
-            ),
-            explanation: `Evidenze convergenti tra l'arresto del dispositivo GPU in Gestione Dispositivi (Codice ${dev.problemCode}) e i ripristini TDR registrati dal driver video (${driverName || target}). Stesso dispositivo e driver grafico correlati nello stesso sottosistema.`,
+            title: title.text,
+            hardwareEvidence: hw.text,
+            eventEvidence: ev.text,
+            explanation: expl.text,
             recommendedActionId: 'reinstall-gpu-driver',
+            descriptors: {
+              title: title.descriptor,
+              hardwareEvidence: hw.descriptor,
+              eventEvidence: ev.descriptor,
+              explanation: expl.descriptor,
+            },
           });
         }
       }
 
-      // Se c'erano guasti GPU ma nessuno era un DIRECT_MATCH (es. contesti compatibili o vendor non in conflitto)
       if (!matchedAnyDirect) {
         for (const dev of gpuFaults) {
           const matchResult = evaluateGpuMatch(dev, driverName, group.targetContext);
           if (matchResult.matches && !matchResult.isDirectMatch) {
             const safeKey = sanitizeEvidenceKey(dev.deviceId);
             const id = `correlation:gpu:tdr_hardware_signal:${safeKey}`;
+            const title = localizedText(locale, 'diag_corr_gpu_signal_title');
+            const hw = localizedText(locale, 'diag_corr_gpu_signal_hw', {
+              device: dev.friendlyName || dev.deviceId,
+              code: dev.problemCode,
+            });
+            const ev = buildEventEvidence(
+              locale,
+              group.occurrenceCount,
+              isTruncated,
+              'diag_corr_gpu_signal_ev_desc'
+            );
+            const expl = localizedText(locale, 'diag_corr_gpu_signal_expl');
 
             correlationsMap.set(id, {
               id,
               strength: 'RELATED_SIGNAL',
               affectedArea: 'gpu',
-              title: 'Segnali Correlati Sottosistema Grafico (TDR e Periferica)',
-              hardwareEvidence: `Dispositivo ${dev.friendlyName || dev.deviceId} con anomalia (Codice ${dev.problemCode})`,
-              eventEvidence: formatEventEvidence(
-                group.occurrenceCount,
-                isTruncated,
-                'Display 4101: ripristino driver video'
-              ),
-              explanation: `Segnali correlati nello stesso sottosistema grafico tra l'anomalia rilevata per la scheda video e gli eventi di ripristino TDR del driver, senza riscontro certo dello stesso identificatore driver.`,
+              title: title.text,
+              hardwareEvidence: hw.text,
+              eventEvidence: ev.text,
+              explanation: expl.text,
+              descriptors: {
+                title: title.descriptor,
+                hardwareEvidence: hw.descriptor,
+                eventEvidence: ev.descriptor,
+                explanation: expl.descriptor,
+              },
             });
           }
         }
       }
     } else {
-      // Nessun guasto hardware GPU segnalato: solo evento TDR Display 4101
       const safeKey = sanitizeEvidenceKey(target);
       const id = `correlation:gpu:display_tdr:${safeKey}`;
+      const driverLabel = driverName || target;
+      const title = localizedText(locale, 'diag_corr_gpu_tdr_title');
+      const hw = localizedText(locale, 'diag_corr_gpu_tdr_hw', { driver: driverLabel });
+      const ev = buildEventEvidence(
+        locale,
+        group.occurrenceCount,
+        isTruncated,
+        'diag_corr_gpu_tdr_ev_desc',
+        { driver: driverLabel }
+      );
+      const expl = localizedText(locale, 'diag_corr_gpu_tdr_expl');
 
       correlationsMap.set(id, {
         id,
         strength: 'RELATED_SIGNAL',
         affectedArea: 'gpu',
-        title: 'Eventi Ripristino Driver Video TDR (Display 4101)',
-        hardwareEvidence: `Driver video di sistema attivo (${driverName || target})`,
-        eventEvidence: formatEventEvidence(
-          group.occurrenceCount,
-          isTruncated,
-          `Display 4101: timeout e ripristino driver ${driverName || target}`
-        ),
-        explanation: `Rilevati eventi di ripristino per timeout del driver video (TDR). Si tratta di segnali correlati di stabilità dell'ambiente grafico che documentano il riavvio del driver senza indicare un guasto fisico accertato.`,
+        title: title.text,
+        hardwareEvidence: hw.text,
+        eventEvidence: ev.text,
+        explanation: expl.text,
         recommendedActionId: 'clean-shader-cache',
+        descriptors: {
+          title: title.descriptor,
+          hardwareEvidence: hw.descriptor,
+          eventEvidence: ev.descriptor,
+          explanation: expl.descriptor,
+        },
       });
     }
   }
 
   // -------------------------------------------------------------------------
-  // REGOLA 2: STORAGE ERRORS & STORAGE FAULTS / S.M.A.R.T.
-  // Eventi: disk (7, 11, 51), Ntfs (55, 98)
+  // RULE 2: STORAGE ERRORS & STORAGE FAULTS / S.M.A.R.T.
+  // Events: disk (7, 11, 51), Ntfs (55, 98)
   // -------------------------------------------------------------------------
   const storageGroups = eventGroups.filter((g) => {
     const p = g.provider.toLowerCase();
@@ -570,12 +623,11 @@ export function computeDiagnosticCorrelations(
   );
 
   for (const group of storageGroups) {
-    const target = group.targetContext || 'disco di sistema';
+    const target =
+      group.targetContext || translate(locale, 'diag_corr_target_system_disk');
     const safeTargetKey = sanitizeEvidenceKey(target);
 
     if (group.provider.toLowerCase() === 'disk' && group.eventId === 7) {
-      // Disk 7: bad block / storage evidence
-      // Cerca se esiste un riscontro diretto sullo stesso dispositivo hardware
       const matchingFault = storageFaults.find((f) =>
         matchesStorageTarget(f.deviceId, f.friendlyName || '', target)
       );
@@ -586,60 +638,93 @@ export function computeDiagnosticCorrelations(
       if (matchingFault || (matchingSmart && (matchingSmart.readErrorsTotal > 0 || matchingSmart.writeErrorsTotal > 0))) {
         const matchedName = matchingFault?.friendlyName || matchingSmart?.friendlyName || target;
         const id = `correlation:storage:disk_bad_block:${safeTargetKey}`;
+        const title = localizedText(locale, 'diag_corr_disk7_direct_title');
+        const hw = localizedText(locale, 'diag_corr_disk7_direct_hw', { drive: matchedName });
+        const ev = buildEventEvidence(
+          locale,
+          group.occurrenceCount,
+          isTruncated,
+          'diag_corr_disk7_direct_ev_desc',
+          { target }
+        );
+        const expl = localizedText(locale, 'diag_corr_disk7_direct_expl');
 
         correlationsMap.set(id, {
           id,
           strength: 'DIRECT_MATCH',
           affectedArea: 'storage',
-          title: 'Correlazione Errori Settori Disco e Stato Hardware Unità',
-          hardwareEvidence: `Unità ${matchedName} con anomalia registrata`,
-          eventEvidence: formatEventEvidence(
-            group.occurrenceCount,
-            isTruncated,
-            `disk 7: blocco danneggiato rilevato su ${target}`
-          ),
-          explanation: `Evidenze convergenti sullo stesso dispositivo di memorizzazione: riscontro diretto tra la segnalazione di blocco danneggiato (disk 7) e l'anomalia registrata per l'unità hardware.`,
+          title: title.text,
+          hardwareEvidence: hw.text,
+          eventEvidence: ev.text,
+          explanation: expl.text,
           recommendedActionId: 'backup-disk',
+          descriptors: {
+            title: title.descriptor,
+            hardwareEvidence: hw.descriptor,
+            eventEvidence: ev.descriptor,
+            explanation: expl.descriptor,
+          },
         });
       } else if (storageFaults.length > 0 || smartDisksWithAnomalies.length > 0) {
-        // Anomalie presenti nel sottosistema ma senza prova di identità dello stesso disco
         const id = `correlation:storage:disk_bad_block_subsystem:${safeTargetKey}`;
+        const title = localizedText(locale, 'diag_corr_disk7_subsys_title');
+        const hw = localizedText(locale, 'diag_corr_disk7_subsys_hw');
+        const ev = buildEventEvidence(
+          locale,
+          group.occurrenceCount,
+          isTruncated,
+          'diag_corr_disk7_subsys_ev_desc',
+          { target }
+        );
+        const expl = localizedText(locale, 'diag_corr_disk7_subsys_expl');
 
         correlationsMap.set(id, {
           id,
           strength: 'RELATED_SIGNAL',
           affectedArea: 'storage',
-          title: 'Segnali Blocchi Danneggiati nel Sottosistema Archiviazione',
-          hardwareEvidence: `Sottosistema di archiviazione con anomalie registrate su unità collegate`,
-          eventEvidence: formatEventEvidence(
-            group.occurrenceCount,
-            isTruncated,
-            `disk 7: blocchi danneggiati rilevati su ${target}`
-          ),
-          explanation: `Segnali correlati all'interno del sottosistema di archiviazione: presenza di eventi di blocco danneggiato del disco in coesistenza con anomalie del comparto storage, in assenza di un identificatore univoco del singolo supporto fisico.`,
+          title: title.text,
+          hardwareEvidence: hw.text,
+          eventEvidence: ev.text,
+          explanation: expl.text,
           recommendedActionId: 'check-disk',
+          descriptors: {
+            title: title.descriptor,
+            hardwareEvidence: hw.descriptor,
+            eventEvidence: ev.descriptor,
+            explanation: expl.descriptor,
+          },
         });
       } else {
-        // Disk 7 standalone
         const id = `correlation:storage:disk_bad_block_standalone:${safeTargetKey}`;
+        const title = localizedText(locale, 'diag_corr_disk7_standalone_title');
+        const hw = localizedText(locale, 'diag_corr_disk7_standalone_hw', { target });
+        const ev = buildEventEvidence(
+          locale,
+          group.occurrenceCount,
+          isTruncated,
+          'diag_corr_disk7_standalone_ev_desc',
+          { target }
+        );
+        const expl = localizedText(locale, 'diag_corr_disk7_standalone_expl');
 
         correlationsMap.set(id, {
           id,
           strength: 'RELATED_SIGNAL',
           affectedArea: 'storage',
-          title: 'Rilevamento Blocchi Danneggiati su Disco (Disk 7)',
-          hardwareEvidence: `Unità di archiviazione logica ${target}`,
-          eventEvidence: formatEventEvidence(
-            group.occurrenceCount,
-            isTruncated,
-            `disk 7: blocchi con difficoltà di lettura su ${target}`
-          ),
-          explanation: `Segnale di allerta I/O registrato dal driver del disco. Indica blocchi con difficoltà di lettura rilevati dal controller senza presupporre un guasto completo dell'unità.`,
+          title: title.text,
+          hardwareEvidence: hw.text,
+          eventEvidence: ev.text,
+          explanation: expl.text,
           recommendedActionId: 'check-disk',
+          descriptors: {
+            title: title.descriptor,
+            hardwareEvidence: hw.descriptor,
+            eventEvidence: ev.descriptor,
+            explanation: expl.descriptor,
+          },
         });
       }
     } else if (group.provider.toLowerCase() === 'disk' && group.eventId === 11) {
-      // Disk 11: controller communication/error signal
       const matchingControllerFault = storageFaults.find(
         (f) =>
           f.deviceId.toUpperCase().includes('AHCI') ||
@@ -650,102 +735,163 @@ export function computeDiagnosticCorrelations(
 
       const strength: CorrelationStrength = matchingControllerFault ? 'DIRECT_MATCH' : 'RELATED_SIGNAL';
       const id = `correlation:storage:disk_controller_error:${safeTargetKey}`;
+      const title = localizedText(locale, 'diag_corr_disk11_title');
+      const hw = matchingControllerFault
+        ? localizedText(locale, 'diag_corr_disk11_hw_fault', {
+            controller: matchingControllerFault.friendlyName || matchingControllerFault.deviceId,
+            code: matchingControllerFault.problemCode,
+          })
+        : localizedText(locale, 'diag_corr_disk11_hw_generic');
+      const ev = buildEventEvidence(
+        locale,
+        group.occurrenceCount,
+        isTruncated,
+        'diag_corr_disk11_ev_desc',
+        { target }
+      );
+      const expl = localizedText(locale, 'diag_corr_disk11_expl');
 
       correlationsMap.set(id, {
         id,
         strength,
         affectedArea: 'storage',
-        title: 'Segnali Comunicazione Controller Archiviazione (Disk 11)',
-        hardwareEvidence: matchingControllerFault
-          ? `Controller ${matchingControllerFault.friendlyName || matchingControllerFault.deviceId} con anomalia (Codice ${matchingControllerFault.problemCode})`
-          : `Controller del sottosistema di archiviazione`,
-        eventEvidence: formatEventEvidence(
-          group.occurrenceCount,
-          isTruncated,
-          `disk 11: errore di comunicazione del controller su ${target}`
-        ),
-        explanation: `Segnali correlati relativi alla comunicazione del controller di archiviazione. Evidenze di difficoltà temporanee di interfaccia o I/O senza implicare guasto del disco.`,
+        title: title.text,
+        hardwareEvidence: hw.text,
+        eventEvidence: ev.text,
+        explanation: expl.text,
+        descriptors: {
+          title: title.descriptor,
+          hardwareEvidence: hw.descriptor,
+          eventEvidence: ev.descriptor,
+          explanation: expl.descriptor,
+        },
       });
     } else if (group.provider.toLowerCase() === 'disk' && group.eventId === 51) {
-      // Disk 51: device I/O paging error
-      // Regola: se c'è un'anomalia SMART ma non lo stesso device -> RELATED_SIGNAL
       if (smartDisksWithAnomalies.length > 0) {
         const smartDisk = smartDisksWithAnomalies[0];
         const id = `correlation:storage:disk_paging_smart_anomaly:${safeTargetKey}`;
+        const title = localizedText(locale, 'diag_corr_disk51_smart_title');
+        const hw = localizedText(locale, 'diag_corr_disk51_smart_hw', {
+          drive: smartDisk.friendlyName,
+          readErrors: smartDisk.readErrorsTotal,
+          writeErrors: smartDisk.writeErrorsTotal,
+        });
+        const ev = buildEventEvidence(
+          locale,
+          group.occurrenceCount,
+          isTruncated,
+          'diag_corr_disk51_ev_desc',
+          { target }
+        );
+        const expl = localizedText(locale, 'diag_corr_disk51_smart_expl');
 
         correlationsMap.set(id, {
           id,
           strength: 'RELATED_SIGNAL',
           affectedArea: 'storage',
-          title: 'Segnali Correlati Sottosistema Archiviazione (Paging ed Errori S.M.A.R.T.)',
-          hardwareEvidence: `Anomalie S.M.A.R.T. registrate nel comparto dischi (${smartDisk.friendlyName}: ${smartDisk.readErrorsTotal} err. lettura, ${smartDisk.writeErrorsTotal} err. scrittura)`,
-          eventEvidence: formatEventEvidence(
-            group.occurrenceCount,
-            isTruncated,
-            `disk 51: errore durante operazione di paging su ${target}`
-          ),
-          explanation: `Segnali correlati nello stesso sottosistema di archiviazione tra anomalie I/O registrate dal controller del disco ed eventi di paging del sistema operativo, in assenza di un identificatore fisico comprovato per il singolo disco.`,
+          title: title.text,
+          hardwareEvidence: hw.text,
+          eventEvidence: ev.text,
+          explanation: expl.text,
           recommendedActionId: 'check-disk',
+          descriptors: {
+            title: title.descriptor,
+            hardwareEvidence: hw.descriptor,
+            eventEvidence: ev.descriptor,
+            explanation: expl.descriptor,
+          },
         });
       } else {
         const id = `correlation:storage:disk_paging_error:${safeTargetKey}`;
+        const title = localizedText(locale, 'diag_corr_disk51_title');
+        const hw = localizedText(locale, 'diag_corr_disk51_hw', { target });
+        const ev = buildEventEvidence(
+          locale,
+          group.occurrenceCount,
+          isTruncated,
+          'diag_corr_disk51_ev_desc',
+          { target }
+        );
+        const expl = localizedText(locale, 'diag_corr_disk51_expl');
 
         correlationsMap.set(id, {
           id,
           strength: 'RELATED_SIGNAL',
           affectedArea: 'storage',
-          title: 'Errori I/O Paging Memoria su Disco (Disk 51)',
-          hardwareEvidence: `Unità o file di paging del sottosistema di archiviazione (${target})`,
-          eventEvidence: formatEventEvidence(
-            group.occurrenceCount,
-            isTruncated,
-            `disk 51: errore durante operazione di paging su ${target}`
-          ),
-          explanation: `Segnali di fallimento temporaneo di operazioni di paging su disco. Evidenze di contesa I/O o latenza elevata senza diagnosi di rottura hardware.`,
+          title: title.text,
+          hardwareEvidence: hw.text,
+          eventEvidence: ev.text,
+          explanation: expl.text,
+          descriptors: {
+            title: title.descriptor,
+            hardwareEvidence: hw.descriptor,
+            eventEvidence: ev.descriptor,
+            explanation: expl.descriptor,
+          },
         });
       }
     } else if (group.provider.toLowerCase() === 'ntfs' && group.eventId === 55) {
-      // NTFS 55: filesystem integrity issue
       const id = `correlation:storage:ntfs_integrity:${safeTargetKey}`;
+      const title = localizedText(locale, 'diag_corr_ntfs55_title');
+      const hw = localizedText(locale, 'diag_corr_ntfs_hw', { target });
+      const ev = buildEventEvidence(
+        locale,
+        group.occurrenceCount,
+        isTruncated,
+        'diag_corr_ntfs55_ev_desc',
+        { target }
+      );
+      const expl = localizedText(locale, 'diag_corr_ntfs55_expl');
 
       correlationsMap.set(id, {
         id,
         strength: 'RELATED_SIGNAL',
         affectedArea: 'storage',
-        title: 'Segnalazione Integrità File System NTFS (Evento 55)',
-        hardwareEvidence: `Volume o partizione di archiviazione ${target}`,
-        eventEvidence: formatEventEvidence(
-          group.occurrenceCount,
-          isTruncated,
-          `Ntfs 55: struttura file system danneggiata su ${target}`
-        ),
-        explanation: `Segnali correlati di integrità del file system registrati da NTFS. Evidenze di corruzione logica che richiedono verifica della coerenza della partizione.`,
+        title: title.text,
+        hardwareEvidence: hw.text,
+        eventEvidence: ev.text,
+        explanation: expl.text,
         recommendedActionId: 'run-chkdsk',
+        descriptors: {
+          title: title.descriptor,
+          hardwareEvidence: hw.descriptor,
+          eventEvidence: ev.descriptor,
+          explanation: expl.descriptor,
+        },
       });
     } else if (group.provider.toLowerCase() === 'ntfs' && group.eventId === 98) {
-      // NTFS 98: filesystem scan/check signal
       const id = `correlation:storage:ntfs_scan:${safeTargetKey}`;
+      const title = localizedText(locale, 'diag_corr_ntfs98_title');
+      const hw = localizedText(locale, 'diag_corr_ntfs_hw', { target });
+      const ev = buildEventEvidence(
+        locale,
+        group.occurrenceCount,
+        isTruncated,
+        'diag_corr_ntfs98_ev_desc',
+        { target }
+      );
+      const expl = localizedText(locale, 'diag_corr_ntfs98_expl');
 
       correlationsMap.set(id, {
         id,
         strength: 'RELATED_SIGNAL',
         affectedArea: 'storage',
-        title: 'Notifica Scansione File System NTFS (Evento 98)',
-        hardwareEvidence: `Volume o partizione di archiviazione ${target}`,
-        eventEvidence: formatEventEvidence(
-          group.occurrenceCount,
-          isTruncated,
-          `Ntfs 98: notifica scansione integrità su ${target}`
-        ),
-        explanation: `Segnali di richiesta o completamento della verifica del file system NTFS nel sottosistema di archiviazione.`,
+        title: title.text,
+        hardwareEvidence: hw.text,
+        eventEvidence: ev.text,
+        explanation: expl.text,
+        descriptors: {
+          title: title.descriptor,
+          hardwareEvidence: hw.descriptor,
+          eventEvidence: ev.descriptor,
+          explanation: expl.descriptor,
+        },
       });
     }
   }
 
   // -------------------------------------------------------------------------
-  // REGOLA 3: CPU UNDERVOLT / CURVE OPTIMIZER & WHEA (17, 18, 19, 47)
-  // Distinzione formale: 17 PCIe, 18 MCE uncorrected, 19 MCE corrected, 47 memory
-  // MAI causal language ("X ha causato Y")
+  // RULE 3: CPU UNDERVOLT / CURVE OPTIMIZER & WHEA (17, 18, 19, 47)
   // -------------------------------------------------------------------------
   const wheaGroups = eventGroups.filter((g) => {
     const p = g.provider.toLowerCase();
@@ -764,65 +910,96 @@ export function computeDiagnosticCorrelations(
 
   for (const group of wheaGroups) {
     let affectedArea: HealthAffectedArea = 'cpu';
-    let wheaTypeDesc = 'segnali MCE hardware';
+    let wheaDescKey: TranslationKey = 'diag_corr_whea_desc_default';
 
     if (group.eventId === 17) {
       affectedArea = 'system';
-      wheaTypeDesc = 'segnali corretti bus PCIe';
+      wheaDescKey = 'diag_corr_whea_desc_17';
     } else if (group.eventId === 18) {
       affectedArea = 'cpu';
-      wheaTypeDesc = 'segnali MCE hardware non corretti';
+      wheaDescKey = 'diag_corr_whea_desc_18';
     } else if (group.eventId === 19) {
       affectedArea = 'cpu';
-      wheaTypeDesc = 'segnali MCE hardware corretti';
+      wheaDescKey = 'diag_corr_whea_desc_19';
     } else if (group.eventId === 47) {
       affectedArea = 'ram';
-      wheaTypeDesc = 'segnali hardware memoria';
+      wheaDescKey = 'diag_corr_whea_desc_47';
     }
 
+    const wheaDesc = translate(locale, wheaDescKey);
+
     if (cpuTuningProfiles.length > 0) {
-      // Profilo undervolt attivo nello stesso lasso temporale
       const profile = cpuTuningProfiles[0];
       const safeProfKey = sanitizeEvidenceKey(profile.id);
       const id = `correlation:${affectedArea}:undervolt_whea_${group.eventId}:${safeProfKey}`;
+      const title = localizedText(locale, 'diag_corr_whea_undervolt_title', {
+        eventId: group.eventId,
+      });
+      const hw = localizedText(locale, 'diag_corr_whea_undervolt_hw', {
+        name: profile.name,
+        type: profile.type,
+        stability: profile.stability,
+      });
+      const ev = buildEventEvidence(
+        locale,
+        group.occurrenceCount,
+        isTruncated,
+        'diag_corr_whea_ev_desc',
+        { eventId: group.eventId, wheaDesc }
+      );
+      const expl = localizedText(locale, 'diag_corr_whea_undervolt_expl');
 
       correlationsMap.set(id, {
         id,
         strength: 'RELATED_SIGNAL',
         affectedArea,
-        title: `Segnali WHEA-${group.eventId} in Presenza di Profilo Undervolt CPU`,
-        hardwareEvidence: `Profilo di tuning CPU presente: ${profile.name} (tipo: ${profile.type}, stabilità dichiarata: ${profile.stability})`,
-        eventEvidence: formatEventEvidence(
-          group.occurrenceCount,
-          isTruncated,
-          `WHEA ${group.eventId}: ${wheaTypeDesc}`
-        ),
-        explanation: `Profilo di undervolt presente nel contesto di analisi in coesistenza con eventi hardware WHEA del processore nello stesso sottosistema. Trattasi di evidenze convergenti che suggeriscono una verifica della stabilità delle tensioni, senza presupporre causalità univoca o difetti irreversibili dell'hardware.`,
+        title: title.text,
+        hardwareEvidence: hw.text,
+        eventEvidence: ev.text,
+        explanation: expl.text,
+        descriptors: {
+          title: title.descriptor,
+          hardwareEvidence: hw.descriptor,
+          eventEvidence: ev.descriptor,
+          explanation: expl.descriptor,
+        },
       });
     } else {
-      // Evento WHEA in assenza di profilo di undervolt registrato
       const safeKey = sanitizeEvidenceKey(group.targetContext || 'hardware');
       const id = `correlation:${affectedArea}:whea_signal_${group.eventId}:${safeKey}`;
+      const title = localizedText(locale, 'diag_corr_whea_standalone_title', {
+        eventId: group.eventId,
+      });
+      const hw = localizedText(locale, 'diag_corr_whea_standalone_hw');
+      const ev = buildEventEvidence(
+        locale,
+        group.occurrenceCount,
+        isTruncated,
+        'diag_corr_whea_ev_desc',
+        { eventId: group.eventId, wheaDesc }
+      );
+      const expl = localizedText(locale, 'diag_corr_whea_standalone_expl');
 
       correlationsMap.set(id, {
         id,
         strength: 'RELATED_SIGNAL',
         affectedArea,
-        title: `Eventi Segnalazione Hardware WHEA-${group.eventId}`,
-        hardwareEvidence: `Sottosistema hardware monitorato dal kernel Windows WHEA`,
-        eventEvidence: formatEventEvidence(
-          group.occurrenceCount,
-          isTruncated,
-          `WHEA ${group.eventId}: ${wheaTypeDesc}`
-        ),
-        explanation: `Rilevati eventi di segnalazione architettura WHEA di Windows. Evidenze di correzione o rilevamento anomalie registrate dal sottosistema hardware senza attribuzione di causa primaria.`,
+        title: title.text,
+        hardwareEvidence: hw.text,
+        eventEvidence: ev.text,
+        explanation: expl.text,
+        descriptors: {
+          title: title.descriptor,
+          hardwareEvidence: hw.descriptor,
+          eventEvidence: ev.descriptor,
+          explanation: expl.descriptor,
+        },
       });
     }
   }
 
   // -------------------------------------------------------------------------
-  // REGOLA 4: KERNEL-POWER 41 (UNEXPECTED REBOOT)
-  // Nessuna causalità PSU. Preserva bugcheckCode se diverso da 0.
+  // RULE 4: KERNEL-POWER 41 (UNEXPECTED REBOOT)
   // -------------------------------------------------------------------------
   const kpGroups = eventGroups.filter((g) => {
     const p = g.provider.toLowerCase();
@@ -833,7 +1010,6 @@ export function computeDiagnosticCorrelations(
   });
 
   for (const group of kpGroups) {
-    // Ispeziona se esiste un bugcheckCode valido diverso da 0 tra gli eventi del gruppo
     let bugcheckCode = 0;
     for (const ev of group.events) {
       if (ev.payload?.type === 'kernelPower' && ev.payload.bugcheckCode !== 0) {
@@ -843,44 +1019,48 @@ export function computeDiagnosticCorrelations(
     }
 
     if (bugcheckCode !== 0) {
-      // Preserva bugcheckCode come evidenza tecnica ma senza diagnosi causale
       const hexCode = `0x${bugcheckCode.toString(16).toUpperCase()}`;
       const id = `correlation:system:kernel_power_bugcheck:${sanitizeEvidenceKey(hexCode)}`;
+      const title = localizedText(locale, 'diag_corr_kp41_title');
+      const hw = localizedText(locale, 'diag_corr_kp41_hw', { hexCode });
+      const ev = buildEventEvidence(
+        locale,
+        group.occurrenceCount,
+        isTruncated,
+        'diag_corr_kp41_ev_desc',
+        { hexCode }
+      );
+      const expl = localizedText(locale, 'diag_corr_kp41_expl', { hexCode });
 
       correlationsMap.set(id, {
         id,
         strength: 'RELATED_SIGNAL',
         affectedArea: 'system',
-        title: 'Riavvio Imprevisto con Codice Bugcheck (Kernel-Power 41)',
-        hardwareEvidence: `Registrazione di arresto anomalo di sistema (bugcheckCode: ${hexCode})`,
-        eventEvidence: formatEventEvidence(
-          group.occurrenceCount,
-          isTruncated,
-          `Kernel-Power 41: riavvio imprevisto con codice bugcheck ${hexCode}`
-        ),
-        explanation: `Rilevata evidenza di arresto imprevisto con codice bugcheck ${hexCode} registrato dal kernel. Costituisce evidenza tecnica nativa sul riavvio anomalo senza presupporre una diagnosi di rottura hardware o guasto dell'alimentatore.`,
+        title: title.text,
+        hardwareEvidence: hw.text,
+        eventEvidence: ev.text,
+        explanation: expl.text,
+        descriptors: {
+          title: title.descriptor,
+          hardwareEvidence: hw.descriptor,
+          eventEvidence: ev.descriptor,
+          explanation: expl.descriptor,
+        },
       });
     }
-    // Regola Tranche 8C.1: Se bugcheckCode === 0, default operativo è NESSUNA correlazione
-    // (rimossa la generazione automatica di WEAK_CONTEXT per KP41 + desktop_like)
   }
 
   // -------------------------------------------------------------------------
-  // REGOLA 5: WINDOWS SERVICES (crash, exit errors, catalog)
-  // Nessun problema segnalato per on_demand stopped (es. wuauserv).
-  // Regola Tranche 8C.1: EventLog stopped + unavailability conseguente NON genera
-  // correlazione circolare DIRECT_MATCH (evitata correlazione tautologica).
+  // RULE 5: WINDOWS SERVICES (crash, exit errors, catalog)
   // -------------------------------------------------------------------------
   for (const s of serviceFacts) {
     const isAlwaysRunning = s.operationalModel === 'always_running';
     const isOnDemand = s.operationalModel === 'on_demand';
 
-    // Regola esplicita: se il servizio è on_demand, stopped e con exitCode 0 -> NESSUNA correlazione
     if (isOnDemand && s.currentState === 'stopped' && s.win32ExitCode === 0) {
       continue;
     }
 
-    // Servizio del catalogo con codice di uscita anomalo o crash (win32ExitCode !== 0)
     if (s.win32ExitCode !== 0) {
       const isCatalog = WINDOWS_SERVICES_CATALOG.some(
         (c) => c.serviceName.toLowerCase() === s.serviceName.toLowerCase()
@@ -890,15 +1070,42 @@ export function computeDiagnosticCorrelations(
         const strength: CorrelationStrength = isAlwaysRunning ? 'DIRECT_MATCH' : 'RELATED_SIGNAL';
         const safeServKey = sanitizeEvidenceKey(s.serviceName);
         const id = `correlation:system:service_exit_error:${safeServKey}`;
+        const title = localizedText(locale, 'diag_corr_svc_title', {
+          service: s.displayName || s.serviceName,
+        });
+        const hw = s.serviceSpecificExitCode
+          ? localizedText(locale, 'diag_corr_svc_hw_specific', {
+              serviceName: s.serviceName,
+              exitCode: s.win32ExitCode,
+              specificCode: s.serviceSpecificExitCode,
+            })
+          : localizedText(locale, 'diag_corr_svc_hw', {
+              serviceName: s.serviceName,
+              exitCode: s.win32ExitCode,
+            });
+        const ev = localizedText(locale, 'diag_corr_svc_ev', {
+          state: s.currentState,
+          model: s.operationalModel,
+          startType: s.startType,
+        });
+        const expl = localizedText(locale, 'diag_corr_svc_expl', {
+          serviceName: s.serviceName,
+        });
 
         correlationsMap.set(id, {
           id,
           strength,
           affectedArea: 'system',
-          title: `Codice Errore Uscita Servizio: ${s.displayName || s.serviceName}`,
-          hardwareEvidence: `Servizio ${s.serviceName} terminato con codice Win32: ${s.win32ExitCode}${s.serviceSpecificExitCode ? ` (specifico: ${s.serviceSpecificExitCode})` : ''}`,
-          eventEvidence: `Stato operativo: ${s.currentState} (modello: ${s.operationalModel}, avvio: ${s.startType})`,
-          explanation: `Riscontro diretto per codice di errore d'uscita anomalo registrato dal Service Control Manager durante l'esecuzione o l'arresto del servizio di sistema ${s.serviceName}.`,
+          title: title.text,
+          hardwareEvidence: hw.text,
+          eventEvidence: ev.text,
+          explanation: expl.text,
+          descriptors: {
+            title: title.descriptor,
+            hardwareEvidence: hw.descriptor,
+            eventEvidence: ev.descriptor,
+            explanation: expl.descriptor,
+          },
         });
       }
     }

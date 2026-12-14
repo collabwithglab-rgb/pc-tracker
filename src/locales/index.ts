@@ -12,6 +12,13 @@ export {
 } from './registry';
 export { translate } from './translator';
 export {
+  makeDescriptor,
+  resolveDescriptor,
+  resolveDescriptorWithT,
+  localizedText,
+} from './descriptor';
+export type { TypedTextDescriptor } from './descriptor';
+export {
   getCategoryLabel,
   getComponentStatusLabel,
   getEventTypeLabel,

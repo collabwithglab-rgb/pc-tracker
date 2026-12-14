@@ -9,6 +9,7 @@ import { MetricAvailability } from './monitoring';
 import type { HealthAffectedArea } from './health';
 import type { TuningProfile } from './tuning';
 import type { DiskSmartHealth } from './windowsTools';
+import type { LocalizedTextDescriptor } from './i18n';
 
 export type DeviceProblemSeverity = 'info' | 'attention' | 'warning' | 'critical';
 
@@ -629,6 +630,12 @@ export interface DiagnosticCorrelation {
   eventEvidence: string;
   explanation: string;            // Formula trasparente e non causale
   recommendedActionId?: string;
+  descriptors?: {
+    title?: LocalizedTextDescriptor;
+    hardwareEvidence?: LocalizedTextDescriptor;
+    eventEvidence?: LocalizedTextDescriptor;
+    explanation?: LocalizedTextDescriptor;
+  };
 }
 
 export interface DiagnosticCorrelationInput {

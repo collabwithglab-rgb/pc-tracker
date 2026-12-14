@@ -20,45 +20,92 @@ import { SystemFactsInput, SystemHealthReport } from '../types/health';
 import { evaluateSystemHealth, computeDaysBetween } from './healthEngine';
 import { isMetricAvailable } from '../services/monitoringService';
 import { evaluateRecommendationsWithHistory } from './optimizationLifecycleEngine';
-import { translate } from '../locales';
+import { localizedText } from '../locales';
+import type { LocalizedTextDescriptor, SupportedLocale } from '../types';
+import type { TranslationKey, TranslationParams } from '../locales/translator';
+
+type LocalizedSpec =
+  | { key: TranslationKey; params?: TranslationParams }
+  | { raw: string; descriptor?: LocalizedTextDescriptor };
+
+function resolveSpec(
+  locale: SupportedLocale,
+  spec: LocalizedSpec
+): { text: string; descriptor?: LocalizedTextDescriptor } {
+  if ('raw' in spec) {
+    return { text: spec.raw, descriptor: spec.descriptor };
+  }
+  return localizedText(locale, spec.key, spec.params);
+}
+
+function buildLocalizedRecommendation(
+  locale: SupportedLocale,
+  base: Omit<
+    OptimizationRecommendation,
+    'title' | 'reason' | 'evidence' | 'expectedBenefit' | 'actionDescription' | 'verificationMethod' | 'descriptors'
+  >,
+  fields: {
+    title: LocalizedSpec;
+    reason: LocalizedSpec;
+    evidence: LocalizedSpec;
+    expectedBenefit: LocalizedSpec;
+    actionDescription?: LocalizedSpec;
+    verificationMethod?: LocalizedSpec;
+  }
+): OptimizationRecommendation {
+  const title = resolveSpec(locale, fields.title);
+  const reason = resolveSpec(locale, fields.reason);
+  const evidence = resolveSpec(locale, fields.evidence);
+  const expectedBenefit = resolveSpec(locale, fields.expectedBenefit);
+  const actionDescription = fields.actionDescription
+    ? resolveSpec(locale, fields.actionDescription)
+    : undefined;
+  const verificationMethod = fields.verificationMethod
+    ? resolveSpec(locale, fields.verificationMethod)
+    : undefined;
+
+  return {
+    ...base,
+    title: title.text,
+    reason: reason.text,
+    evidence: evidence.text,
+    expectedBenefit: expectedBenefit.text,
+    ...(actionDescription ? { actionDescription: actionDescription.text } : {}),
+    ...(verificationMethod ? { verificationMethod: verificationMethod.text } : {}),
+    descriptors: {
+      ...(title.descriptor ? { title: title.descriptor } : {}),
+      ...(reason.descriptor ? { reason: reason.descriptor } : {}),
+      ...(evidence.descriptor ? { evidence: evidence.descriptor } : {}),
+      ...(expectedBenefit.descriptor ? { expectedBenefit: expectedBenefit.descriptor } : {}),
+      ...(actionDescription?.descriptor ? { actionDescription: actionDescription.descriptor } : {}),
+      ...(verificationMethod?.descriptor ? { verificationMethod: verificationMethod.descriptor } : {}),
+    },
+  };
+}
 
 /**
- * Genera il catalogo delle raccomandazioni ottimizzate per il sistema corrente,
- * integrando la memoria storica e il ciclo di vita (Tranche 5).
+ * Generates deterministic, justified optimization recommendations for the current system,
+ * integrating execution history and lifecycle state.
  */
 export function generateOptimizationRecommendations(
   facts: SystemFactsInput,
   providedHealthReport?: SystemHealthReport,
   optimizationHistory: OptimizationExecutionRecord[] = [],
-  currentTimestamp?: string
+  currentTimestamp?: string,
+  locale: SupportedLocale = 'it'
 ): OptimizationReport {
   const recommendations: OptimizationRecommendation[] = [];
-  const health = providedHealthReport || evaluateSystemHealth(facts);
+  const health = providedHealthReport || evaluateSystemHealth(facts, locale);
   const refDate = currentTimestamp || facts.referenceDate || new Date().toISOString();
 
-  // 1. Raccomandazioni su Storage e Manutenzione SSD/Cestino/CHKDSK/Backup
-  evaluateStorageRecommendations(facts, health, recommendations);
-
-  // 2. Raccomandazioni su Sicurezza, Ripristino e Component Store Windows
-  evaluateSafetyAndIntegrityRecommendations(facts, health, recommendations, refDate);
-
-  // 2b. Raccomandazioni sui Servizi Windows Critici (Tranche 8D-4)
-  evaluateWindowsServicesRecommendations(facts, health, recommendations);
-
-  // 3. Raccomandazioni su Performance, Cache, GPU TDR, CPU WHEA, RAM e WinGet
-  evaluatePerformanceRecommendations(facts, health, recommendations);
-
-  // 3b. Raccomandazioni su Windows Update e Startup Intelligence (Tranche 10)
-  evaluateWindowsUpdateAndStartupRecommendations(facts, health, recommendations);
-
-  // 3c. Raccomandazioni su Display Diagnostics & Audio Settings (Tranche 11)
-  evaluateDisplayAndAudioRecommendations(facts, health, recommendations);
-
-  // 3d. Raccomandazioni su Link Speed Scheda di Rete e Wi-Fi (Tranche 12)
-  evaluateNetworkIntelligenceRecommendations(facts, health, recommendations);
-
-  // 4. Raccomandazioni su Termiche e Manutenzione Fisica (con Personal Baseline)
-  evaluateThermalAndMaintenanceRecommendations(facts, health, recommendations, refDate);
+  evaluateStorageRecommendations(facts, health, recommendations, locale);
+  evaluateSafetyAndIntegrityRecommendations(facts, health, recommendations, refDate, locale);
+  evaluateWindowsServicesRecommendations(facts, health, recommendations, locale);
+  evaluatePerformanceRecommendations(facts, health, recommendations, locale);
+  evaluateWindowsUpdateAndStartupRecommendations(facts, health, recommendations, locale);
+  evaluateDisplayAndAudioRecommendations(facts, health, recommendations, locale);
+  evaluateNetworkIntelligenceRecommendations(facts, health, recommendations, locale);
+  evaluateThermalAndMaintenanceRecommendations(facts, health, recommendations, refDate, locale);
 
   // 5. Ordinamento deterministico per rilevanza (rischio/beneficio)
   sortRecommendationsByPriority(recommendations);
@@ -108,9 +155,9 @@ function resolveDriveLetter(facts: SystemFactsInput, target?: string, friendlyNa
 function evaluateStorageRecommendations(
   facts: SystemFactsInput,
   health: SystemHealthReport,
-  recommendations: OptimizationRecommendation[]
+  recommendations: OptimizationRecommendation[],
+  locale: SupportedLocale
 ): void {
-  // A. Ottimizzazione TRIM su SSD
   const ssdDrives = (facts.drives || []).filter((d) => d.isSSD && d.trimSupported);
   const lastTrimDate = (facts.maintenanceEntries || [])
     .filter((e) => e.type === 'storage_maintenance' || e.title.toUpperCase().includes('TRIM'))
@@ -121,28 +168,38 @@ function evaluateStorageRecommendations(
   for (const drive of ssdDrives) {
     const letter = drive.driveLetter.toUpperCase().replace(':', '');
     if (daysSinceTrim >= 30) {
-      recommendations.push({
-        id: `opt-trim-${letter}`,
-        title: `Esegui Ottimizzazione TRIM su Unità ${letter}:`,
-        category: 'storage',
-        reason: 'L\'unità SSD supporta il comando ReTrim ma non risulta ottimizzata di recente nel registro di manutenzione.',
-        evidence: `Unità SSD ${letter}: (${drive.friendlyName || drive.label || 'SSD'}) compatibile con istruzioni TRIM`,
-        expectedBenefit: 'Informa il controller dei blocchi non più utilizzati dai file cancellati, favorendo velocità di scrittura e uniformità d\'usura.',
-        risk: 'NONE',
-        confidence: 'HIGH',
-        actionAvailability: 'ONE_CLICK',
-        rollbackAvailability: 'NOT_APPLICABLE',
-        actionId: 'run-trim',
-        actionDescription: `Invio comandi ReTrim al controller SSD per l'unità ${letter}:`,
-        verificationMethod: 'Conferma ricezione comando dal controller storage e aggiornamento data nel diario',
-        parameters: { driveLetter: letter },
-      });
+      recommendations.push(
+        buildLocalizedRecommendation(
+          locale,
+          {
+            id: `opt-trim-${letter}`,
+            category: 'storage',
+            risk: 'NONE',
+            confidence: 'HIGH',
+            actionAvailability: 'ONE_CLICK',
+            rollbackAvailability: 'NOT_APPLICABLE',
+            actionId: 'run-trim',
+            parameters: { driveLetter: letter },
+          },
+          {
+            title: { key: 'opt_trim_title', params: { letter } },
+            reason: { key: 'opt_trim_reason' },
+            evidence: {
+              key: 'opt_trim_evidence',
+              params: { letter, driveName: drive.friendlyName || drive.label || 'SSD' },
+            },
+            expectedBenefit: { key: 'opt_trim_benefit' },
+            actionDescription: { key: 'opt_trim_action', params: { letter } },
+            verificationMethod: { key: 'opt_trim_verify' },
+          }
+        )
+      );
     }
   }
 
-  // B. Pulizia Spazio su C: se saturazione elevata
-  const cDrive = (facts.drives || []).find((d) => d.driveLetter.toUpperCase().startsWith('C'))
-    || (facts.monitoring?.storage || []).find((s) => s.driveLetter.toUpperCase().startsWith('C'));
+  const cDrive =
+    (facts.drives || []).find((d) => d.driveLetter.toUpperCase().startsWith('C')) ||
+    (facts.monitoring?.storage || []).find((s) => s.driveLetter.toUpperCase().startsWith('C'));
 
   if (cDrive) {
     const total = cDrive.totalBytes;
@@ -150,59 +207,81 @@ function evaluateStorageRecommendations(
     const usagePct = total > 0 ? ((total - free) / total) * 100 : 0;
 
     if (usagePct >= 82) {
-      recommendations.push({
-        id: 'opt-cleanmgr-c',
-        title: 'Avvia Pulizia Disco su Unità di Sistema C:',
-        category: 'storage',
-        reason: `L'unità di sistema C: è occupata per l'${usagePct.toFixed(0)}%. È opportuno liberare spazio per prevenire rallentamenti.`,
-        evidence: `Spazio occupato all'${usagePct.toFixed(1)}% su C:`,
-        expectedBenefit: 'Rimozione sicura di file temporanei di sistema, precedenti installazioni Windows e cache senza toccare file personali.',
-        risk: 'LOW',
-        confidence: 'HIGH',
-        actionAvailability: 'ONE_CLICK',
-        rollbackAvailability: 'NOT_APPLICABLE',
-        actionId: 'open-cleanmgr',
-        actionDescription: 'Apertura dell\'utility ufficiale cleanmgr.exe per selezionare i file temporanei di sistema',
-        verificationMethod: 'Nuova scansione volumi: incremento dei byte liberi sull\'unità C:',
-        parameters: { driveLetter: 'C:' },
-      });
+      recommendations.push(
+        buildLocalizedRecommendation(
+          locale,
+          {
+            id: 'opt-cleanmgr-c',
+            category: 'storage',
+            risk: 'LOW',
+            confidence: 'HIGH',
+            actionAvailability: 'ONE_CLICK',
+            rollbackAvailability: 'NOT_APPLICABLE',
+            actionId: 'open-cleanmgr',
+            parameters: { driveLetter: 'C:' },
+          },
+          {
+            title: { key: 'opt_cleanmgr_title' },
+            reason: { key: 'opt_cleanmgr_reason', params: { usagePct: usagePct.toFixed(0) } },
+            evidence: { key: 'opt_cleanmgr_evidence', params: { usagePct: usagePct.toFixed(1) } },
+            expectedBenefit: { key: 'opt_cleanmgr_benefit' },
+            actionDescription: { key: 'opt_cleanmgr_action' },
+            verificationMethod: { key: 'opt_cleanmgr_verify' },
+          }
+        )
+      );
     }
   }
 
-  // C. Svuotamento Cestino di Windows se saturo
-  if (facts.recycleBin && (facts.recycleBin.totalSizeBytes >= 500 * 1024 * 1024 || facts.recycleBin.itemCount >= 50)) {
+  if (
+    facts.recycleBin &&
+    (facts.recycleBin.totalSizeBytes >= 500 * 1024 * 1024 || facts.recycleBin.itemCount >= 50)
+  ) {
     const sizeMb = (facts.recycleBin.totalSizeBytes / (1024 * 1024)).toFixed(0);
-    recommendations.push({
-      id: 'opt-empty-recycle-bin',
-      title: 'Svuota Cestino di Windows',
-      category: 'storage',
-      reason: `Il Cestino di Windows trattiene ${facts.recycleBin.itemCount} elementi eliminati per un totale di ${sizeMb} MB. È opportuno liberare questo spazio.`,
-      evidence: `${facts.recycleBin.itemCount} file nel Cestino (${sizeMb} MB occupati)`,
-      expectedBenefit: `Recupero immediato di ${sizeMb} MB di spazio fisico su disco trattenuti da file eliminati.`,
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'USER_CONFIRMED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'empty-recycle-bin',
-      actionDescription: 'Eliminazione definitiva di tutti gli elementi allocati nel Cestino di sistema',
-      verificationMethod: 'Interrogazione queryRecycleBin: conteggio elementi e byte residui pari a zero',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-empty-recycle-bin',
+          category: 'storage',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'USER_CONFIRMED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'empty-recycle-bin',
+        },
+        {
+          title: { key: 'opt_bin_title' },
+          reason: {
+            key: 'opt_bin_reason',
+            params: { itemCount: facts.recycleBin.itemCount, sizeMb },
+          },
+          evidence: {
+            key: 'opt_bin_evidence',
+            params: { itemCount: facts.recycleBin.itemCount, sizeMb },
+          },
+          expectedBenefit: { key: 'opt_bin_benefit', params: { sizeMb } },
+          actionDescription: { key: 'opt_bin_action' },
+          verificationMethod: { key: 'opt_bin_verify' },
+        }
+      )
+    );
   }
 
-  // D. Scansione Integrità File System (CHKDSK read-only) su dischi con errori SMART o Eventi NTFS / Disk
   const disksWithErrors = (facts.smartDisks || []).filter(
     (d) => d.readErrorsTotal > 0 || d.writeErrorsTotal > 0
   );
 
   const ntfsOnlineFinding = health.findings.find(
-    (f) => f.id === 'event-ntfs-98-check-required' || (f.id.startsWith('event-ntfs-') && f.recommendedActionId === 'chkdsk-scan')
+    (f) =>
+      f.id === 'event-ntfs-98-check-required' ||
+      (f.id.startsWith('event-ntfs-') && f.recommendedActionId === 'chkdsk-scan')
   );
   const ntfsOfflineFinding = health.findings.find((f) => f.id === 'event-ntfs-55-corruption');
   const diskBadBlockFinding = health.findings.find((f) => f.id.startsWith('event-disk-7-'));
   const diskControllerFinding = health.findings.find((f) => f.id === 'event-disk-11-communication');
   const diskPagingFinding = health.findings.find((f) => f.id === 'event-disk-51-paging');
 
-  // Mappa di tutte le unità da analizzare con CHKDSK
   const targetDrivesForChkdsk = new Set<string>();
 
   for (const disk of disksWithErrors) {
@@ -210,7 +289,6 @@ function evaluateStorageRecommendations(
     targetDrivesForChkdsk.add(letter);
   }
 
-  // Qualsiasi finding con recommendedActionId === 'chkdsk-scan'
   for (const f of health.findings) {
     if (f.recommendedActionId === 'chkdsk-scan') {
       const targetCtx = f.metadata?.targetContext as string | undefined;
@@ -248,39 +326,57 @@ function evaluateStorageRecommendations(
       (d) => resolveDriveLetter(facts, undefined, d.friendlyName) === letter
     );
 
-    let reason = 'I contatori fisici del controller indicano errori di lettura/scrittura. Si raccomanda una verifica online non distruttiva del file system.';
-    let evidence = diskError
-      ? `Errori I/O rilevati: ${diskError.readErrorsTotal} lettura, ${diskError.writeErrorsTotal} scrittura su ${diskError.friendlyName}`
-      : `Anomalie di integrità file system o I/O registrate per l'unità ${letter}:`;
+    let reasonSpec: LocalizedSpec = { key: 'opt_chkdsk_reason_io' };
+    let evidenceSpec: LocalizedSpec = diskError
+      ? {
+          key: 'opt_chkdsk_evidence_disk',
+          params: {
+            readErrors: diskError.readErrorsTotal,
+            writeErrors: diskError.writeErrorsTotal,
+            drive: diskError.friendlyName,
+          },
+        }
+      : { key: 'opt_chkdsk_evidence_generic', params: { letter } };
 
     if (ntfsOnlineFinding || ntfsOfflineFinding) {
       const finding = ntfsOfflineFinding || ntfsOnlineFinding;
-      reason = 'Il registro di sistema ha registrato segnalazioni di integrità del file system NTFS. Si raccomanda una scansione di verifica online non distruttiva.';
-      evidence = finding?.evidence || `Segnalazioni di integrità NTFS registrate sull'unità ${letter}:`;
+      reasonSpec = { key: 'opt_chkdsk_reason_ntfs' };
+      evidenceSpec = finding?.evidence
+        ? { raw: finding.evidence, descriptor: finding.descriptors?.evidence }
+        : { key: 'opt_chkdsk_evidence_ntfs', params: { letter } };
     } else if (diskBadBlockFinding) {
-      reason = 'Il registro di sistema ha rilevato blocchi danneggiati (bad blocks) durante operazioni di lettura o scrittura. Si raccomanda una verifica del file system.';
-      evidence = diskBadBlockFinding.evidence;
+      reasonSpec = { key: 'opt_chkdsk_reason_badblock' };
+      evidenceSpec = {
+        raw: diskBadBlockFinding.evidence,
+        descriptor: diskBadBlockFinding.descriptors?.evidence,
+      };
     }
 
-    recommendations.push({
-      id: `opt-chkdsk-scan-${letter}`,
-      title: `Esegui Scansione File System (CHKDSK) su Unità ${letter}:`,
-      category: 'storage',
-      reason,
-      evidence,
-      expectedBenefit: 'Verifica la coerenza dei metadati NTFS e identifica eventuali corruzioni di indici o directory prima che si aggravino.',
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'chkdsk-scan',
-      actionDescription: `Esecuzione del comando chkdsk ${letter}: /scan in modalità non distruttiva e online`,
-      verificationMethod: 'Report diagnostico CHKDSK privo di violazioni e assenza di ulteriori errori di I/O',
-      parameters: { driveLetter: letter },
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: `opt-chkdsk-scan-${letter}`,
+          category: 'storage',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'chkdsk-scan',
+          parameters: { driveLetter: letter },
+        },
+        {
+          title: { key: 'opt_chkdsk_title', params: { letter } },
+          reason: reasonSpec,
+          evidence: evidenceSpec,
+          expectedBenefit: { key: 'opt_chkdsk_benefit' },
+          actionDescription: { key: 'opt_chkdsk_action', params: { letter } },
+          verificationMethod: { key: 'opt_chkdsk_verify' },
+        }
+      )
+    );
   }
 
-  // E. Backup Preventivo dei Dati per Unità con Degrado Hardware o Blocchi Danneggiati
   const backupFinding = health.findings.find((f) => f.recommendedActionId === 'backup-disk');
   const criticalSmartDisk = (facts.smartDisks || []).find((d) => {
     const status = (d.healthStatus || '').toLowerCase();
@@ -294,27 +390,43 @@ function evaluateStorageRecommendations(
       criticalSmartDisk?.friendlyName
     );
 
-    const evidence = backupFinding?.evidence ||
-      (criticalSmartDisk
-        ? `Stato di affidabilità controller ${criticalSmartDisk.friendlyName}: ${criticalSmartDisk.healthStatus}`
-        : (diskBadBlockFinding?.evidence || `Blocchi danneggiati segnalati sull'unità ${letter}:`));
+    const evidenceSpec: LocalizedSpec = backupFinding?.evidence
+      ? { raw: backupFinding.evidence, descriptor: backupFinding.descriptors?.evidence }
+      : criticalSmartDisk
+      ? {
+          key: 'opt_backup_disk_evidence_smart',
+          params: {
+            drive: criticalSmartDisk.friendlyName,
+            status: criticalSmartDisk.healthStatus || 'Unknown',
+          },
+        }
+      : diskBadBlockFinding?.evidence
+      ? { raw: diskBadBlockFinding.evidence, descriptor: diskBadBlockFinding.descriptors?.evidence }
+      : { key: 'opt_backup_disk_evidence_generic', params: { letter } };
 
-    recommendations.push({
-      id: `opt-backup-disk-${letter}`,
-      title: `Esegui Backup Preventivo dei Dati sull'Unità ${letter}:`,
-      category: 'storage',
-      reason: 'L\'unità di archiviazione presenta indicatori di usura avanzata, blocchi danneggiati o anomalie fisiche. È prioritario mettere in sicurezza i file personali.',
-      evidence,
-      expectedBenefit: 'Previene la perdita permanente di dati in caso di guasto progressivo del supporto di memoria.',
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'USER_CONFIRMED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'backup-disk',
-      actionDescription: 'Salvataggio e sincronizzazione immediata dei file importanti su disco esterno o unità di backup',
-      verificationMethod: 'Completamento del salvataggio dei file critici su supporto indipendente',
-      parameters: { driveLetter: letter },
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: `opt-backup-disk-${letter}`,
+          category: 'storage',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'USER_CONFIRMED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'backup-disk',
+          parameters: { driveLetter: letter },
+        },
+        {
+          title: { key: 'opt_backup_disk_title', params: { letter } },
+          reason: { key: 'opt_backup_disk_reason' },
+          evidence: evidenceSpec,
+          expectedBenefit: { key: 'opt_backup_disk_benefit' },
+          actionDescription: { key: 'opt_backup_disk_action' },
+          verificationMethod: { key: 'opt_backup_disk_verify' },
+        }
+      )
+    );
   }
 }
 
@@ -326,9 +438,9 @@ function evaluateSafetyAndIntegrityRecommendations(
   facts: SystemFactsInput,
   health: SystemHealthReport,
   recommendations: OptimizationRecommendation[],
-  refDate: string
+  refDate: string,
+  locale: SupportedLocale
 ): void {
-  // A. Creazione Punto di Ripristino (Safety Point)
   const lastRestorePoint = (facts.maintenanceEntries || [])
     .filter((e) => e.title.toLowerCase().includes('ripristino') || e.title.toLowerCase().includes('restore'))
     .sort((a, b) => b.date.localeCompare(a.date))[0]?.date;
@@ -336,92 +448,119 @@ function evaluateSafetyAndIntegrityRecommendations(
   const daysSinceRestore = lastRestorePoint ? computeDaysBetween(lastRestorePoint, refDate) : 999;
 
   if (daysSinceRestore >= 14) {
-    recommendations.push({
-      id: 'opt-create-restore-point',
-      title: 'Crea Punto di Ripristino di Sicurezza',
-      category: 'system',
-      reason: 'Non risulta registrato alcun Punto di Ripristino recente. È fondamentale disporre di un\'ancora di salvataggio prima di aggiornamenti di sistema.',
-      evidence: lastRestorePoint
-        ? `Ultimo punto di ripristino registrato ${daysSinceRestore} giorni fa`
-        : 'Nessun punto di ripristino registrato nel diario',
-      expectedBenefit: 'Consente il rollback del registro e dei driver di Windows in caso di anomalie post-aggiornamento.',
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'create-restore-point',
-      actionDescription: 'Creazione snapshot di protezione sistema tramite le API del Volume Shadow Copy di Windows',
-      verificationMethod: 'Presenza del nuovo punto di ripristino nel catalogo di sistema con timestamp aggiornato',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-create-restore-point',
+          category: 'system',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'create-restore-point',
+        },
+        {
+          title: { key: 'opt_restore_title' },
+          reason: { key: 'opt_restore_reason' },
+          evidence: lastRestorePoint
+            ? { key: 'opt_restore_evidence_days', params: { days: daysSinceRestore } }
+            : { key: 'opt_restore_evidence_none' },
+          expectedBenefit: { key: 'opt_restore_benefit' },
+          actionDescription: { key: 'opt_restore_action' },
+          verificationMethod: { key: 'opt_restore_verify' },
+        }
+      )
+    );
   }
 
-  // B. Riparazione File di Sistema Windows Corrotti (SFC)
   const sfcFinding = health.findings.find((f) => f.id === 'system-sfc-corrupted');
   if (sfcFinding || facts.systemFilesStatus === 'corrupted') {
-    recommendations.push({
-      id: 'opt-sfc-repair',
-      title: 'Esegui Riparazione File di Sistema Windows (SFC)',
-      category: 'system',
-      reason: 'La scansione di verifica ha riscontrato violazioni di integrità nei file protetti del sistema operativo.',
-      evidence: 'Rilevati file di sistema Windows danneggiati o alterati',
-      expectedBenefit: 'Sostituisce i file danneggiati con copie originali memorizzate nella cache WinSxS, favorendo stabilità ed affidabilità.',
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'MANUAL_RESTORE',
-      actionId: 'sfc-repair',
-      actionDescription: 'Esecuzione sfc /scannow con riparazione automatica delle DLL e dei driver protetti',
-      verificationMethod: 'Nuova scansione SFC con esito "Nessuna violazione di integrità riscontrata"',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-sfc-repair',
+          category: 'system',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'MANUAL_RESTORE',
+          actionId: 'sfc-repair',
+        },
+        {
+          title: { key: 'opt_sfc_title' },
+          reason: { key: 'opt_sfc_reason' },
+          evidence: { key: 'opt_sfc_evidence' },
+          expectedBenefit: { key: 'opt_sfc_benefit' },
+          actionDescription: { key: 'opt_sfc_action' },
+          verificationMethod: { key: 'opt_sfc_verify' },
+        }
+      )
+    );
   }
 
-  // C. Attivazione Secure Boot nel BIOS UEFI
   const secFinding = health.findings.find((f) => f.id === 'sec-secure-boot-disabled');
   if (secFinding || facts.securityAudit?.secureBootEnabled === false) {
-    recommendations.push({
-      id: 'opt-enable-secure-boot',
-      title: 'Abilita Secure Boot nel Firmware UEFI',
-      category: 'security',
-      reason: 'Secure Boot è disattivato a livello firmware della scheda madre.',
-      evidence: 'Stato UEFI: Secure Boot disabilitato',
-      expectedBenefit: 'Protegge il bootloader di Windows dall\'iniezione di rootkit e bootkit all\'avvio del computer.',
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'MANUAL',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'reboot-uefi',
-      actionDescription: 'Accesso guidato al BIOS/UEFI per impostare "Secure Boot" su "Enabled"',
-      verificationMethod: 'Riesame audit di sicurezza: secureBootEnabled impostato su true',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-enable-secure-boot',
+          category: 'security',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'MANUAL',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'reboot-uefi',
+        },
+        {
+          title: { key: 'opt_secboot_title' },
+          reason: { key: 'opt_secboot_reason' },
+          evidence: { key: 'opt_secboot_evidence' },
+          expectedBenefit: { key: 'opt_secboot_benefit' },
+          actionDescription: { key: 'opt_secboot_action' },
+          verificationMethod: { key: 'opt_secboot_verify' },
+        }
+      )
+    );
   }
 
-  // D. Pulizia Component Store Windows (WinSxS DISM)
   const lastDismDate = (facts.maintenanceEntries || [])
     .filter((e) => e.title.toUpperCase().includes('WINSXS') || e.title.toUpperCase().includes('DISM'))
     .sort((a, b) => b.date.localeCompare(a.date))[0]?.date;
   const daysSinceDism = lastDismDate ? computeDaysBetween(lastDismDate, refDate) : 999;
-  const cDrive = (facts.drives || []).find((d) => d.driveLetter.toUpperCase().startsWith('C'))
-    || (facts.monitoring?.storage || []).find((s) => s.driveLetter.toUpperCase().startsWith('C'));
-  const cUsagePct = cDrive && cDrive.totalBytes > 0 ? ((cDrive.totalBytes - cDrive.freeBytes) / cDrive.totalBytes) * 100 : 0;
+  const cDrive =
+    (facts.drives || []).find((d) => d.driveLetter.toUpperCase().startsWith('C')) ||
+    (facts.monitoring?.storage || []).find((s) => s.driveLetter.toUpperCase().startsWith('C'));
+  const cUsagePct =
+    cDrive && cDrive.totalBytes > 0 ? ((cDrive.totalBytes - cDrive.freeBytes) / cDrive.totalBytes) * 100 : 0;
 
   if (cDrive && daysSinceDism >= 60 && (cUsagePct >= 80 || facts.systemFilesStatus === 'corrupted')) {
-    recommendations.push({
-      id: 'opt-clean-component-store',
-      title: 'Ottimizza Archivio Componenti Windows (WinSxS)',
-      category: 'system',
-      reason: 'Windows conserva nel repository WinSxS le versioni obsolete dei file sostituite dagli aggiornamenti cumulativi di sistema.',
-      evidence: lastDismDate
-        ? `Ultima pulizia Component Store eseguita ${daysSinceDism} giorni fa`
-        : 'Nessuna pulizia WinSxS registrata negli ultimi 60 giorni',
-      expectedBenefit: 'Consolidamento del catalogo pacchetti e liberazione sicura di 1-4 GB sull\'unità di sistema C:.',
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'clean-component-store',
-      actionDescription: 'Esecuzione DISM /Online /Cleanup-Image /StartComponentCleanup con privilegi di amministratore',
-      verificationMethod: 'Conclusione con codice successo 0x0 del processo DISM e spazio incrementato su C:',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-clean-component-store',
+          category: 'system',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'clean-component-store',
+        },
+        {
+          title: { key: 'opt_dism_title' },
+          reason: { key: 'opt_dism_reason' },
+          evidence: lastDismDate
+            ? { key: 'opt_dism_evidence_days', params: { days: daysSinceDism } }
+            : { key: 'opt_dism_evidence_none' },
+          expectedBenefit: { key: 'opt_dism_benefit' },
+          actionDescription: { key: 'opt_dism_action' },
+          verificationMethod: { key: 'opt_dism_verify' },
+        }
+      )
+    );
   }
 }
 
@@ -432,97 +571,142 @@ function evaluateSafetyAndIntegrityRecommendations(
 function evaluateWindowsServicesRecommendations(
   facts: SystemFactsInput,
   health: SystemHealthReport,
-  recommendations: OptimizationRecommendation[]
+  recommendations: OptimizationRecommendation[],
+  locale: SupportedLocale
 ): void {
   const serviceFindings = health.findings.filter((f) => f.id.startsWith('service-'));
   const services = facts.diagnostics?.systemServices?.services || [];
 
-  // A. VSS (Volume Shadow Copy) — Essenziale per i Punti di Ripristino
   const vssFinding = serviceFindings.find((f) => f.id === 'service-vss-disabled');
   const vssService = services.find((s) => s.serviceName.toLowerCase() === 'vss');
   if (vssFinding || (vssService && vssService.startType === 'disabled')) {
-    recommendations.push({
-      id: 'opt-service-restore-vss',
-      title: 'Ripristina Tipo di Avvio Servizio Copia Shadow (VSS)',
-      category: 'system',
-      reason: 'Il servizio Volume Shadow Copy (VSS) è impostato su Disabilitato, impedendo la creazione dei Punti di Ripristino e delle copie shadow di Windows.',
-      evidence: vssFinding?.evidence || 'Stato servizio VSS: Disabilitato (necessario per protezione sistema e Punti di Ripristino)',
-      expectedBenefit: 'Ripristina la capacità di Windows di creare snapshot del volume e Punti di Ripristino di sicurezza prima di aggiornamenti critici.',
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'inspect-service',
-      actionDescription: 'Impostazione del tipo di avvio del servizio Copia Shadow del volume su Manuale (Richiesta) in Gestione Servizi (services.msc)',
-      verificationMethod: 'Servizio VSS non disabilitato e creazione di un punto di ripristino con esito positivo',
-      parameters: { serviceName: 'VSS' },
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-service-restore-vss',
+          category: 'system',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'inspect-service',
+          parameters: { serviceName: 'VSS' },
+        },
+        {
+          title: { key: 'opt_svc_vss_title' },
+          reason: { key: 'opt_svc_vss_reason' },
+          evidence: vssFinding?.evidence
+            ? { raw: vssFinding.evidence, descriptor: vssFinding.descriptors?.evidence }
+            : { key: 'opt_svc_vss_evidence' },
+          expectedBenefit: { key: 'opt_svc_vss_benefit' },
+          actionDescription: { key: 'opt_svc_vss_action' },
+          verificationMethod: { key: 'opt_svc_vss_verify' },
+        }
+      )
+    );
   }
 
-  // B. EventLog (Windows Event Log) — Essenziale per la diagnostica
   const eventLogFinding = serviceFindings.find((f) => f.id.startsWith('service-eventlog'));
   const eventLogService = services.find((s) => s.serviceName.toLowerCase() === 'eventlog');
-  if (eventLogFinding || (eventLogService && (eventLogService.currentState === 'stopped' || eventLogService.startType === 'disabled' || eventLogService.win32ExitCode !== 0))) {
-    recommendations.push({
-      id: 'opt-service-restore-eventlog',
-      title: 'Avvia Servizio Registro Eventi di Windows (EventLog)',
-      category: 'system',
-      reason: 'Il servizio Registro eventi di Windows è arrestato o disabilitato. La diagnostica di sistema, la registrazione di anomalie kernel e la sicurezza risultano compromesse.',
-      evidence: eventLogFinding?.evidence || 'Stato servizio EventLog: non in esecuzione o disabilitato',
-      expectedBenefit: 'Ripristina la registrazione diagnostica di errori hardware, arresti anomali del kernel e telemetria essenziale.',
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'inspect-service',
-      actionDescription: 'Avvio e impostazione su Automatico del servizio Registro eventi di Windows in services.msc',
-      verificationMethod: 'Servizio EventLog in esecuzione (Running)',
-      parameters: { serviceName: 'EventLog' },
-    });
+  if (
+    eventLogFinding ||
+    (eventLogService &&
+      (eventLogService.currentState === 'stopped' ||
+        eventLogService.startType === 'disabled' ||
+        eventLogService.win32ExitCode !== 0))
+  ) {
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-service-restore-eventlog',
+          category: 'system',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'inspect-service',
+          parameters: { serviceName: 'EventLog' },
+        },
+        {
+          title: { key: 'opt_svc_eventlog_title' },
+          reason: { key: 'opt_svc_eventlog_reason' },
+          evidence: eventLogFinding?.evidence
+            ? { raw: eventLogFinding.evidence, descriptor: eventLogFinding.descriptors?.evidence }
+            : { key: 'opt_svc_eventlog_evidence' },
+          expectedBenefit: { key: 'opt_svc_eventlog_benefit' },
+          actionDescription: { key: 'opt_svc_eventlog_action' },
+          verificationMethod: { key: 'opt_svc_eventlog_verify' },
+        }
+      )
+    );
   }
 
-  // C. wuauserv (Windows Update) — Essenziale per la sicurezza e patch
   const wuauservFinding = serviceFindings.find((f) => f.id === 'service-wuauserv-disabled');
   const wuauservService = services.find((s) => s.serviceName.toLowerCase() === 'wuauserv');
   if (wuauservFinding || (wuauservService && wuauservService.startType === 'disabled')) {
-    recommendations.push({
-      id: 'opt-service-restore-wuauserv',
-      title: 'Ripristina Servizio Windows Update (wuauserv)',
-      category: 'system',
-      reason: 'Il servizio Windows Update è disabilitato, impedendo la ricezione e l\'applicazione di aggiornamenti di sicurezza e fix per il sistema operativo.',
-      evidence: wuauservFinding?.evidence || 'Stato servizio wuauserv: Disabilitato',
-      expectedBenefit: 'Consente l\'installazione di patch di sicurezza cumulative e fix per la stabilità del sistema operativo.',
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'inspect-service',
-      actionDescription: 'Ripristino del servizio Windows Update su Avvio Manuale (Richiesta) in Gestione Servizi (services.msc)',
-      verificationMethod: 'Servizio wuauserv configurato con avvio Manuale o Automatico',
-      parameters: { serviceName: 'wuauserv' },
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-service-restore-wuauserv',
+          category: 'system',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'inspect-service',
+          parameters: { serviceName: 'wuauserv' },
+        },
+        {
+          title: { key: 'opt_svc_wuauserv_title' },
+          reason: { key: 'opt_svc_wuauserv_reason' },
+          evidence: wuauservFinding?.evidence
+            ? { raw: wuauservFinding.evidence, descriptor: wuauservFinding.descriptors?.evidence }
+            : { key: 'opt_svc_wuauserv_evidence' },
+          expectedBenefit: { key: 'opt_svc_wuauserv_benefit' },
+          actionDescription: { key: 'opt_svc_wuauserv_action' },
+          verificationMethod: { key: 'opt_svc_wuauserv_verify' },
+        }
+      )
+    );
   }
 
-  // D. Winmgmt (WMI) — Essenziale per interrogazioni e gestione
   const winmgmtFinding = serviceFindings.find((f) => f.id.startsWith('service-winmgmt'));
   const winmgmtService = services.find((s) => s.serviceName.toLowerCase() === 'winmgmt');
-  if (winmgmtFinding || (winmgmtService && (winmgmtService.currentState === 'stopped' || winmgmtService.startType === 'disabled' || winmgmtService.win32ExitCode !== 0))) {
-    recommendations.push({
-      id: 'opt-service-restore-winmgmt',
-      title: 'Ripristina Servizio Strumentazione Gestione Windows (Winmgmt)',
-      category: 'system',
-      reason: 'Il servizio WMI (Windows Management Instrumentation) è arrestato o disabilitato, compromettendo le interrogazioni hardware e le funzionalità di diagnostica.',
-      evidence: winmgmtFinding?.evidence || 'Stato servizio Winmgmt: non in esecuzione o disabilitato',
-      expectedBenefit: 'Garantisce il corretto funzionamento delle interrogazioni hardware, telemetria di sistema e strumenti di diagnostica.',
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'inspect-service',
-      actionDescription: 'Avvio del servizio Winmgmt e impostazione dell\'avvio su Automatico in services.msc',
-      verificationMethod: 'Servizio Winmgmt in esecuzione (Running)',
-      parameters: { serviceName: 'Winmgmt' },
-    });
+  if (
+    winmgmtFinding ||
+    (winmgmtService &&
+      (winmgmtService.currentState === 'stopped' ||
+        winmgmtService.startType === 'disabled' ||
+        winmgmtService.win32ExitCode !== 0))
+  ) {
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-service-restore-winmgmt',
+          category: 'system',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'inspect-service',
+          parameters: { serviceName: 'Winmgmt' },
+        },
+        {
+          title: { key: 'opt_svc_winmgmt_title' },
+          reason: { key: 'opt_svc_winmgmt_reason' },
+          evidence: winmgmtFinding?.evidence
+            ? { raw: winmgmtFinding.evidence, descriptor: winmgmtFinding.descriptors?.evidence }
+            : { key: 'opt_svc_winmgmt_evidence' },
+          expectedBenefit: { key: 'opt_svc_winmgmt_benefit' },
+          actionDescription: { key: 'opt_svc_winmgmt_action' },
+          verificationMethod: { key: 'opt_svc_winmgmt_verify' },
+        }
+      )
+    );
   }
 }
 
@@ -533,58 +717,72 @@ function evaluateWindowsServicesRecommendations(
 function evaluateWindowsUpdateAndStartupRecommendations(
   facts: SystemFactsInput,
   health: SystemHealthReport,
-  recommendations: OptimizationRecommendation[]
+  recommendations: OptimizationRecommendation[],
+  locale: SupportedLocale
 ): void {
-  // A. Finalizzazione aggiornamenti di sistema con riavvio programmato
   const rebootFinding = health.findings.find((f) => f.id === 'system-reboot-pending');
   if (facts.windowsUpdate?.rebootPending || rebootFinding) {
     const sources = facts.windowsUpdate?.rebootSources || [];
-    recommendations.push({
-      id: 'opt-finalize-windows-update',
-      title: translate('it', 'opt_finalize_windows_update_title'),
-      category: 'system',
-      reason: translate('it', 'opt_finalize_windows_update_reason'),
-      evidence: rebootFinding?.evidence || (sources.join(', ') || 'Windows Update'),
-      expectedBenefit: translate('it', 'opt_finalize_windows_update_benefit'),
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'reboot-system',
-      actionDescription: translate('it', 'opt_finalize_windows_update_action'),
-      verificationMethod: 'RebootPending flag cleared post-reboot',
-      cadenceType: 'STATE_REMEDIATION',
-      parameters: {
-        rebootSources: sources.join('; '),
-      },
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-finalize-windows-update',
+          category: 'system',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'reboot-system',
+          cadenceType: 'STATE_REMEDIATION',
+          parameters: { rebootSources: sources.join('; ') },
+        },
+        {
+          title: { key: 'opt_finalize_windows_update_title' },
+          reason: { key: 'opt_finalize_windows_update_reason' },
+          evidence: {
+            raw: rebootFinding?.evidence || sources.join(', ') || 'Windows Update',
+            descriptor: rebootFinding?.descriptors?.evidence,
+          },
+          expectedBenefit: { key: 'opt_finalize_windows_update_benefit' },
+          actionDescription: { key: 'opt_finalize_windows_update_action' },
+          verificationMethod: { raw: 'RebootPending flag cleared post-reboot' },
+        }
+      )
+    );
   }
 
-  // B. Revisione delle applicazioni con avvio automatico abilitato (>15)
   const startupFinding = health.findings.find((f) => f.id === 'startup-apps-high-count');
   if ((facts.startupApps && facts.startupApps.enabledCount > 15) || startupFinding) {
     const enabled = facts.startupApps?.enabledCount ?? 16;
     const total = facts.startupApps?.totalApps ?? enabled;
-    recommendations.push({
-      id: 'opt-review-startup-apps',
-      title: translate('it', 'opt_review_startup_apps_title'),
-      category: 'performance',
-      reason: translate('it', 'opt_review_startup_apps_reason'),
-      evidence: startupFinding?.evidence || `${enabled} / ${total}`,
-      expectedBenefit: translate('it', 'opt_review_startup_apps_benefit'),
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'ONE_CLICK',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'open-startup-settings',
-      actionDescription: translate('it', 'opt_review_startup_apps_action'),
-      verificationMethod: 'Startup apps count <= 15',
-      cadenceType: 'STATE_REMEDIATION',
-      parameters: {
-        enabledCount: enabled,
-        totalApps: total,
-      },
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-review-startup-apps',
+          category: 'performance',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'ONE_CLICK',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'open-startup-settings',
+          cadenceType: 'STATE_REMEDIATION',
+          parameters: { enabledCount: enabled, totalApps: total },
+        },
+        {
+          title: { key: 'opt_review_startup_apps_title' },
+          reason: { key: 'opt_review_startup_apps_reason' },
+          evidence: {
+            raw: startupFinding?.evidence || `${enabled} / ${total}`,
+            descriptor: startupFinding?.descriptors?.evidence,
+          },
+          expectedBenefit: { key: 'opt_review_startup_apps_benefit' },
+          actionDescription: { key: 'opt_review_startup_apps_action' },
+          verificationMethod: { raw: 'Startup apps count <= 15' },
+        }
+      )
+    );
   }
 }
 
@@ -595,49 +793,67 @@ function evaluateWindowsUpdateAndStartupRecommendations(
 function evaluateDisplayAndAudioRecommendations(
   facts: SystemFactsInput,
   health: SystemHealthReport,
-  recommendations: OptimizationRecommendation[]
+  recommendations: OptimizationRecommendation[],
+  locale: SupportedLocale
 ): void {
-  // A. Ottimizzazione refresh rate monitor limitato a 60Hz su pannello gaming
   if (facts.displayDiagnostics?.monitors) {
     for (const monitor of facts.displayDiagnostics.monitors) {
       const finding = health.findings.find(
         (f) => f.id === `display-refresh-rate-limited-${monitor.id}`
       );
       if (monitor.isRefreshRateLimited || finding) {
-        recommendations.push({
-          id: `opt-display-refresh-rate-${monitor.id}`,
-          title: translate('it', 'opt_display_maximize_refresh_rate_title', {
-            monitor: monitor.monitorName,
-            maxHz: monitor.maxSupportedRefreshRate,
-          }),
-          category: 'performance',
-          reason: translate('it', 'opt_display_maximize_refresh_rate_reason', {
-            monitor: monitor.monitorName,
-            currentHz: monitor.currentRefreshRate,
-            maxHz: monitor.maxSupportedRefreshRate,
-          }),
-          evidence: finding?.evidence || `${monitor.currentRefreshRate} Hz -> ${monitor.maxSupportedRefreshRate} Hz`,
-          expectedBenefit: translate('it', 'opt_display_maximize_refresh_rate_benefit', {
-            maxHz: monitor.maxSupportedRefreshRate,
-          }),
-          risk: 'NONE',
-          confidence: 'HIGH',
-          actionAvailability: 'ASSISTED',
-          rollbackAvailability: 'NOT_APPLICABLE',
-          actionId: 'open-display-settings',
-          actionDescription: translate('it', 'opt_display_maximize_refresh_rate_action'),
-          verificationMethod: 'Display settings updated to maximum refresh rate',
-          cadenceType: 'STATE_REMEDIATION',
-          parameters: {
-            monitorId: monitor.id,
-            targetHz: monitor.maxSupportedRefreshRate,
-          },
-        });
+        recommendations.push(
+          buildLocalizedRecommendation(
+            locale,
+            {
+              id: `opt-display-refresh-rate-${monitor.id}`,
+              category: 'performance',
+              risk: 'NONE',
+              confidence: 'HIGH',
+              actionAvailability: 'ASSISTED',
+              rollbackAvailability: 'NOT_APPLICABLE',
+              actionId: 'open-display-settings',
+              cadenceType: 'STATE_REMEDIATION',
+              parameters: {
+                monitorId: monitor.id,
+                targetHz: monitor.maxSupportedRefreshRate,
+              },
+            },
+            {
+              title: {
+                key: 'opt_display_maximize_refresh_rate_title',
+                params: {
+                  monitor: monitor.monitorName,
+                  maxHz: monitor.maxSupportedRefreshRate,
+                },
+              },
+              reason: {
+                key: 'opt_display_maximize_refresh_rate_reason',
+                params: {
+                  monitor: monitor.monitorName,
+                  currentHz: monitor.currentRefreshRate,
+                  maxHz: monitor.maxSupportedRefreshRate,
+                },
+              },
+              evidence: {
+                raw:
+                  finding?.evidence ||
+                  `${monitor.currentRefreshRate} Hz -> ${monitor.maxSupportedRefreshRate} Hz`,
+                descriptor: finding?.descriptors?.evidence,
+              },
+              expectedBenefit: {
+                key: 'opt_display_maximize_refresh_rate_benefit',
+                params: { maxHz: monitor.maxSupportedRefreshRate },
+              },
+              actionDescription: { key: 'opt_display_maximize_refresh_rate_action' },
+              verificationMethod: { raw: 'Display settings updated to maximum refresh rate' },
+            }
+          )
+        );
       }
     }
   }
 
-  // B. Revisione configurazione audio e sample rate sub-ottimale
   const audioDegraded = health.findings.find((f) => f.id === 'audio-sample-rate-degraded');
   const audioServiceStopped = health.findings.find((f) => f.id === 'audio-service-stopped');
   const audioIssues = health.findings.find((f) => f.id === 'audio-issues-detected');
@@ -648,35 +864,45 @@ function evaluateDisplayAndAudioRecommendations(
     audioIssues ||
     (facts.audioDiagnostics && facts.audioDiagnostics.engineStatus === 'degraded')
   ) {
-    recommendations.push({
-      id: 'opt-audio-format-review',
-      title: translate('it', 'opt_audio_format_review_title'),
-      category: 'system',
-      reason: translate('it', 'opt_audio_format_review_reason'),
-      evidence:
-        audioDegraded?.evidence ||
-        audioServiceStopped?.evidence ||
-        facts.audioDiagnostics?.issueSummary ||
-        `${facts.audioDiagnostics?.defaultSampleRateHz || 0} Hz`,
-      expectedBenefit: translate('it', 'opt_audio_format_review_benefit'),
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'open-sound-settings',
-      actionDescription: translate('it', 'opt_audio_format_review_action'),
-      verificationMethod: 'Windows Audio settings opened for sample rate review',
-      cadenceType: 'STATE_REMEDIATION',
-    });
+    const evFinding = audioDegraded || audioServiceStopped;
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-audio-format-review',
+          category: 'system',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'open-sound-settings',
+          cadenceType: 'STATE_REMEDIATION',
+        },
+        {
+          title: { key: 'opt_audio_format_review_title' },
+          reason: { key: 'opt_audio_format_review_reason' },
+          evidence: {
+            raw:
+              evFinding?.evidence ||
+              facts.audioDiagnostics?.issueSummary ||
+              `${facts.audioDiagnostics?.defaultSampleRateHz || 0} Hz`,
+            descriptor: evFinding?.descriptors?.evidence,
+          },
+          expectedBenefit: { key: 'opt_audio_format_review_benefit' },
+          actionDescription: { key: 'opt_audio_format_review_action' },
+          verificationMethod: { raw: 'Windows Audio settings opened for sample rate review' },
+        }
+      )
+    );
   }
 }
 
 function evaluateNetworkIntelligenceRecommendations(
   facts: SystemFactsInput,
   health: SystemHealthReport,
-  recommendations: OptimizationRecommendation[]
+  recommendations: OptimizationRecommendation[],
+  locale: SupportedLocale
 ): void {
-  // A. Verifica fisica cavo Ethernet e porta switch/router in caso di downgrade a 100 Mbps
   const ethernetDowngraded = health.findings.find(
     (f) => f.id === 'network-ethernet-link-downgraded'
   );
@@ -688,32 +914,40 @@ function evaluateNetworkIntelligenceRecommendations(
     const adapter = facts.networkAdapter;
     const speed = adapter?.linkSpeedMbps || 100;
     const nominal = adapter?.maxSpeedMbps || 1000;
-    recommendations.push({
-      id: 'opt-network-verify-ethernet-cable',
-      title: translate('it', 'opt_network_verify_cable_title'),
-      category: 'system',
-      reason: translate('it', 'opt_network_verify_cable_reason', {
-        speed,
-        nominal,
-      }),
-      evidence: ethernetDowngraded?.evidence || `${speed} Mbps negoziati (nominale: ${nominal} Mbps)`,
-      expectedBenefit: translate('it', 'opt_network_verify_cable_benefit', { nominal }),
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'MANUAL',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'verify-ethernet-cable',
-      actionDescription: translate('it', 'opt_network_verify_cable_action'),
-      verificationMethod: 'Physical CAT5e/CAT6 cable and router switch port check',
-      cadenceType: 'STATE_REMEDIATION',
-      parameters: {
-        currentSpeedMbps: speed,
-        nominalSpeedMbps: nominal,
-      },
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-network-verify-ethernet-cable',
+          category: 'system',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'MANUAL',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'verify-ethernet-cable',
+          cadenceType: 'STATE_REMEDIATION',
+          parameters: { currentSpeedMbps: speed, nominalSpeedMbps: nominal },
+        },
+        {
+          title: { key: 'opt_network_verify_cable_title' },
+          reason: {
+            key: 'opt_network_verify_cable_reason',
+            params: { speed, nominal },
+          },
+          evidence: ethernetDowngraded?.evidence
+            ? { raw: ethernetDowngraded.evidence, descriptor: ethernetDowngraded.descriptors?.evidence }
+            : { key: 'opt_network_verify_cable_evidence', params: { speed, nominal } },
+          expectedBenefit: {
+            key: 'opt_network_verify_cable_benefit',
+            params: { nominal },
+          },
+          actionDescription: { key: 'opt_network_verify_cable_action' },
+          verificationMethod: { raw: 'Physical CAT5e/CAT6 cable and router switch port check' },
+        }
+      )
+    );
   }
 
-  // B. Ottimizzazione ricezione e orientamento antenne per segnale Wi-Fi debole (< 45%)
   const wifiWeak = health.findings.find((f) => f.id === 'network-wifi-weak-signal');
   if (
     wifiWeak ||
@@ -725,33 +959,37 @@ function evaluateNetworkIntelligenceRecommendations(
     const pct = wifi?.signalQualityPercent || 35;
     const rssi = wifi?.rssiDbm || -80;
     const band = wifi?.band || '5GHz';
-    recommendations.push({
-      id: 'opt-network-optimize-wifi-reception',
-      title: translate('it', 'opt_network_wifi_reception_title'),
-      category: 'system',
-      reason: translate('it', 'opt_network_wifi_reception_reason', {
-        percent: pct,
-        rssi,
-      }),
-      evidence: wifiWeak?.evidence || `${pct}% (${rssi} dBm, banda ${band})`,
-      expectedBenefit: translate('it', 'opt_network_wifi_reception_benefit'),
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'MANUAL',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'optimize-wifi-reception',
-      actionDescription: translate('it', 'opt_network_wifi_reception_action'),
-      verificationMethod: 'Wi-Fi antenna orientation and access point positioning check',
-      cadenceType: 'STATE_REMEDIATION',
-      parameters: {
-        signalQualityPercent: pct,
-        rssiDbm: rssi,
-        band,
-      },
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-network-optimize-wifi-reception',
+          category: 'system',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'MANUAL',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'optimize-wifi-reception',
+          cadenceType: 'STATE_REMEDIATION',
+          parameters: { signalQualityPercent: pct, rssiDbm: rssi, band },
+        },
+        {
+          title: { key: 'opt_network_wifi_reception_title' },
+          reason: {
+            key: 'opt_network_wifi_reception_reason',
+            params: { percent: pct, rssi },
+          },
+          evidence: wifiWeak?.evidence
+            ? { raw: wifiWeak.evidence, descriptor: wifiWeak.descriptors?.evidence }
+            : { key: 'opt_network_wifi_reception_evidence', params: { percent: pct, rssi, band } },
+          expectedBenefit: { key: 'opt_network_wifi_reception_benefit' },
+          actionDescription: { key: 'opt_network_wifi_reception_action' },
+          verificationMethod: { raw: 'Wi-Fi antenna orientation and access point positioning check' },
+        }
+      )
+    );
   }
 }
-
 
 // ---------------------------------------------------------------------------
 // 3. PERFORMANCE & CACHE RECOMMENDATIONS
@@ -760,11 +998,12 @@ function evaluateNetworkIntelligenceRecommendations(
 function evaluatePerformanceRecommendations(
   facts: SystemFactsInput,
   health: SystemHealthReport,
-  recommendations: OptimizationRecommendation[]
+  recommendations: OptimizationRecommendation[],
+  locale: SupportedLocale
 ): void {
-  // A. Pulizia Shader Cache GPU & GPU TDR Recovery
-  const hasDiscreteGpu = (facts.monitoring?.gpus || []).some((g) => g.isDiscrete)
-    || (facts.currentRigComponents || []).some((c) => c.category === 'gpu');
+  const hasDiscreteGpu =
+    (facts.monitoring?.gpus || []).some((g) => g.isDiscrete) ||
+    (facts.currentRigComponents || []).some((c) => c.category === 'gpu');
 
   const tdrFinding = health.findings.find((f) => f.id.startsWith('event-display-tdr'));
   const gpuCorrelation = health.findings
@@ -787,54 +1026,68 @@ function evaluatePerformanceRecommendations(
 
   if (hasDiscreteGpu) {
     const isTdrContextualized = Boolean(tdrFinding || gpuCorrelation);
-    recommendations.push({
-      id: 'opt-clean-shader-cache',
-      title: isTdrContextualized
-        ? 'Ottimizza Shader Cache & Stabilità Rendering GPU'
-        : 'Ottimizza Shader Cache DirectX & GPU',
-      category: 'performance',
-      reason: isTdrContextualized
-        ? 'Il driver grafico ha subito uno o più eventi di timeout e ripristino (Display 4101). L\'eliminazione degli shader compilati obsoleti favorisce la stabilità 3D.'
-        : 'L\'accumulo prolungato di shader compilati da driver precedenti può provocare conflitti e micro-stuttering nei videogiochi.',
-      evidence: isTdrContextualized && tdrFinding
-        ? tdrFinding.evidence
-        : 'GPU dedicata presente nel sistema',
-      expectedBenefit: 'Favorisce la risoluzione di problemi di stuttering e texture corrotte; la cache verrà rigenerata al primo avvio di ciascun gioco.',
-      risk: 'LOW',
-      confidence: isTdrContextualized ? 'HIGH' : 'MEDIUM',
-      actionAvailability: 'USER_CONFIRMED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'clean-shader-cache',
-      actionDescription: 'Eliminazione dei file temporanei dalla cache grafica DirectX (D3DSCache) e dai repository driver',
-      verificationMethod: 'Conteggio file rimossi e byte liberati, rigenerazione trasparente al successivo avvio 3D',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-clean-shader-cache',
+          category: 'performance',
+          risk: 'LOW',
+          confidence: isTdrContextualized ? 'HIGH' : 'MEDIUM',
+          actionAvailability: 'USER_CONFIRMED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'clean-shader-cache',
+        },
+        {
+          title: { key: isTdrContextualized ? 'opt_shader_tdr_title' : 'opt_shader_std_title' },
+          reason: { key: isTdrContextualized ? 'opt_shader_tdr_reason' : 'opt_shader_std_reason' },
+          evidence:
+            isTdrContextualized && tdrFinding
+              ? { raw: tdrFinding.evidence, descriptor: tdrFinding.descriptors?.evidence }
+              : { key: 'opt_shader_evidence_gpu' },
+          expectedBenefit: { key: 'opt_shader_benefit' },
+          actionDescription: { key: 'opt_shader_action' },
+          verificationMethod: { key: 'opt_shader_verify' },
+        }
+      )
+    );
 
-    // Se c'è una correlazione forte con errore dispositivo (Code 43 / crash driver) o azione esplicita reinstall-gpu-driver
-    const directGpuRecovery = gpuCorrelation?.strength === 'DIRECT_MATCH' ||
+    const directGpuRecovery =
+      gpuCorrelation?.strength === 'DIRECT_MATCH' ||
       health.findings.some((f) => f.recommendedActionId === 'reinstall-gpu-driver') ||
       Boolean(tdrFinding && hasDeviceFaultGpu) ||
       Boolean(gpuCorrelation && hasDeviceFaultGpu);
 
     if (directGpuRecovery) {
-      recommendations.push({
-        id: 'opt-gpu-driver-recovery',
-        title: 'Esegui Ripristino Pulito del Driver Grafico',
-        category: 'performance',
-        reason: 'La scheda grafica registra ripristini ripetuti del driver (TDR) o anomalie nel caricamento della periferica. Un\'installazione pulita del driver ufficiale vendor risolve tipicamente gli stati corrotti del kernel grafico.',
-        evidence: gpuCorrelation ? gpuCorrelation.explanation : (tdrFinding?.evidence || 'Timeout driver grafico correlato ad anomalia hardware/driver'),
-        expectedBenefit: 'Rimuove librerie e configurazioni residue corrotte del driver grafico, ripristinando la piena stabilità nelle applicazioni 3D senza interventi fisici.',
-        risk: 'LOW',
-        confidence: 'HIGH',
-        actionAvailability: 'ASSISTED',
-        rollbackAvailability: 'MANUAL_RESTORE',
-        actionId: 'reinstall-gpu-driver',
-        actionDescription: 'Apertura della sezione strumenti e indicazioni per il download/reinstallazione pulita del driver dal sito del produttore',
-        verificationMethod: 'Assenza di nuovi eventi Display 4101 o arresti del dispositivo nei successivi cicli di carico grafico',
-      });
+      recommendations.push(
+        buildLocalizedRecommendation(
+          locale,
+          {
+            id: 'opt-gpu-driver-recovery',
+            category: 'performance',
+            risk: 'LOW',
+            confidence: 'HIGH',
+            actionAvailability: 'ASSISTED',
+            rollbackAvailability: 'MANUAL_RESTORE',
+            actionId: 'reinstall-gpu-driver',
+          },
+          {
+            title: { key: 'opt_gpu_recovery_title' },
+            reason: { key: 'opt_gpu_recovery_reason' },
+            evidence: gpuCorrelation
+              ? { raw: gpuCorrelation.explanation, descriptor: gpuCorrelation.descriptors?.explanation }
+              : tdrFinding?.evidence
+              ? { raw: tdrFinding.evidence, descriptor: tdrFinding.descriptors?.evidence }
+              : { key: 'opt_gpu_recovery_evidence' },
+            expectedBenefit: { key: 'opt_gpu_recovery_benefit' },
+            actionDescription: { key: 'opt_gpu_recovery_action' },
+            verificationMethod: { key: 'opt_gpu_recovery_verify' },
+          }
+        )
+      );
     }
   }
 
-  // B. CPU WHEA & Undervolt Tuning Stability Review (Regola 3: Wording Neutro)
   const wheaFinding = health.findings.find((f) => f.id.startsWith('event-whea-'));
   const wheaCorrelation = health.findings
     .flatMap((f) => f.correlations || [])
@@ -843,55 +1096,66 @@ function evaluatePerformanceRecommendations(
 
   if (wheaCorrelation || (wheaFinding && cpuProfile)) {
     const profileName = cpuProfile ? ` "${cpuProfile.name}"` : '';
-    recommendations.push({
-      id: 'opt-cpu-tuning-review',
-      title: 'Verifica Stabilità Profilo di Tuning CPU',
-      category: 'performance',
-      reason: 'Il registro di sistema ha rilevato eventi di errore hardware del processore (WHEA) in presenza di un profilo di tuning.',
-      evidence: `Profilo di tuning CPU${profileName} presente nel contesto di analisi con eventi WHEA registrati nel log di sistema`,
-      expectedBenefit: 'Favorisce la stabilità del sistema sotto carichi intensivi ed evita riavvii imprevisti calibrando i margini di tensione o verificando la stabilità con stress test di calcolo dedicati.',
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'MANUAL',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'inspect-tuning-profile',
-      actionDescription: 'Apertura del diario di tuning per verificare le impostazioni del profilo ed eseguire test di stabilità computazionale (es. Prime95 / Cinebench)',
-      verificationMethod: 'Assenza di nuovi eventi WHEA nel registro eventi Windows sotto carichi prolungati',
-      parameters: cpuProfile ? { profileId: cpuProfile.id } : undefined,
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-cpu-tuning-review',
+          category: 'performance',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'MANUAL',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'inspect-tuning-profile',
+          parameters: cpuProfile ? { profileId: cpuProfile.id } : undefined,
+        },
+        {
+          title: { key: 'opt_cpu_tuning_title' },
+          reason: { key: 'opt_cpu_tuning_reason' },
+          evidence: { key: 'opt_cpu_tuning_evidence', params: { profileName } },
+          expectedBenefit: { key: 'opt_cpu_tuning_benefit' },
+          actionDescription: { key: 'opt_cpu_tuning_action' },
+          verificationMethod: { key: 'opt_cpu_tuning_verify' },
+        }
+      )
+    );
   }
 
-  // C. Schema Prestazioni Elevate per Utenti con Profilo Tuning (Rule K - Power Policy)
   const hasTuningDaily = (facts.tuningProfiles || []).some((p) => p.stability === 'daily');
   const power = facts.diagnostics?.powerStatus;
   const isBatteryActive = power?.isOnBattery === true || power?.batterySaverActive === true;
   const isBatteryCapable = power?.powerArchitecture === 'battery_capable';
 
-  // Rule K: Non proporre mai Ultimate Performance su batteria, risparmio batteria attivo o portatili non collegati ad AC
   if (hasTuningDaily && !isBatteryActive && (!isBatteryCapable || power?.isOnAC === true)) {
-    const powerNote = isBatteryCapable && power?.isOnAC
-      ? ' Il sistema è un dispositivo portatile attualmente collegato alla presa elettrica fissa.'
-      : '';
-    recommendations.push({
-      id: 'opt-ultimate-performance',
-      title: 'Attiva Schema Prestazioni Eccellenti (Ultimate Performance)',
-      category: 'performance',
-      reason: `Il tuo sistema dispone di profili di tuning stabili ed è alimentato da rete fissa senza restrizioni di batteria.${powerNote}`,
-      evidence: isBatteryCapable
-        ? 'Profili tuning daily registrati e alimentazione AC attiva (batteria non attiva)'
-        : 'Profili di tuning daily registrati nel database',
-      expectedBenefit: 'Riduce le latenze di transizione dei core CPU favorendo il mantenimento delle frequenze operative sotto carico.',
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'AUTOMATIC',
-      actionId: 'enable-ultimate-performance',
-      actionDescription: 'Sblocco e attivazione tramite powercfg dello schema GUID Prestazioni Eccellenti',
-      verificationMethod: 'Interrogazione powercfg /getactivescheme con conferma dello schema abilitato',
-    });
+    const isLaptopOnAc = Boolean(isBatteryCapable && power?.isOnAC);
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-ultimate-performance',
+          category: 'performance',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'AUTOMATIC',
+          actionId: 'enable-ultimate-performance',
+        },
+        {
+          title: { key: 'opt_ult_perf_title' },
+          reason: {
+            key: isLaptopOnAc ? 'opt_ult_perf_reason_laptop_ac' : 'opt_ult_perf_reason_desktop',
+          },
+          evidence: {
+            key: isBatteryCapable ? 'opt_ult_perf_evidence_ac' : 'opt_ult_perf_evidence_desktop',
+          },
+          expectedBenefit: { key: 'opt_ult_perf_benefit' },
+          actionDescription: { key: 'opt_ult_perf_action' },
+          verificationMethod: { key: 'opt_ult_perf_verify' },
+        }
+      )
+    );
   }
 
-  // D. Triage Pressione Memoria RAM e Spazio di Commit (Rule B.2, J)
   const mem = facts.monitoring?.memory;
   const commit = facts.diagnostics?.memoryCommit;
   const isHighRam = mem && mem.totalBytes > 0 && mem.utilizationPercent >= 88;
@@ -899,73 +1163,109 @@ function evaluatePerformanceRecommendations(
 
   if (isHighRam || isHighCommit) {
     const ramPct = mem ? `${mem.utilizationPercent.toFixed(1)}%` : 'N/D';
-    const commitEvidence = commit && commit.availability === 'available'
-      ? `, Commit al ${commit.commitUtilizationPercent.toFixed(1)}% (${(commit.commitTotalBytes / (1024 * 1024 * 1024)).toFixed(1)} GB / ${(commit.commitLimitBytes / (1024 * 1024 * 1024)).toFixed(1)} GB)`
-      : '';
-    recommendations.push({
-      id: 'opt-ram-pressure-triage',
-      title: 'Ispezione Processi per Pressione Memoria RAM',
-      category: 'performance',
-      reason: isHighCommit
-        ? 'Lo spazio di commit o la memoria RAM fisica sono sotto pressione significativa. Il sistema ricorre attivamente al paging su disco.'
-        : 'La memoria fisica RAM è occupata per oltre l\'88%. Il sistema ricorre attivamente al paging su disco, riducendo la fluidità.',
-      evidence: `RAM al ${ramPct}${commitEvidence}`,
-      expectedBenefit: 'Identificazione e chiusura mirata di applicazioni o schede browser in memory-leak per prevenire micro-stuttering.',
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'READ_ONLY',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'open-taskmgr-memory',
-      actionDescription: 'Consultazione diagnostica dei processi a maggior assorbimento in Gestione Attività / Monitoraggio Risorse',
-      verificationMethod: 'Verifica telemetrica del rientro dell\'utilizzo RAM e commit al di sotto dell\'80%',
-    });
+    const hasCommit = Boolean(commit && commit.availability === 'available');
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-ram-pressure-triage',
+          category: 'performance',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'READ_ONLY',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'open-taskmgr-memory',
+        },
+        {
+          title: { key: 'opt_ram_triage_title' },
+          reason: {
+            key: isHighCommit ? 'opt_ram_triage_reason_commit' : 'opt_ram_triage_reason_ram',
+          },
+          evidence: hasCommit && commit
+            ? {
+                key: 'opt_ram_triage_evidence_commit',
+                params: {
+                  ramPct,
+                  commitPct: commit.commitUtilizationPercent.toFixed(1),
+                  commitTotalGb: (commit.commitTotalBytes / (1024 * 1024 * 1024)).toFixed(1),
+                  commitLimitGb: (commit.commitLimitBytes / (1024 * 1024 * 1024)).toFixed(1),
+                },
+              }
+            : { key: 'opt_ram_triage_evidence', params: { ramPct } },
+          expectedBenefit: { key: 'opt_ram_triage_benefit' },
+          actionDescription: { key: 'opt_ram_triage_action' },
+          verificationMethod: { key: 'opt_ram_triage_verify' },
+        }
+      )
+    );
   }
 
-  // E. Ispezione Periferiche con Errore Windows (Rule L & M)
-  const deviceProblems = (facts.diagnostics?.deviceProblems?.devicesWithProblems || [])
-    .filter((d) => d.severity === 'critical' || d.severity === 'warning');
+  const deviceProblems = (facts.diagnostics?.deviceProblems?.devicesWithProblems || []).filter(
+    (d) => d.severity === 'critical' || d.severity === 'warning'
+  );
 
   if (deviceProblems.length > 0) {
     const firstDev = deviceProblems[0];
     const devName = firstDev.friendlyName || firstDev.deviceId;
-    recommendations.push({
-      id: 'opt-device-fault-inspection',
-      title: `Ispezione Periferica con Errore Windows: ${devName}`,
-      category: 'system',
-      reason: `Windows ha arrestato o rilevato un problema hardware/driver su questa periferica (${firstDev.problemLabel}).`,
-      evidence: `${firstDev.problemLabel}: ${firstDev.problemDescription}`,
-      expectedBenefit: 'Identificazione del controller o driver difettoso per prevenire instabilità di sistema o crash BSOD.',
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'inspect-device-fault',
-      actionDescription: 'Apertura guidata di Gestione Dispositivi di Windows (devmgmt.msc) per visualizzare lo stato della periferica',
-      verificationMethod: 'Nuova scansione dei nodi hardware con azzeramento del codice di errore',
-      parameters: { deviceId: firstDev.deviceId },
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-device-fault-inspection',
+          category: 'system',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'inspect-device-fault',
+          parameters: { deviceId: firstDev.deviceId },
+        },
+        {
+          title: { key: 'opt_dev_fault_title', params: { device: devName } },
+          reason: {
+            key: 'opt_dev_fault_reason',
+            params: { problemLabel: firstDev.problemLabel },
+          },
+          evidence: { raw: `${firstDev.problemLabel}: ${firstDev.problemDescription}` },
+          expectedBenefit: { key: 'opt_dev_fault_benefit' },
+          actionDescription: { key: 'opt_dev_fault_action' },
+          verificationMethod: { key: 'opt_dev_fault_verify' },
+        }
+      )
+    );
   }
 
-  // F. Aggiornamento Software di Supporto e Runtime con WinGet
   if (facts.wingetUpdates && facts.wingetUpdates.length > 0) {
     const count = facts.wingetUpdates.length;
     const names = facts.wingetUpdates.slice(0, 2).map((u) => u.name).join(', ');
-    const extra = count > 2 ? ` e altri ${count - 2} pacchetti` : '';
-    recommendations.push({
-      id: 'opt-winget-updates',
-      title: `Aggiorna Software di Supporto e Runtime (${count} disponibili)`,
-      category: 'system',
-      reason: 'Sono disponibili nuove versioni ufficiali per runtime o applicazioni installate sul PC tramite il gestore pacchetti Microsoft WinGet.',
-      evidence: `${count} aggiornamenti rilevati (${names}${extra})`,
-      expectedBenefit: 'Aggiornamento di componenti runtime (es. VC++ Redistributable) con patch di compatibilità e sicurezza.',
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'ASSISTED',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'view-winget-updates',
-      actionDescription: 'Apertura della sezione Windows Tools per l\'ispezione e installazione degli aggiornamenti WinGet',
-      verificationMethod: 'Riesame WinGet con esito 0 aggiornamenti pendenti per i pacchetti selezionati',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-winget-updates',
+          category: 'system',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'ASSISTED',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'view-winget-updates',
+        },
+        {
+          title: { key: 'opt_winget_title', params: { count } },
+          reason: { key: 'opt_winget_reason' },
+          evidence:
+            count > 2
+              ? {
+                  key: 'opt_winget_evidence_extra',
+                  params: { count, names, extra: count - 2 },
+                }
+              : { key: 'opt_winget_evidence', params: { count, names } },
+          expectedBenefit: { key: 'opt_winget_benefit' },
+          actionDescription: { key: 'opt_winget_action' },
+          verificationMethod: { key: 'opt_winget_verify' },
+        }
+      )
+    );
   }
 }
 
@@ -977,29 +1277,38 @@ function evaluateThermalAndMaintenanceRecommendations(
   facts: SystemFactsInput,
   health: SystemHealthReport,
   recommendations: OptimizationRecommendation[],
-  _refDate: string
+  _refDate: string,
+  locale: SupportedLocale
 ): void {
-  // A. Deviazione da Personal Baseline per GPU
   const baselineFinding = health.findings.find((f) => f.id.startsWith('gpu-baseline-divergence'));
   if (baselineFinding) {
-    recommendations.push({
-      id: 'opt-cooling-baseline-divergence',
-      title: 'Ispeziona Flusso d\'Aria e Dissipazione GPU',
-      category: 'thermal',
-      reason: 'La scheda grafica lavora a temperature significativamente superiori rispetto al tuo riferimento "Daily" validato.',
-      evidence: baselineFinding.evidence,
-      expectedBenefit: 'Favorisce il ripristino delle temperature operative originarie, abbassa i giri ventola e previene il calo di clock della GPU.',
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'MANUAL',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'clean-filters',
-      actionDescription: 'Controllo ventole scheda grafica, pulizia dissipatore e orientamento flussi d\'aria del case',
-      verificationMethod: 'Verifica telemetrica sotto carico: rientro del delta termico entro 4°C dalla baseline',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-cooling-baseline-divergence',
+          category: 'thermal',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'MANUAL',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'clean-filters',
+        },
+        {
+          title: { key: 'opt_gpu_baseline_title' },
+          reason: { key: 'opt_gpu_baseline_reason' },
+          evidence: {
+            raw: baselineFinding.evidence,
+            descriptor: baselineFinding.descriptors?.evidence,
+          },
+          expectedBenefit: { key: 'opt_gpu_baseline_benefit' },
+          actionDescription: { key: 'opt_gpu_baseline_action' },
+          verificationMethod: { key: 'opt_gpu_baseline_verify' },
+        }
+      )
+    );
   }
 
-  // A2. Deviazione da Personal Baseline per CPU
   const dailyCpuProfile = (facts.tuningProfiles || []).find(
     (p) => p.category === 'cpu' && p.stability === 'daily' && p.temperatures?.load !== undefined
   );
@@ -1017,66 +1326,99 @@ function evaluateThermalAndMaintenanceRecommendations(
     const cpuTemp = cpu.packageTemperatureCelsius.value;
     const delta = cpuTemp - baselineCpuLoadTemp;
     if (delta >= 10) {
-      recommendations.push({
-        id: 'opt-cpu-baseline-divergence',
-        title: 'Ispeziona Dissipazione CPU da Baseline Personale',
-        category: 'thermal',
-        reason: 'Il processore sotto carico opera a temperature nettamente superiori rispetto al tuo profilo Daily di riferimento validato.',
-        evidence: `Carico CPU al ${cpu.utilizationPercent.value}%: ${cpuTemp}°C (+${delta.toFixed(0)}°C rispetto al riferimento Daily di ${baselineCpuLoadTemp}°C per "${dailyCpuProfile.name}")`,
-        expectedBenefit: 'Prevenzione del thermal throttling di picco, mantenimento delle frequenze turbo stabili e riduzione della rumorosità delle ventole.',
-        risk: 'NONE',
-        confidence: 'HIGH',
-        actionAvailability: 'MANUAL',
-        rollbackAvailability: 'NOT_APPLICABLE',
-        actionId: 'inspect-cpu-cooling',
-        actionDescription: 'Controllo serraggio dissipatore, portata pompa a liquido o regime ventole dissipatore aria',
-        verificationMethod: 'Nuovo ciclo di carico sostenuto con delta termico inferiore a 5°C rispetto al riferimento',
-        parameters: { currentTemp: cpuTemp, baselineTemp: baselineCpuLoadTemp, delta },
-      });
+      recommendations.push(
+        buildLocalizedRecommendation(
+          locale,
+          {
+            id: 'opt-cpu-baseline-divergence',
+            category: 'thermal',
+            risk: 'NONE',
+            confidence: 'HIGH',
+            actionAvailability: 'MANUAL',
+            rollbackAvailability: 'NOT_APPLICABLE',
+            actionId: 'inspect-cpu-cooling',
+            parameters: { currentTemp: cpuTemp, baselineTemp: baselineCpuLoadTemp, delta },
+          },
+          {
+            title: { key: 'opt_cpu_baseline_title' },
+            reason: { key: 'opt_cpu_baseline_reason' },
+            evidence: {
+              key: 'opt_cpu_baseline_evidence',
+              params: {
+                load: cpu.utilizationPercent.value,
+                currentTemp: cpuTemp,
+                delta: delta.toFixed(0),
+                baselineTemp: baselineCpuLoadTemp,
+                profileName: dailyCpuProfile.name,
+              },
+            },
+            expectedBenefit: { key: 'opt_cpu_baseline_benefit' },
+            actionDescription: { key: 'opt_cpu_baseline_action' },
+            verificationMethod: { key: 'opt_cpu_baseline_verify' },
+          }
+        )
+      );
     }
   }
 
-  // B. Sostituzione Pasta Termica Scaduta
   const pasteFinding = health.findings.find((f) => f.id === 'maint-thermal-paste-overdue');
   if (pasteFinding) {
-    recommendations.push({
-      id: 'opt-replace-thermal-paste',
-      title: 'Pianifica Sostituzione Pasta Termica',
-      category: 'maintenance',
-      reason: 'La pasta termica tra chip e dissipatore non viene sostituita da oltre 2 anni ed è soggetta ad essiccamento.',
-      evidence: pasteFinding.evidence,
-      expectedBenefit: 'Favorisce il ripristino dell\'efficienza termica (stimata tipicamente in 5-12°C in meno a parità di carico).',
-      risk: 'LOW',
-      confidence: 'HIGH',
-      actionAvailability: 'MANUAL',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'apply-thermal-paste',
-      actionDescription: 'Rimozione vecchia pasta con alcool isopropilico e applicazione di nuovo composto termico ad alta conducibilità',
-      verificationMethod: 'Registrazione dell\'intervento nel diario di cura e monitoraggio delle temperature sotto carico',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-replace-thermal-paste',
+          category: 'maintenance',
+          risk: 'LOW',
+          confidence: 'HIGH',
+          actionAvailability: 'MANUAL',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'apply-thermal-paste',
+        },
+        {
+          title: { key: 'opt_paste_title' },
+          reason: { key: 'opt_paste_reason' },
+          evidence: {
+            raw: pasteFinding.evidence,
+            descriptor: pasteFinding.descriptors?.evidence,
+          },
+          expectedBenefit: { key: 'opt_paste_benefit' },
+          actionDescription: { key: 'opt_paste_action' },
+          verificationMethod: { key: 'opt_paste_verify' },
+        }
+      )
+    );
   }
 
-  // C. Pulizia Filtri Antipolvere Scaduta
   const filterFinding = health.findings.find((f) => f.id === 'maint-filters-due');
   if (filterFinding) {
-    recommendations.push({
-      id: 'opt-clean-dust-filters',
-      title: 'Pulisci Filtri Antipolvere del Case',
-      category: 'maintenance',
-      reason: 'È trascorso oltre mezzo anno dall\'ultimo intervento di pulizia filtri.',
-      evidence: filterFinding.evidence,
-      expectedBenefit: 'Aumenta la portata d\'aria fresca verso i componenti riducendo il rumore delle ventole.',
-      risk: 'NONE',
-      confidence: 'HIGH',
-      actionAvailability: 'MANUAL',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'clean-filters',
-      actionDescription: 'Smontaggio e rimozione meccanica della polvere dai filtri anteriore, inferiore e superiore del case',
-      verificationMethod: 'Registrazione dell\'intervento nel diario e miglioramento della temperatura interna',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-clean-dust-filters',
+          category: 'maintenance',
+          risk: 'NONE',
+          confidence: 'HIGH',
+          actionAvailability: 'MANUAL',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'clean-filters',
+        },
+        {
+          title: { key: 'opt_filters_title' },
+          reason: { key: 'opt_filters_reason' },
+          evidence: {
+            raw: filterFinding.evidence,
+            descriptor: filterFinding.descriptors?.evidence,
+          },
+          expectedBenefit: { key: 'opt_filters_benefit' },
+          actionDescription: { key: 'opt_filters_action' },
+          verificationMethod: { key: 'opt_filters_verify' },
+        }
+      )
+    );
   }
 
-  // D. Termiche Anomale GPU in Idle (Inattività)
   const gpus = facts.monitoring?.gpus || [];
   const primaryGpu = gpus.find((g) => g.isDiscrete) || gpus[0];
   if (
@@ -1089,21 +1431,31 @@ function evaluateThermalAndMaintenanceRecommendations(
   ) {
     const idleTemp = primaryGpu.coreTemperatureCelsius.value;
     const idleLoad = primaryGpu.utilizationPercent.value;
-    recommendations.push({
-      id: 'opt-gpu-idle-thermals',
-      title: `Verifica Ventilazione e Temperatura Idle GPU: ${primaryGpu.name}`,
-      category: 'thermal',
-      reason: 'La scheda grafica registra temperature elevate a riposo, senza carichi 3D o di calcolo attivi.',
-      evidence: `GPU in idle (carico ${idleLoad}%): temperatura a riposo di ${idleTemp}°C (atteso < 50°C)`,
-      expectedBenefit: 'Abbattimento del calore residuo nel case, prevenzione dell\'invecchiamento dei condensatori e riduzione dei consumi in standby.',
-      risk: 'NONE',
-      confidence: 'MEDIUM',
-      actionAvailability: 'MANUAL',
-      rollbackAvailability: 'NOT_APPLICABLE',
-      actionId: 'inspect-gpu-idle',
-      actionDescription: 'Verifica della modalità Zero-RPM, pulizia feritoie di espulsione posteriore e verifica assenza processi fantasma in stato P0',
-      verificationMethod: 'Temperatura GPU stabilizzata sotto i 50°C a computer inattivo',
-    });
+    recommendations.push(
+      buildLocalizedRecommendation(
+        locale,
+        {
+          id: 'opt-gpu-idle-thermals',
+          category: 'thermal',
+          risk: 'NONE',
+          confidence: 'MEDIUM',
+          actionAvailability: 'MANUAL',
+          rollbackAvailability: 'NOT_APPLICABLE',
+          actionId: 'inspect-gpu-idle',
+        },
+        {
+          title: { key: 'opt_gpu_idle_title', params: { gpu: primaryGpu.name } },
+          reason: { key: 'opt_gpu_idle_reason' },
+          evidence: {
+            key: 'opt_gpu_idle_evidence',
+            params: { load: idleLoad, temp: idleTemp },
+          },
+          expectedBenefit: { key: 'opt_gpu_idle_benefit' },
+          actionDescription: { key: 'opt_gpu_idle_action' },
+          verificationMethod: { key: 'opt_gpu_idle_verify' },
+        }
+      )
+    );
   }
 }
 
@@ -1149,7 +1501,12 @@ function sortRecommendationsByPriority(recs: OptimizationRecommendation[]): void
   const getWeight = (rec: OptimizationRecommendation): number => {
     const id = rec.id;
     if (priorityWeight[id] !== undefined) {
-      if (id === 'opt-clean-shader-cache' && (rec.reason.includes('4101') || rec.reason.includes('timeout'))) {
+      if (
+        id === 'opt-clean-shader-cache' &&
+        (rec.descriptors?.reason?.key === 'opt_shader_tdr_reason' ||
+          rec.reason.includes('4101') ||
+          rec.reason.includes('timeout'))
+      ) {
         return 75;
       }
       return priorityWeight[id];

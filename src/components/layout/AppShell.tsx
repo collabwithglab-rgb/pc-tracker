@@ -1,43 +1,34 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { GlobalModalsHost } from './GlobalModalsHost';
 import { DashboardPage } from '../../pages/DashboardPage';
 import { CurrentRigPage } from '../../pages/CurrentRigPage';
 import { ArchivePage } from '../../pages/ArchivePage';
 import { ComponentDetailPage } from '../../pages/ComponentDetailPage';
-import { UpgradesPage } from '../../pages/UpgradesPage';
-import { StatsPage } from '../../pages/StatsPage';
-import { MaintenancePage } from '../../pages/MaintenancePage';
 import { SettingsPage } from '../../pages/SettingsPage';
-import { TimeTravelPage } from '../../pages/TimeTravelPage';
-import { MarketplacePage } from '../../pages/MarketplacePage';
-import { WikiPage } from '../../pages/WikiPage';
 import { usePCStore } from '../../store';
 import { useTranslation } from '../../locales';
-import {
-  ComponentFormModal,
-  DeleteConfirmModal,
-  InstallModal,
-  UninstallModal,
-  ReplaceModal,
-  SaleModal,
-  ExtraExpenseModal,
-  GiftModal,
-  DisposalModal,
-  MovementSelectorModal,
-  UpgradeWizardModal,
-  ListingGeneratorModal,
-} from '../components';
-import { CheckpointModal, PostUpgradePromptModal } from '../checkpoint';
-import { QuickSetupModal } from '../quickSetup';
-import { ImportBackupModal } from '../backup';
-import { RigExportModal } from '../export';
-import { MaintenanceEntryModal, TuningProfileModal } from '../maintenance';
-import { Toast } from '../common/Toast';
-import { WhatsNewModal } from '../common/WhatsNewModal';
-import { UpdatePromptModal } from '../common/UpdatePromptModal';
-import { CommandPaletteModal } from '../commandPalette';
-import { RigComparisonModal } from '../comparison';
+
+// Code-splitting (ARCH-06): Detailed-only sections are lazy-loaded on demand
+const UpgradesPage = lazy(() =>
+  import('../../pages/UpgradesPage').then((m) => ({ default: m.UpgradesPage }))
+);
+const StatsPage = lazy(() =>
+  import('../../pages/StatsPage').then((m) => ({ default: m.StatsPage }))
+);
+const MaintenancePage = lazy(() =>
+  import('../../pages/MaintenancePage').then((m) => ({ default: m.MaintenancePage }))
+);
+const TimeTravelPage = lazy(() =>
+  import('../../pages/TimeTravelPage').then((m) => ({ default: m.TimeTravelPage }))
+);
+const MarketplacePage = lazy(() =>
+  import('../../pages/MarketplacePage').then((m) => ({ default: m.MarketplacePage }))
+);
+const WikiPage = lazy(() =>
+  import('../../pages/WikiPage').then((m) => ({ default: m.WikiPage }))
+);
 import {
   Component,
   ComponentCategory,
@@ -687,6 +678,7 @@ export const AppShell: React.FC = () => {
           onExtraExpense={(comp) => handleOpenExpenseModal(comp)}
           onGift={(comp) => handleOpenGiftModal(comp)}
           onDisposal={(comp) => handleOpenDisposalModal(comp)}
+          onOpenListingModal={(comp) => setListingTargetComponent(comp)}
         />
       );
     }
@@ -840,299 +832,162 @@ export const AppShell: React.FC = () => {
           onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
           hasUpdateAvailable={updateInfo.available}
         />
-        <main className="app-main-content">{renderContent()}</main>
+        <main className="app-main-content">
+          <Suspense
+            fallback={
+              <div className="strata-lazy-fallback" role="status" aria-live="polite">
+                <div className="strata-lazy-spinner" aria-hidden="true" />
+                <span>{t('care_maint_loading')}</span>
+              </div>
+            }
+          >
+            {renderContent()}
+          </Suspense>
+        </main>
       </div>
 
-      {/* Selettore Globale Operazioni "+ Nuovo Movimento" */}
-      <MovementSelectorModal
-        isOpen={isMovementSelectorOpen}
-        onClose={handleCloseMovementSelector}
-        onSelectUpgrade={handleSelectUpgradeFromSelector}
-        onSuccessPurchase={(created) => {
-          handleSelectComponent(created.id, currentSection);
-        }}
-        onOpenWikiGuide={handleOpenWikiArticle}
+      <GlobalModalsHost
+        currentSection={currentSection}
+        selectedComponentId={selectedComponentId}
+        onClearSelectedComponent={() => setSelectedComponentId(null)}
+        onSelectComponent={handleSelectComponent}
+        onNavigate={(section) => handleNavigate(section)}
         onNavigateToCare={() => handleNavigate({ section: 'maintenance' })}
-      />
-
-      {/* Modale Registrazione Vendita */}
-      <SaleModal
-        isOpen={isSaleModalOpen}
-        onClose={() => {
-          setIsSaleModalOpen(false);
-          setSalePreSelectedComponent(null);
-        }}
-        preSelectedComponent={salePreSelectedComponent}
-      />
-
-      {/* Modale Registrazione Spesa Extra */}
-      <ExtraExpenseModal
-        isOpen={isExpenseModalOpen}
-        onClose={() => {
-          setIsExpenseModalOpen(false);
-          setExpensePreSelectedComponent(null);
-        }}
-        preSelectedComponent={expensePreSelectedComponent}
-      />
-
-      {/* Modale Registrazione Regalo */}
-      <GiftModal
-        isOpen={isGiftModalOpen}
-        onClose={() => {
-          setIsGiftModalOpen(false);
-          setGiftPreSelectedComponent(null);
-        }}
-        preSelectedComponent={giftPreSelectedComponent}
-      />
-
-      {/* Modale Registrazione Smaltimento */}
-      <DisposalModal
-        isOpen={isDisposalModalOpen}
-        onClose={() => {
-          setIsDisposalModalOpen(false);
-          setDisposalPreSelectedComponent(null);
-        }}
-        preSelectedComponent={disposalPreSelectedComponent}
-      />
-
-      {/* Modale Creazione Componente */}
-      <ComponentFormModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={(created) => {
-          handleSelectComponent(created.id, currentSection);
-        }}
-      />
-
-      {/* Modale Modifica Componente */}
-      <ComponentFormModal
-        isOpen={Boolean(componentToEdit)}
-        onClose={() => setComponentToEdit(null)}
-        componentToEdit={componentToEdit}
-      />
-
-      {/* Modale Conferma Eliminazione Componente */}
-      <DeleteConfirmModal
-        isOpen={Boolean(componentToDelete)}
-        onClose={() => setComponentToDelete(null)}
-        component={componentToDelete}
-        onDeleted={() => {
-          if (selectedComponentId === componentToDelete?.id) {
-            setSelectedComponentId(null);
-          }
-        }}
-      />
-
-      {/* Modale Installazione nel PC */}
-      <InstallModal
-        isOpen={isInstallModalOpen}
-        onClose={() => {
-          setIsInstallModalOpen(false);
-          setInstallTargetCategory(null);
-          setInstallPreSelectedComponent(null);
-        }}
-        preSelectedComponent={installPreSelectedComponent}
-        targetCategory={installTargetCategory}
-      />
-
-      {/* Modale Rimozione / Smontaggio dal PC */}
-      <UninstallModal
-        isOpen={Boolean(componentToUninstall)}
-        onClose={() => setComponentToUninstall(null)}
-        component={componentToUninstall}
-      />
-
-      {/* Modale Sostituzione Rapida */}
-      <ReplaceModal
-        isOpen={Boolean(replaceTarget)}
-        onClose={() => setReplaceTarget(null)}
-        oldComponent={replaceTarget?.component || null}
-        lastInstallEvent={replaceTarget?.lastInstallEvent}
-      />
-
-      {/* Modale Wizard Upgrade / Cambio Generazionale */}
-      <UpgradeWizardModal
-        isOpen={isUpgradeWizardOpen}
-        onClose={() => {
-          setIsUpgradeWizardOpen(false);
-          setUpgradeWizardPreSelectedOldComponent(null);
-          setIsUpgradeOpenedFromSelector(false);
-        }}
-        onBack={
-          isUpgradeOpenedFromSelector
-            ? () => {
-                setIsUpgradeWizardOpen(false);
-                setIsUpgradeOpenedFromSelector(false);
-                setIsMovementSelectorOpen(true);
-              }
-            : undefined
-        }
-        preSelectedOldComponent={upgradeWizardPreSelectedOldComponent}
-        onSuccess={(createdUpgrade) => {
-          handleNavigate('upgrades');
-          setCompletedUpgrade(createdUpgrade);
-          setIsPostUpgradePromptOpen(true);
-        }}
-      />
-
-      {/* Prompt Suggerimento Checkpoint Post-Upgrade */}
-      <PostUpgradePromptModal
-        isOpen={isPostUpgradePromptOpen}
-        onClose={() => {
-          setIsPostUpgradePromptOpen(false);
-          setCompletedUpgrade(null);
-        }}
-        onConfirmSave={() => {
-          setIsPostUpgradeCheckpointModalOpen(true);
-        }}
-        upgradeTitle={t('appshell_checkpoint_default_upgrade_generic')}
-      />
-
-      {/* Modale Checkpoint Post-Upgrade */}
-      <CheckpointModal
-        isOpen={isPostUpgradeCheckpointModalOpen}
-        onClose={() => {
-          setIsPostUpgradeCheckpointModalOpen(false);
-          setCompletedUpgrade(null);
-        }}
-        initialName={
-          completedUpgrade
-            ? t('appshell_checkpoint_default_upgrade_dated', { date: completedUpgrade.date })
-            : t('appshell_checkpoint_default_upgrade_generic')
-        }
-        position={completedUpgrade ? { date: completedUpgrade.date, boundary: 'end_of_day' } : undefined}
-        relatedUpgradeId={completedUpgrade?.id}
-        trigger="suggested_upgrade"
-      />
-
-      {/* Modale Quick Setup Intelligente (Onboarding & Rilevamento Hardware) */}
-      <QuickSetupModal
-        isOpen={isQuickSetupOpen}
-        onClose={() => setIsQuickSetupOpen(false)}
-        onCompleted={() => {
-          setCurrentSection('current-rig');
-        }}
-        onImportBackup={triggerImportFlow}
-        onOpenWikiGuide={handleOpenWikiArticle}
-      />
-
-      {/* Modale Esportazione & Condivisione Scheda PC (Gemini AI, Discord, WhatsApp, PDF) */}
-      <RigExportModal
-        isOpen={isRigExportOpen}
-        onClose={() => setIsRigExportOpen(false)}
-        installedComponents={getInstalledComponents()}
-        rigName={settings.rigName}
-        rigDescription={settings.rigDescription}
-        buildYear={settings.buildYear}
-        currentRigCost={currentRigCost}
+        onOpenWikiArticle={handleOpenWikiArticle}
+        onTriggerImportFlow={triggerImportFlow}
+        onExecuteCommand={handleExecuteCommand}
         onNotify={(type, text) => showNotification(type, text)}
-      />
-
-      {/* Modale Unificato Ripristino Backup JSON */}
-      <ImportBackupModal
-        isOpen={isImportModalOpen}
-        onClose={() => {
-          setIsImportModalOpen(false);
-          setImportPreviewData(null);
-        }}
-        onConfirm={handleConfirmImport}
-        previewData={importPreviewData}
-        fileName={importFileName}
-        currentCounts={{
+        settings={settings}
+        components={components}
+        events={events}
+        installedComponents={getInstalledComponents()}
+        currentRigCost={currentRigCost}
+        counts={{
           components: components.length,
           events: events.length,
           upgrades: upgrades.length,
           checkpoints: checkpoints.length,
         }}
+        getComponentComputed={getComponentComputed}
+        getComponentWarranty={getComponentWarranty}
+        isMovementSelectorOpen={isMovementSelectorOpen}
+        onCloseMovementSelector={handleCloseMovementSelector}
+        onSelectUpgradeFromSelector={handleSelectUpgradeFromSelector}
+        isSaleModalOpen={isSaleModalOpen}
+        salePreSelectedComponent={salePreSelectedComponent}
+        onCloseSaleModal={() => {
+          setIsSaleModalOpen(false);
+          setSalePreSelectedComponent(null);
+        }}
+        isExpenseModalOpen={isExpenseModalOpen}
+        expensePreSelectedComponent={expensePreSelectedComponent}
+        onCloseExpenseModal={() => {
+          setIsExpenseModalOpen(false);
+          setExpensePreSelectedComponent(null);
+        }}
+        isGiftModalOpen={isGiftModalOpen}
+        giftPreSelectedComponent={giftPreSelectedComponent}
+        onCloseGiftModal={() => {
+          setIsGiftModalOpen(false);
+          setGiftPreSelectedComponent(null);
+        }}
+        isDisposalModalOpen={isDisposalModalOpen}
+        disposalPreSelectedComponent={disposalPreSelectedComponent}
+        onCloseDisposalModal={() => {
+          setIsDisposalModalOpen(false);
+          setDisposalPreSelectedComponent(null);
+        }}
+        isCreateModalOpen={isCreateModalOpen}
+        onCloseCreateModal={() => setIsCreateModalOpen(false)}
+        componentToEdit={componentToEdit}
+        onCloseEditModal={() => setComponentToEdit(null)}
+        componentToDelete={componentToDelete}
+        onCloseDeleteModal={() => setComponentToDelete(null)}
+        isInstallModalOpen={isInstallModalOpen}
+        installTargetCategory={installTargetCategory}
+        installPreSelectedComponent={installPreSelectedComponent}
+        onCloseInstallModal={() => {
+          setIsInstallModalOpen(false);
+          setInstallTargetCategory(null);
+          setInstallPreSelectedComponent(null);
+        }}
+        componentToUninstall={componentToUninstall}
+        onCloseUninstallModal={() => setComponentToUninstall(null)}
+        replaceTarget={replaceTarget}
+        onCloseReplaceModal={() => setReplaceTarget(null)}
+        isUpgradeWizardOpen={isUpgradeWizardOpen}
+        isUpgradeOpenedFromSelector={isUpgradeOpenedFromSelector}
+        upgradeWizardPreSelectedOldComponent={upgradeWizardPreSelectedOldComponent}
+        onCloseUpgradeWizard={() => {
+          setIsUpgradeWizardOpen(false);
+          setUpgradeWizardPreSelectedOldComponent(null);
+          setIsUpgradeOpenedFromSelector(false);
+        }}
+        onBackFromUpgradeWizardToSelector={() => {
+          setIsUpgradeWizardOpen(false);
+          setIsUpgradeOpenedFromSelector(false);
+          setIsMovementSelectorOpen(true);
+        }}
+        onUpgradeSuccess={(createdUpgrade) => {
+          handleNavigate('upgrades');
+          setCompletedUpgrade(createdUpgrade);
+          setIsPostUpgradePromptOpen(true);
+        }}
+        isPostUpgradePromptOpen={isPostUpgradePromptOpen}
+        onClosePostUpgradePrompt={() => {
+          setIsPostUpgradePromptOpen(false);
+          setCompletedUpgrade(null);
+        }}
+        onConfirmSavePostUpgradeCheckpoint={() => {
+          setIsPostUpgradeCheckpointModalOpen(true);
+        }}
+        isPostUpgradeCheckpointModalOpen={isPostUpgradeCheckpointModalOpen}
+        completedUpgrade={completedUpgrade}
+        onClosePostUpgradeCheckpointModal={() => {
+          setIsPostUpgradeCheckpointModalOpen(false);
+          setCompletedUpgrade(null);
+        }}
+        isQuickSetupOpen={isQuickSetupOpen}
+        onCloseQuickSetup={() => setIsQuickSetupOpen(false)}
+        onQuickSetupCompleted={() => setCurrentSection('current-rig')}
+        isRigExportOpen={isRigExportOpen}
+        onCloseRigExport={() => setIsRigExportOpen(false)}
+        isImportModalOpen={isImportModalOpen}
+        importPreviewData={importPreviewData}
+        importFileName={importFileName}
         isImporting={isImporting}
+        onCloseImportModal={() => {
+          setIsImportModalOpen(false);
+          setImportPreviewData(null);
+        }}
+        onConfirmImport={handleConfirmImport}
+        fileInputRef={fileInputRef}
+        onFileSelect={handleFileSelect}
+        listingTargetComponent={listingTargetComponent}
+        listingReceiptCount={listingReceiptCount}
+        onCloseListingModal={() => setListingTargetComponent(null)}
+        isWhatsNewOpen={isWhatsNewOpen}
+        onCloseWhatsNew={() => setIsWhatsNewOpen(false)}
+        onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
+        updateInfo={updateInfo}
+        isUpdatePromptOpen={isUpdatePromptOpen}
+        onCloseUpdatePrompt={() => setIsUpdatePromptOpen(false)}
+        updateInstallState={updateInstallState}
+        onInstallUpdate={handleInstallUpdateFromPrompt}
+        onSkipUpdateVersion={handleSkipUpdateVersion}
+        isCommandPaletteOpen={isCommandPaletteOpen}
+        onCloseCommandPalette={() => setIsCommandPaletteOpen(false)}
+        isManualCheckpointOpen={isManualCheckpointOpen}
+        onCloseManualCheckpoint={() => setIsManualCheckpointOpen(false)}
+        isComparisonModalOpen={isComparisonModalOpen}
+        comparisonSourceA={comparisonSourceA}
+        comparisonSourceB={comparisonSourceB}
+        onCloseComparisonModal={() => setIsComparisonModalOpen(false)}
+        isGlobalMaintenanceModalOpen={isGlobalMaintenanceModalOpen}
+        onCloseGlobalMaintenanceModal={() => setIsGlobalMaintenanceModalOpen(false)}
+        isGlobalTuningModalOpen={isGlobalTuningModalOpen}
+        onCloseGlobalTuningModal={() => setIsGlobalTuningModalOpen(false)}
       />
-
-      {/* Input File nascosto per fallback Web */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".json,application/json"
-        onChange={handleFileSelect}
-        style={{ display: 'none' }}
-      />
-
-      {/* Modale Generatore Annunci di Vendita Marketplace (Subito, eBay, Vinted, Prompt IA) */}
-      {listingTargetComponent && getComponentComputed(listingTargetComponent.id) && (
-        <ListingGeneratorModal
-          isOpen={Boolean(listingTargetComponent)}
-          onClose={() => setListingTargetComponent(null)}
-          component={listingTargetComponent}
-          computed={getComponentComputed(listingTargetComponent.id)!}
-          events={events.filter((e) => e.componentId === listingTargetComponent.id)}
-          warranty={getComponentWarranty(listingTargetComponent.id)}
-          receiptCount={listingReceiptCount}
-        />
-      )}
-
-      {/* Modale Novità dell'Aggiornamento (What's New / Mini-Wiki) */}
-      <WhatsNewModal
-        isOpen={isWhatsNewOpen}
-        onClose={() => setIsWhatsNewOpen(false)}
-        initialVersion={APP_VERSION}
-        onOpenWikiArticle={(articleId) => handleOpenWikiArticle(articleId)}
-      />
-
-      {/* Modale Avviso Aggiornamento Disponibile all'Avvio */}
-      {updateInfo.available && (
-        <UpdatePromptModal
-          isOpen={isUpdatePromptOpen}
-          onClose={() => setIsUpdatePromptOpen(false)}
-          updateInfo={updateInfo}
-          onInstallUpdate={handleInstallUpdateFromPrompt}
-          downloading={updateInstallState.downloading}
-          percent={updateInstallState.percent}
-          error={updateInstallState.error}
-          onSkipVersion={handleSkipUpdateVersion}
-          onOpenChangelog={() => setIsWhatsNewOpen(true)}
-          onOpenWikiArticle={(articleId) => handleOpenWikiArticle(articleId)}
-        />
-      )}
-
-      {/* Command Palette Globale (Ctrl+K) */}
-      <CommandPaletteModal
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-        onExecuteCommand={handleExecuteCommand}
-        components={components}
-        getComputed={getComponentComputed}
-      />
-
-      {/* Modale Creazione Checkpoint Manuale da Command Palette */}
-      <CheckpointModal
-        isOpen={isManualCheckpointOpen}
-        onClose={() => setIsManualCheckpointOpen(false)}
-        initialName={t('appshell_checkpoint_default_manual')}
-        trigger="manual"
-      />
-
-      {/* Modale Confronto Configurazioni Hardware (Rig Comparison) */}
-      <RigComparisonModal
-        isOpen={isComparisonModalOpen}
-        onClose={() => setIsComparisonModalOpen(false)}
-        initialSourceA={comparisonSourceA}
-        initialSourceB={comparisonSourceB}
-        onOpenComponentDetail={handleSelectComponent}
-      />
-
-      {/* Modale Inserimento Manutenzione da Command Palette Globale */}
-      <MaintenanceEntryModal
-        isOpen={isGlobalMaintenanceModalOpen}
-        onClose={() => setIsGlobalMaintenanceModalOpen(false)}
-      />
-
-      {/* Modale Inserimento Tuning da Command Palette Globale */}
-      <TuningProfileModal
-        isOpen={isGlobalTuningModalOpen}
-        onClose={() => setIsGlobalTuningModalOpen(false)}
-      />
-
-      {/* Notifiche Toast */}
-      <Toast />
     </div>
   );
 };

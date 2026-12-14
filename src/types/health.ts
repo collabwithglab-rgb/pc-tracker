@@ -21,6 +21,7 @@ import { MaintenanceEntry } from './maintenance';
 import { TuningProfile } from './tuning';
 import { Component } from './component';
 import { SystemDiagnosticsSnapshot, CorrelationStrength } from './diagnostics';
+import { LocalizedTextDescriptor } from './i18n';
 
 export type HealthSeverity = 'INFO' | 'GOOD' | 'ATTENTION' | 'WARNING' | 'CRITICAL';
 
@@ -47,6 +48,11 @@ export interface AbsorbedFindingEvidence {
   explanation: string;
   recommendedActionId?: string;
   metadata?: Record<string, string | number | boolean>;
+  descriptors?: {
+    title?: LocalizedTextDescriptor;
+    evidence?: LocalizedTextDescriptor;
+    explanation?: LocalizedTextDescriptor;
+  };
 }
 
 /**
@@ -61,6 +67,12 @@ export interface HealthFindingCorrelationEvidence {
   eventEvidence: string;
   explanation: string;
   absorbedFinding?: AbsorbedFindingEvidence;
+  descriptors?: {
+    title?: LocalizedTextDescriptor;
+    hardwareEvidence?: LocalizedTextDescriptor;
+    eventEvidence?: LocalizedTextDescriptor;
+    explanation?: LocalizedTextDescriptor;
+  };
 }
 
 export interface HealthFinding {
@@ -74,6 +86,11 @@ export interface HealthFinding {
   recommendedActionId?: string;    // Riferimento all'azione raccomandata
   metadata?: Record<string, string | number | boolean>;
   correlations?: HealthFindingCorrelationEvidence[]; // Evidenze di correlazione diagnostica (Tranche 8D-3)
+  descriptors?: {
+    title?: LocalizedTextDescriptor;
+    evidence?: LocalizedTextDescriptor;
+    explanation?: LocalizedTextDescriptor;
+  };
 }
 
 export interface SystemFactsInput {
@@ -121,6 +138,10 @@ export interface DiagnosticChannel {
   status: DiagnosticChannelStatus;
   source?: string;
   details?: string;
+  descriptors?: {
+    label?: LocalizedTextDescriptor;
+    details?: LocalizedTextDescriptor;
+  };
 }
 
 export type DiagnosticCoverageLevel = 'full' | 'partial' | 'minimal';
@@ -137,6 +158,7 @@ export interface DiagnosticCoverage {
   availableChannels: number;
   channels: DiagnosticChannel[];
   summary: string;
+  summaryDescriptor?: LocalizedTextDescriptor;
   hasHardwareGaps: boolean;         // true se ci sono canali non coperti
 }
 

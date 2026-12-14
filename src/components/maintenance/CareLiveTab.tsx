@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Cpu,
   Zap,
-  HardDrive,
   Play,
   Pause,
   RefreshCw,
@@ -12,6 +11,7 @@ import {
   Info,
   Sparkles,
 } from 'lucide-react';
+import { StorageVolumesList } from './StorageVolumesList';
 import {
   useLiveMonitoring,
   isMetricAvailable,
@@ -494,47 +494,7 @@ export const CareLiveTab: React.FC = () => {
 
       {/* 4. STORAGE VOLUMES & SYSTEM INFO */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--space-lg)' }}>
-        {/* Storage volumes */}
-        <div className="card care-telemetry-card">
-          <div className="care-telemetry-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
-              <HardDrive size={18} color="var(--accent-emerald)" />
-              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>{t('care_live_storage_title')}</h3>
-            </div>
-            <span className="badge badge-subtle">{t('care_live_storage_count', { count: storage.length })}</span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)', marginTop: 'var(--space-sm)' }}>
-            {storage.map((d) => {
-              const freeGb = (d.freeBytes / (1024 * 1024 * 1024)).toFixed(0);
-              const totalGb = (d.totalBytes / (1024 * 1024 * 1024)).toFixed(0);
-              const usage = d.utilizationPercent;
-
-              return (
-                <div key={d.driveLetter} style={{ padding: 'var(--space-xs) 0', borderBottom: '1px solid var(--border-subtle)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 'var(--space-2xs)' }}>
-                    <div>
-                      <strong style={{ color: 'var(--text-primary)' }}>{d.driveLetter}</strong>{' '}
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>({d.label || 'Volume'} • {d.fileSystem})</span>
-                    </div>
-                    <span style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)' }}>
-                      {t('care_live_storage_free_of', { free: freeGb, total: totalGb })}
-                    </span>
-                  </div>
-                  <div className="care-progress-track">
-                    <div
-                      className="care-progress-fill"
-                      style={{
-                        width: `${Math.min(100, Math.max(0, usage))}%`,
-                        backgroundColor: usage >= 85 ? 'var(--accent-ruby)' : usage >= 75 ? 'var(--accent-amber)' : 'var(--accent-emerald)',
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <StorageVolumesList drives={storage} variant="compact" />
 
         {/* System info */}
         <div className="card care-telemetry-card">

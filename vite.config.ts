@@ -17,5 +17,23 @@ export default defineConfig({
   optimizeDeps: {
     entries: ['index.html'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+            return 'vendor-react';
+          }
+          if (id.includes('node_modules/lucide-react')) {
+            return 'vendor-icons';
+          }
+          if (id.includes('/src/locales/') && id.endsWith('.json')) {
+            return 'locales-bundle';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   envPrefix: ['VITE_', 'TAURI_ENV_*'],
 });
