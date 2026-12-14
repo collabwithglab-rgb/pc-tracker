@@ -476,6 +476,33 @@ export const WIKI_ARTICLES_ES: WikiArticle[] = [
       { label: 'Abrir Configuración y Copias de Seguridad', targetSection: 'settings', iconName: 'Settings' },
     ],
   },
+  {
+    id: 'ai-hub-and-mcp-bridge',
+    title: 'Ecosistema IA y Live MCP Bridge (Antigravity, Claude Code, Codex)',
+    category: 'backup-privacy',
+    badge: 'TUTORIAL',
+    readTime: '3 min',
+    summary: 'Cómo usar "Pregunta a tu IA", el AI Workspace local y el Bridge MCP en Vivo bajo estricta seguridad Human-in-the-Loop.',
+    content: [
+      'PC Tracker ofrece 3 modos progresivos para colaborar con ChatGPT, Gemini, Claude y agentes de código locales sin claves API ni nube obligatoria:',
+      '• Fase 1 — Pregunta a tu IA: genera un prompt contextual con estado compacto y escaneo de hardware, luego pega la respuesta para revisar la Vista Previa Diff (AiChangeSet v1) antes de guardar en IndexedDB.',
+      '• Fase 2 — AI Workspace Local: sincroniza AGENTS.md, CLAUDE.md, JSON Schema, context/*.json e inbox/ en una carpeta autorizada para archivos *.pctracker-patch.json.',
+      '• Fase 3 — Live MCP Bridge (pc-tracker.exe --mcp-server): conecta Antigravity, Claude Code o Codex directamente por Named Pipe local de Windows por usuario (CERO puertos TCP). Las 5 herramientas Tier 1 son de solo lectura, mientras que propose_changeset (Tier 2) y propose_windows_action (Tier 3) siempre exigen confirmación explícita en PC Tracker.',
+    ],
+    steps: [
+      'Abre Asistente IA y Agentes desde la barra lateral (o Ctrl+K → Asistente IA) y entra en la pestaña "Live MCP".',
+      'Verifica que el servidor Named Pipe esté activo y copia el fragmento 1-click para Antigravity, Claude Code o Codex.',
+      'Cuando el agente proponga un parche o acción de Windows, revisa siempre la Vista Previa Diff o la cola de confirmación antes de aplicar.',
+    ],
+    tips: [
+      'Los recibos del Vault y los Puntos de Control históricos nunca se modifican mediante parches de IA. Puedes desactivar el Bridge MCP cuando quieras en Configuración o en la pestaña Live MCP.',
+    ],
+    keywords: ['ia', 'mcp', 'bridge', 'named pipe', 'antigravity', 'claude code', 'codex', 'aichangeset', 'human in the loop'],
+    actionLinks: [
+      { label: 'Abrir Configuración y Bridge', targetSection: 'settings', iconName: 'Settings' },
+      { label: 'Abrir Cuidado del PC', targetSection: 'maintenance', iconName: 'Wrench' },
+    ],
+  },
 
   // --- PREGUNTAS FRECUENTES (FAQ) ---
   {

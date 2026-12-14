@@ -14,5 +14,6 @@ This repository uses [`AGENTS.md`](AGENTS.md) as the shared coding-agent map and
 - **IndexedDB Single Source of Truth** (`src/storage/indexedDB.ts`): never add static `status` fields or duplicate domain records in `localStorage`.
 - **Vanilla CSS only**: zero Tailwind/MUI/Bootstrap; centralize styles in `src/styles/components.css`.
 - **6-Locale i18n Parity & Ratchet**: every new user-facing string goes into all 6 files (`src/locales/{it,en,es,fr,de,zh}.json`); zero hardcoded Italian strings in new `src/` files.
+- **Live MCP Bridge Safety (`src-tauri/src/mcp_bridge.rs`, `mcp_server.rs`)**: Named Pipe IPC is strictly restricted to the current Windows user SID (`PIPE_REJECT_REMOTE_CLIENTS`, zero TCP ports); Tier 1 tools are read-only, while Tier 2 (`propose_changeset`) and Tier 3 (`propose_windows_action`) strictly require in-app Human-in-the-Loop confirmation.
 - **Privacy Gate**: zero `.json`/`.csv` files in `public/` or `dist/`.
 - **Verification**: always pass `npm run build`, `npm test`, `npm run audit:privacy`, and (if Rust touched) `cargo test --manifest-path src-tauri/Cargo.toml`.

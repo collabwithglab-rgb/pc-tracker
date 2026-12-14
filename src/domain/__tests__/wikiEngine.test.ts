@@ -246,8 +246,15 @@ describe('Wiki Engine & Knowledge Base Suite', () => {
       });
     }
 
-    // Verify native distinct titles across all 6 languages on representative articles
-    for (const sampleId of ['first-rig-setup', 'the-four-financial-metrics', 'windows-tools-explained', 'glossary-undervolt']) {
+    // Verify native distinct titles across all 6 languages on representative articles (including AI & Live MCP Bridge)
+    for (const sampleId of [
+      'first-rig-setup',
+      'the-four-financial-metrics',
+      'windows-tools-explained',
+      'glossary-undervolt',
+      'ai-hub-and-mcp-bridge',
+      'release-v1.0.2',
+    ]) {
       const titles = locales.map((loc) => getAllWikiArticles(loc).find((a) => a.id === sampleId)!.title);
       expect(new Set(titles).size, `Expected 6 distinct localized titles for ${sampleId}`).toBe(6);
     }

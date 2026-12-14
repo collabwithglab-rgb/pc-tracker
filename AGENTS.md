@@ -24,14 +24,14 @@ Non-negotiable invariants:
 | Area | Path | Responsibility |
 | :--- | :--- | :--- |
 | **Domain Types** | `src/types/` | Strict TS contracts (`component`, `events`, `upgrade`, `database`, `checkpoint`, `maintenance`, `tuning`, `scheduler`, `diagnostics`, `aiIntegration`) |
-| **Pure Engines** | `src/domain/` | `financialEngine`, `lifecycleEngine`, `historyEngine`, `upgradeEngine`, `validators`, `healthEngine`, `optimizationEngine`, `maintenanceSchedulerEngine`, `rigExportEngine`, `careReportExportEngine`, `aiContextEngine`, `aiPatchEngine`, `aiWorkspaceEngine` |
+| **Pure Engines** | `src/domain/` | `financialEngine`, `lifecycleEngine`, `historyEngine`, `upgradeEngine`, `validators`, `healthEngine`, `optimizationEngine`, `maintenanceSchedulerEngine`, `rigExportEngine`, `careReportExportEngine`, `aiContextEngine`, `aiPatchEngine`, `aiWorkspaceEngine`, `mcpBridgeEngine` |
 | **Persistence** | `src/storage/` | `indexedDB.ts` (ACID transactions), `storageService.ts` (settings normalization + atomic commits), `backupService.ts` (versioned JSON/CSV), `migrations.ts` |
 | **Reactive Store** | `src/store/PCContext.tsx` | React Context binding IndexedDB state, derived metrics, scheduler reminders, and atomic actions |
-| **Native Adapters** | `src/services/` | `desktopService`, `hardwareDetectionService`, `windowsToolsService`, `diagnosticsService`, `monitoringService`, `aiWorkspaceService`, `updaterService` |
-| **UI Components** | `src/components/` | `ai/` (AI Assistant Hub), `layout/` (`AppShell`, `Header`, `Sidebar`, `GlobalModalsHost`), `quickSetup/`, `export/`, `backup/`, `maintenance/`, `settings/`, `components/`, `common/` |
+| **Native Adapters** | `src/services/` | `desktopService`, `hardwareDetectionService`, `windowsToolsService`, `diagnosticsService`, `monitoringService`, `aiWorkspaceService`, `mcpBridgeService`, `updaterService` |
+| **UI Components** | `src/components/` | `ai/` (AI Assistant Hub + Live MCP Bridge), `layout/` (`AppShell`, `Header`, `Sidebar`, `GlobalModalsHost`), `quickSetup/`, `export/`, `backup/`, `maintenance/`, `settings/`, `components/`, `common/` |
 | **Pages** | `src/pages/` | 10 routes (`DashboardPage`, `CurrentRigPage`, `ArchivePage`, `SettingsPage`, plus lazy-loaded `TimeTravelPage`, `UpgradesPage`, `MarketplacePage`, `StatsPage`, `MaintenancePage`, `WikiPage`) |
 | **i18n (6 Locales)** | `src/locales/` | `registry.ts`, `translator.ts`, `currencyRegistry.ts`, and 1:1 parity JSONs (`it`, `en`, `es`, `fr`, `de`, `zh`) |
-| **Rust / Win32 Core** | `src-tauri/src/` | `lib.rs` (32 Tauri commands), `hardware.rs`, `windows_tools.rs`, `diagnostics.rs`, `monitoring.rs` |
+| **Rust / Win32 Core** | `src-tauri/src/` | `lib.rs` (38 Tauri commands), `main.rs` (`--mcp-server` entrypoint), `hardware.rs`, `windows_tools.rs`, `diagnostics.rs`, `monitoring.rs`, `mcp_bridge.rs` (Named Pipe IPC), `mcp_server.rs` (MCP JSON-RPC 2.0 `stdio`) |
 | **AI Skills** | `.agent/skills/` | Task-specific engineering playbooks for domain, Win32 Tauri, and AI Patch authoring |
 
 ---
@@ -67,4 +67,4 @@ Consult the matching playbook in `.agent/skills/` before implementing features i
 - `.agent/skills/pc-tracker-tauri-win32/SKILL.md` — Modifying Rust Win32 commands, telemetry, or Tauri permissions.
 - `.agent/skills/pc-tracker-ai-patch/SKILL.md` — Authoring/extending `AiChangeSet v1` patches and AI Workspace workflows.
 
-See [`docs/ai-integration.md`](docs/ai-integration.md) for the complete AI integration architecture (Zero-Friction Prompt+Import, Coding Agent Workspace Bridge, and Phase 3 MCP roadmap).
+See [`docs/ai-integration.md`](docs/ai-integration.md) for the complete AI integration architecture (Zero-Friction Prompt+Import, Coding Agent Workspace Bridge, and Phase 3 Live Local MCP Bridge via `--mcp-server` + Windows Named Pipe).

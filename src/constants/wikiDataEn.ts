@@ -476,6 +476,33 @@ export const WIKI_ARTICLES_EN: WikiArticle[] = [
       { label: 'Open Settings & Backup', targetSection: 'settings', iconName: 'Settings' },
     ],
   },
+  {
+    id: 'ai-hub-and-mcp-bridge',
+    title: 'AI Ecosystem & Live MCP Bridge (Antigravity, Claude Code, Codex)',
+    category: 'backup-privacy',
+    badge: 'TUTORIAL',
+    readTime: '3 min',
+    summary: 'How to use "Ask Your AI", the local AI Workspace, and the Live MCP Bridge under strict Human-in-the-Loop safety.',
+    content: [
+      'PC Tracker offers 3 progressive ways to collaborate with ChatGPT, Gemini, Claude, and local coding agents with zero mandatory API keys and zero cloud storage:',
+      '• Phase 1 — Ask Your AI: generate a context-rich prompt with compact rig state and live hardware scan, then paste the reply to inspect a deterministic Diff Preview (AiChangeSet v1) before atomic IndexedDB commit.',
+      '• Phase 2 — Local AI Workspace: sync AGENTS.md, CLAUDE.md, JSON Schema, context/*.json, and inbox/ to an authorized folder for *.pctracker-patch.json exchanges.',
+      '• Phase 3 — Live MCP Bridge (pc-tracker.exe --mcp-server): connect Antigravity, Claude Code, or Codex directly over a per-user Windows Named Pipe (ZERO TCP ports). All 5 Tier 1 tools are strictly read-only, while propose_changeset (Tier 2) and propose_windows_action (Tier 3) always wait for explicit confirmation inside PC Tracker.',
+    ],
+    steps: [
+      'Open AI Assistant & Agents from the sidebar (or Ctrl+K → AI Assistant) and switch to the "Live MCP" tab.',
+      'Verify that the local Named Pipe listener is active and copy the 1-click config snippet for Antigravity, Claude Code, or Codex.',
+      'Whenever an agent proposes a database patch or Windows action, review the Diff Preview or confirmation queue before applying.',
+    ],
+    tips: [
+      'Attached Receipt Vault files and frozen Checkpoints are never modified by AI patches. You can toggle the Live MCP Bridge off at any time in Settings or inside the Live MCP tab.',
+    ],
+    keywords: ['ai', 'mcp', 'bridge', 'named pipe', 'antigravity', 'claude code', 'codex', 'aichangeset', 'human in the loop'],
+    actionLinks: [
+      { label: 'Open Settings & Bridge', targetSection: 'settings', iconName: 'Settings' },
+      { label: 'Open PC Care Center', targetSection: 'maintenance', iconName: 'Wrench' },
+    ],
+  },
 
   // --- FAQ ---
   {

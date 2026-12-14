@@ -319,7 +319,7 @@ function buildWorkspaceAgentsMd(): string {
     '1. **NEVER access or edit WebView2 IndexedDB binaries directly** on disk.',
     '2. **NEVER invent hardware models, prices, purchase dates, or serial numbers.** Always read `context/` first and ask the user when values are missing.',
     '3. **NEVER execute destructive or UAC-elevated Windows actions silently** (TRIM, DISM, reboot to UEFI, registry modifications). Suggest them clearly to the user instead.',
-    '4. **ALL database proposals MUST be written as `*.pctracker-patch.json` files inside `inbox/`**, strictly valid against `schema/ai-changeset.schema.json`.',
+    '4. **ALL database proposals MUST be written as `*.pctracker-patch.json` files inside `inbox/`**, strictly valid against `schema/ai-changeset.schema.json` (or submitted via the live `pc-tracker` MCP server tool `propose_changeset` when Live MCP Bridge is connected).',
     '5. The user reviews every diff item inside PC Tracker before atomic commit to IndexedDB. Receipt attachments are always protected.',
     '',
     '## Workspace Layout',

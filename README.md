@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/collabwithglab-rgb/pc-tracker?color=38bdf8&label=Release&logo=windows)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)
 [![CI](https://github.com/collabwithglab-rgb/pc-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/collabwithglab-rgb/pc-tracker/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1203%20Vitest%20%7C%2056%20Rust%20passed-10b981.svg)](https://github.com/collabwithglab-rgb/pc-tracker)
+[![Tests](https://img.shields.io/badge/tests-1216%20Vitest%20%7C%2067%20Rust%20passed-10b981.svg)](https://github.com/collabwithglab-rgb/pc-tracker)
 [![Locales](https://img.shields.io/badge/locales-6%20(IT%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20ZH)-38bdf8.svg)](src/locales/)
 [![TypeScript](https://img.shields.io/badge/typescript-strict%20100%25-3178c6.svg)](https://www.typescriptlang.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4.svg?logo=windows)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)
@@ -17,7 +17,7 @@
 
 Get the latest signed Windows installer (`.exe`) directly from the official GitHub release:
 
-👉 **[Download PC Tracker v1.0.1 (Latest Release)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)**
+👉 **[Download PC Tracker v1.0.2 (Latest Release)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)**
 
 - **Zero Admin Rights Required**: Installs cleanly into `%LOCALAPPDATA%` with a multi-language NSIS installer (`IT`, `EN`, `ES`, `FR`, `DE`, `ZH`).
 - **Cryptographically Signed Auto-Updates**: Background update checks verified via **Minisign Ed25519** signatures.
@@ -59,12 +59,38 @@ PC Tracker is built from the ground up to work seamlessly both for users who con
 - **Human-in-the-Loop Inbox Review & Global Drag-and-Drop**: Scan `inbox/` directly inside PC Tracker (or drag and drop any `*.pctracker-patch.json` anywhere onto the app window), inspect the exact diff, confirm atomic apply, and automatically archive processed patches to `inbox/applied/`.
 - **Tailored 1-Click Agent Prompts**: Copy pre-crafted starter prompts specifically formatted for **Antigravity**, **Claude Code**, and **Codex**.
 
-### 3. Repository AI Maps for Contributors
+### 3. Live Local MCP Bridge (`stdio` + Windows Named Pipe — Phase 3)
+Connect **Antigravity**, **Claude Code**, or **Codex** directly to a running PC Tracker instance in real time — **zero external Node.js installation required** (the MCP `stdio` server is built straight into `pc-tracker.exe --mcp-server`):
+- **Per-User Isolated Named Pipe IPC (`src-tauri/src/mcp_bridge.rs`)**: Listens on a local per-user Windows Named Pipe (`\\.\pipe\pc-tracker-mcp-<user>`) protected by a Windows user SID Security Descriptor and `PIPE_REJECT_REMOTE_CLIENTS` (**zero open TCP ports**). Toggle ON/OFF anytime from **AI Hub → Live MCP** or **Settings**.
+- **7 MCP Tools Across 3 Human-in-the-Loop Security Tiers**:
+  - **Tier 1 (Read-Only)**: `get_rig_summary`, `list_components`, `run_hardware_detection`, `get_diagnostics_snapshot` (with optional `includeExtendedProbes`), and `get_monitoring_snapshot`. Binary receipt blobs are never exposed.
+  - **Tier 2 (Staged Write)**: `propose_changeset` — validates and queues an `AiChangeSet v1` patch, automatically surfacing the in-app **Diff Preview** for explicit user confirmation and atomic ACID commit to IndexedDB. **Zero silent DB writes.**
+  - **Tier 3 (System / UAC Tools)**: `propose_windows_action` — queues an allowlisted PC Care maintenance action with technical rationale in the Live MCP queue for explicit user confirmation. **Never executes UAC or system tools silently.**
+- **1-Click Client Registration (`AI Hub → Live MCP`)**:
+  - **Antigravity** (`~/.gemini/antigravity/mcp_config.json`) & **Claude Code** (`.mcp.json` / `claude mcp add`):
+    ```json
+    {
+      "mcpServers": {
+        "pc-tracker": {
+          "command": "%LOCALAPPDATA%\\PC Tracker\\pc-tracker.exe",
+          "args": ["--mcp-server"]
+        }
+      }
+    }
+    ```
+  - **Codex** (`~/.codex/config.toml` / `codex mcp add`):
+    ```toml
+    [mcp_servers.pc-tracker]
+    command = "%LOCALAPPDATA%\\PC Tracker\\pc-tracker.exe"
+    args = ["--mcp-server"]
+    ```
+
+### 4. Repository AI Maps for Contributors
 Developing or customizing PC Tracker with an AI coding agent? The repository ships with built-in architectural maps and playbooks:
 - [`AGENTS.md`](AGENTS.md) & [`CLAUDE.md`](CLAUDE.md) — Fast repository map, core invariants, and verification gates.
 - [`GEMINI.md`](GEMINI.md) — Primary architectural constitution and design decisions.
 - [`.agent/skills/`](.agent/skills/) — Dedicated engineering skills (`pc-tracker-domain`, `pc-tracker-tauri-win32`, `pc-tracker-ai-patch`).
-- [`docs/ai-integration.md`](docs/ai-integration.md) — Full AI integration architecture, safety boundaries, BYOK trade-off analysis, and Phase 3 MCP design.
+- [`docs/ai-integration.md`](docs/ai-integration.md) — Full AI integration architecture, safety boundaries, BYOK trade-off analysis, and Phase 3 Live MCP Bridge specification.
 
 ---
 
@@ -72,14 +98,16 @@ Developing or customizing PC Tracker with an AI coding agent? The repository shi
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────┐
-│                            PC TRACKER v1.0 ECOSYSTEM                           │
+│                           PC TRACKER v1.0.2 ECOSYSTEM                          │
 ├─────────────────────────────────┬──────────────────────────────────────────────┤
 │ 🤖 AI Assistant Hub             │ Zero-key prompts, AiChangeSet v1 Diff & ACID │
+│ 🔌 Live Local MCP Bridge        │ --mcp-server stdio + per-user Named Pipe IPC │
 │ 🧩 Coding Agent Workspace       │ 1-click folder sync + inbox/ for AI agents   │
 │ 🪟 Dual-Layer UI Mode           │ Overview (4 core views) ↔ Detailed (10 views)│
-│ 🖥️ My Current Rig               │ Visual slot build, quick swap, active days   │
+│ 📊 Pure SVG Analytics Charts    │ History timeline (Cum./Yearly) & Rig Donut   │
+│ 🖥️ My Current Rig               │ 2-row deck, spotlight, 2x2 workbench & PSU   │
 │ 💰 4-Metric Financial Engine    │ Purchased, Recovered, Net Cost, Active Rig   │
-│ ⏳ Time Travel & Checkpoints    │ Point-in-Time rig reconstruction & snapshots │
+│ ⏳ Time Travel & Checkpoints    │ Frosted transport console & frozen snapshots │
 │ ⚡ Power Budget & PSU Sizing     │ Real-time TDP, 12V headroom & PCIe cables    │
 │ 🧾 Receipt Vault & Warranty     │ In-IndexedDB Blob storage & expiry counters  │
 │ 🛒 Marketplace Generator        │ 1-click listings for eBay, Subito, Vinted    │
@@ -90,8 +118,9 @@ Developing or customizing PC Tracker with an AI coding agent? The repository shi
 └─────────────────────────────────┴──────────────────────────────────────────────┘
 ```
 
-### 1. 🖥️ My Current Rig & Hardware Lifecycle
-- Organized visual slots across Core (CPU, Motherboard, RAM, GPU), Storage & Cooling, Power & Chassis, and Displays & Peripherals.
+### 1. 🖥️ My Current Rig, SVG Analytics & Hardware Lifecycle
+- **Pure SVG Dashboard Storytelling**: Interactive zero-dependency SVG charts showing your PC's financial history (*Cumulative* & *Yearly* modes across Purchased, Net Cost, Rig Value, and Sales Recovered with upgrade milestones) paired with a Current Rig Cost Breakdown Donut chart.
+- **Refined 2-Row Rig Deck**: Balanced spotlight + spec sheet + 2x2 workbench layout with compact Power Budget gauge, organized visual slots across Core, Storage & Cooling, Power & Chassis, and Displays & Peripherals.
 - Tracks exact active installation days per component and supports atomic component swaps (`UNINSTALL` old + `INSTALL` new) and generational upgrade wizards.
 
 ### 2. 💰 4-Metric Disambiguated Financial Engine
@@ -100,9 +129,10 @@ Developing or customizing PC Tracker with an AI coding agent? The repository shi
 3. **Historical Net Cost**: True lifetime out-of-pocket spend (`Total Purchased - Total Recovered`).
 4. **Current Rig Cost**: Historical acquisition cost of only the components currently mounted inside your case.
 
-### 3. ⏳ Time Travel & Immutable Checkpoints
-- **Dynamic Time Travel**: Jump to any historical date (`YYYY-MM-DD`) to deterministically reconstruct the exact PC configuration you had on that day.
+### 3. ⏳ Time Travel, Immutable Checkpoints & Cross-Page Frosted Glass
+- **Dynamic Time Travel**: Jump to any historical date (`YYYY-MM-DD`) using the unified frosted-glass transport console to deterministically reconstruct the exact PC configuration you had on that day.
 - **Frozen Checkpoints**: Capture immutable milestone snapshots (*"RTX 4090 Upgrade"*, *"2026 Workstation"*) with transparent discrepancy detection if historical events are edited later.
+- **Unified Glass Design System**: Clean translucent surfaces (zero vertical left accent stripes) across Component Detail, Archive, Statistics, Marketplace, Mini-Wiki, and Settings.
 
 ### 4. ⚡ Power Budget, 🧾 Receipt Vault, 🛒 Marketplace & ⚖️ Rig Comparison
 - **Power Budget & PSU Headroom**: Aggregate TDP estimation, PSU load zone indicators (Optimal 50–70%, Safe 70–85%, Warning >85%), and 8-pin / 12V-2x6 connector checks.
@@ -148,8 +178,8 @@ Powered by direct Rust Win32 FFI bindings with zero background bloat and automat
 
 ## 🌐 Internationalization (100% 6-Locale Coverage) & Multi-Currency
 
-- **6 Complete Native Languages**: **Italian (`it`)**, **English (`en`)**, **Spanish (`es`)**, **French (`fr`)**, **German (`de`)**, and **Simplified Chinese (`zh`)** — **4,090 keys per language** with automated **100% 1:1 key and `{param}` parity tests** across UI, pure domain engines, diagnostics, CSV exports, and modals.
-- **Native 6-Language Mini-Wiki & Changelog**: All **12 Wiki categories**, **31 built-in knowledge base articles**, and every historical **What's New** release guide are natively translated in all 6 languages with zero English fallback.
+- **6 Complete Native Languages**: **Italian (`it`)**, **English (`en`)**, **Spanish (`es`)**, **French (`fr`)**, **German (`de`)**, and **Simplified Chinese (`zh`)** — **4,189 keys per language** with automated **100% 1:1 key and `{param}` parity tests** across UI, pure domain engines, diagnostics, CSV exports, and modals.
+- **Native 6-Language Mini-Wiki & Changelog**: All **12 Wiki categories**, **32 built-in knowledge base articles** (including the AI & Live MCP Bridge guide), and every historical **What's New** release guide are natively translated in all 6 languages with zero English fallback.
 - **Zero-Hardcoded String Ratchet (`{}`)**: Automated Vitest guard (`hardcodedStringsBaseline.json` at `0 files / 0 lines`) prevents hardcoded user-facing strings from ever re-entering the codebase.
 - **Multi-Currency Formatting**: Switch seamlessly between **EUR (€)**, **USD ($)**, **GBP (£)**, **CHF**, **CAD**, **AUD**, **JPY (¥)**, and custom currencies with instant UI updates.
 
@@ -168,9 +198,10 @@ Powered by direct Rust Win32 FFI bindings with zero background bloat and automat
 
 ---
 
-## 🗺️ Roadmap — Coming Next (`v1.1+`)
+## 🗺️ Future Horizons (`v1.1+`)
 
-- **In Progress — Phase 3: Live Local MCP Bridge (`stdio` + Windows Named Pipe)**: A lightweight local MCP server allowing authorized coding agents (**Antigravity**, **Claude Code**, **Codex**) to query live Win32 telemetry, read diagnostics, and stage validated `AiChangeSet v1` proposals directly in real time — while preserving mandatory in-app Human-in-the-Loop approval for every state mutation and elevated Windows tool. See [`docs/ai-integration.md`](docs/ai-integration.md) for the technical blueprint.
+- **All 3 Core AI Phases Delivered in `v1.0.2`**: Phase 1 (Zero-Friction "Ask Your AI"), Phase 2 (Local AI Workspace), and Phase 3 (Live Local MCP Bridge via `stdio` + Windows Named Pipe) are now 100% live and tested.
+- **Optional Local LLM / BYOK Exploration (Post-1.0)**: Any future optional direct inference integration will remain strictly opt-in, starting with local-first runners (`Ollama` / `LM Studio` on `localhost`) and Windows DPAPI key protection (see [`docs/ai-integration.md`](docs/ai-integration.md)).
 
 ---
 
@@ -179,8 +210,8 @@ Powered by direct Rust Win32 FFI bindings with zero background bloat and automat
 - **Desktop Shell & Native Core**: [Tauri 2](https://v2.tauri.app/) (Rust Win32 FFI + Microsoft Edge WebView2 on Windows).
 - **Frontend**: React 18 + TypeScript (`strict: true`) + Vite 6 + Vanilla CSS + [Lucide React](https://lucide.dev/).
 - **Automated Quality Gates**:
-  - **Vitest**: 1,203 unit & integration tests across domain engines, ACID storage, AI patch validation, 6-locale parity (dictionaries, changelogs & Mini-Wiki), zeroed string ratchet, and UI contracts.
-  - **Cargo Test**: 56 native Rust tests covering Win32 FFI, telemetry parsing, and registry decoders.
+  - **Vitest**: **1,216** unit & integration tests across 98 suites covering domain engines, ACID storage, AI patch validation, Live MCP Bridge config/service adapters, 6-locale parity (4,189 keys, changelogs & Mini-Wiki), zeroed string ratchet, and UI contracts.
+  - **Cargo Test**: **67** native Rust tests covering Win32 FFI, telemetry parsing, registry decoders, per-user SID Named Pipe IPC, and end-to-end JSON-RPC 2.0 MCP server flows.
   - **Type Safety & Privacy**: Zero `tsc --noEmit` errors and clean `npm run audit:privacy`.
 
 ---

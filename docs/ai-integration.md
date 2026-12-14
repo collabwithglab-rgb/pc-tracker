@@ -40,12 +40,14 @@ Poiché IndexedDB risiede all'interno di WebView2 (storage binario opaco/bloccat
   - `inbox/` (drop-box dove l'agente salva `*.pctracker-patch.json`) e `inbox/applied/`.
 - In-app l'utente sceglie **Antigravity / Claude Code / Codex**, copia percorso + prompt in 1 click e usa **Controlla `inbox/`** (o Drag & Drop del file `.pctracker-patch.json` sulla finestra) per aprire la stessa Anteprima Diff & conferma atomica del Pilastro 1.
 
-#### C. Evoluzione Futura — Fase 3: Bridge MCP Locale (`stdio` + Named Pipe IPC)
-Per interazione live in tempo reale senza export manuale del workspace:
-- Server MCP locale (`stdio`) registrabile su Antigravity, Claude Code e Codex, collegato all'istanza Tauri via Windows Named Pipe locale (`\\.\pipe\pc-tracker-...`).
-- **Tier 1 (Read-Only)**: `get_rig_summary`, `list_components`, `run_hardware_detection`, `get_diagnostics_snapshot`, `get_monitoring_snapshot`.
-- **Tier 2 (Staged Write)**: `propose_changeset` → mette in coda una proposta nell'app attivando la modale di Anteprima & Conferma.
-- **Tier 3 (System/UAC Tools)**: mai esecuzione silenziosa; solo `propose_windows_action` che guida l'utente nella conferma UAC dentro PC Tracker.
+#### C. Live Local MCP Bridge (`stdio` + Named Pipe IPC) (Implementato — Fase 3)
+Per interazione live in tempo reale senza export manuale del workspace né dipendenze Node.js esterne:
+- **Server MCP `stdio` integrato nel binario nativo (`pc-tracker.exe --mcp-server`)**: gestito in `src-tauri/src/mcp_server.rs`, compatibile out-of-the-box anche nell'installazione desktop NSIS su **Antigravity** (`mcp_config.json`), **Claude Code** (`.mcp.json` / `claude mcp add`) e **Codex** (`config.toml` / `codex mcp add`).
+- **Windows Named Pipe Locale con Isolamento per Utente (`src-tauri/src/mcp_bridge.rs`)**: l'istanza Tauri attiva espone una pipe locale per-user (`\\.\pipe\pc-tracker-mcp-<user>`) protetta da Security Descriptor SDDL limitato esclusivamente al SID dell'utente Windows corrente e `SYSTEM`, con flag `PIPE_REJECT_REMOTE_CLIENTS` e `FILE_FLAG_FIRST_PIPE_INSTANCE` (**ZERO porte TCP aperte**). Disattivabile istantaneamente tramite `AppSettings.mcpBridgeEnabled` (in Impostazioni e nella tab **Live MCP**).
+- **7 Tool MCP a 3 Tier di Sicurezza**:
+  - **Tier 1 (Read-Only)**: `get_rig_summary`, `list_components`, `run_hardware_detection`, `get_diagnostics_snapshot` (con flag opzionale `includeExtendedProbes`), `get_monitoring_snapshot`. Le ricevute binarie non vengono mai esposte.
+  - **Tier 2 (Staged Write — Human-in-the-Loop)**: `propose_changeset` → sanifica chiavi prototype-pollution, valida lo scheletro `AiChangeSet v1`, accoda la proposta in memoria ed emette `mcp://proposal-received` aprendo in PC Tracker la modale **Anteprima Diff & Conferma atomica** (`applyAiPatchAtomic`). **ZERO scritture silenziose su IndexedDB.**
+  - **Tier 3 (System / UAC Tools — Human-in-the-Loop)**: `propose_windows_action` → valida contro allowlist esplicita di 14 azioni `windows_tools.rs` + motivo tecnico, accoda la richiesta ed emette `mcp://windows-action-proposed` guidando l'utente alla conferma esplicita (doppia conferma + UAC) dentro PC Tracker. **MAI** esecuzione silenziosa.
 
 ### Pilastro 3 — Valutazione BYOK (Posticipato / Opzionale — Fase 4+)
 - Non incluso nelle fasi iniziali perché introduce attrito (chiavi API a consumo), complessità di sicurezza (le chiavi non devono mai stare in chiaro in IndexedDB/localStorage ma cifrate con Windows DPAPI in Rust + CSP dedicata) e traffico HTTP verso provider terzi.

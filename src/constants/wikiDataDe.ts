@@ -476,6 +476,33 @@ export const WIKI_ARTICLES_DE: WikiArticle[] = [
       { label: 'Einstellungen & Backup öffnen', targetSection: 'settings', iconName: 'Settings' },
     ],
   },
+  {
+    id: 'ai-hub-and-mcp-bridge',
+    title: 'KI-Ökosystem & Live MCP Bridge (Antigravity, Claude Code, Codex)',
+    category: 'backup-privacy',
+    badge: 'TUTORIAL',
+    readTime: '3 Min.',
+    summary: 'So nutzt du „Frag deine KI“, den lokalen AI Workspace und die Live MCP Bridge sicher mit Human-in-the-Loop-Freigabe.',
+    content: [
+      'PC Tracker bietet 3 aufeinander aufbauende Wege zur Zusammenarbeit mit ChatGPT, Gemini, Claude und lokalen Coding-Agenten – ganz ohne API-Keys oder Cloud-Zwang:',
+      '• Phase 1 — Frag deine KI: Erzeuge einen kontextbezogenen Prompt samt kompaktem Rig-Status und Hardware-Scan und prüfe die Antwort in der deterministischen Diff-Vorschau (AiChangeSet v1) vor dem atomaren IndexedDB-Commit.',
+      '• Phase 2 — Lokaler AI Workspace: Synchronisiere AGENTS.md, CLAUDE.md, JSON-Schema, context/*.json und inbox/ in einen freigegebenen Ordner für *.pctracker-patch.json-Dateien.',
+      '• Phase 3 — Live MCP Bridge (pc-tracker.exe --mcp-server): Verbinde Antigravity, Claude Code oder Codex direkt über eine auf deinen Windows-Benutzer beschränkte Named Pipe (KEINE TCP-Ports). Alle 5 Tier-1-Tools sind strikt schreibgeschützt, während propose_changeset (Tier 2) und propose_windows_action (Tier 3) immer deine explizite Bestätigung in PC Tracker erfordern.',
+    ],
+    steps: [
+      'Öffne KI-Assistent & Agenten über die Seitenleiste (oder Strg+K → KI-Assistent) und wähle den Tab „Live MCP“.',
+      'Prüfe, ob die lokale Named Pipe aktiv ist, und kopiere das 1-Klick-Snippet für Antigravity, Claude Code oder Codex.',
+      'Prüfe bei jedem Vorschlag für ein Patch oder eine Windows-Aktion stets die Diff-Vorschau bzw. Bestätigungsliste vor der Ausführung.',
+    ],
+    tips: [
+      'Belege im Receipt Vault und historische Checkpoints werden durch KI-Patches niemals verändert. Du kannst die Live MCP Bridge jederzeit in den Einstellungen oder im Tab Live MCP deaktivieren.',
+    ],
+    keywords: ['ki', 'ai', 'mcp', 'bridge', 'named pipe', 'antigravity', 'claude code', 'codex', 'aichangeset', 'human in the loop'],
+    actionLinks: [
+      { label: 'Einstellungen & Bridge öffnen', targetSection: 'settings', iconName: 'Settings' },
+      { label: 'PC-Pflege öffnen', targetSection: 'maintenance', iconName: 'Wrench' },
+    ],
+  },
 
   // --- FAQ ---
   {

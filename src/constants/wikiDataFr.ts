@@ -476,6 +476,33 @@ export const WIKI_ARTICLES_FR: WikiArticle[] = [
       { label: 'Ouvrir Paramètres & Sauvegarde', targetSection: 'settings', iconName: 'Settings' },
     ],
   },
+  {
+    id: 'ai-hub-and-mcp-bridge',
+    title: 'Écosystème IA & Live MCP Bridge (Antigravity, Claude Code, Codex)',
+    category: 'backup-privacy',
+    badge: 'TUTORIAL',
+    readTime: '3 min',
+    summary: 'Comment utiliser « Demandez à votre IA », l’AI Workspace local et le Live MCP Bridge sous contrôle Human-in-the-Loop.',
+    content: [
+      'PC Tracker propose 3 modes progressifs pour collaborer avec ChatGPT, Gemini, Claude et les agents de code locaux sans clé API ni cloud requis :',
+      '• Phase 1 — Demandez à votre IA : générez un prompt contextuel incluant l’état compact et le scan matériel, puis collez la réponse pour vérifier l’aperçu Diff (AiChangeSet v1) avant validation atomique sur IndexedDB.',
+      '• Phase 2 — AI Workspace Local : synchronisez AGENTS.md, CLAUDE.md, schéma JSON, context/*.json et inbox/ dans un dossier autorisé pour échanger des fichiers *.pctracker-patch.json.',
+      '• Phase 3 — Live MCP Bridge (pc-tracker.exe --mcp-server) : connectez directement Antigravity, Claude Code ou Codex via un Named Pipe Windows restreint à votre utilisateur (ZÉRO port TCP). Les 5 outils Tier 1 sont en lecture seule, tandis que propose_changeset (Tier 2) et propose_windows_action (Tier 3) attendent toujours votre confirmation explicite dans PC Tracker.',
+    ],
+    steps: [
+      'Ouvrez Assistant IA & Agents depuis la barre latérale (ou Ctrl+K → Assistant IA) puis sélectionnez l’onglet « Live MCP ».',
+      'Vérifiez que le serveur Named Pipe local est actif et copiez la configuration 1-clic pour Antigravity, Claude Code ou Codex.',
+      'Lorsqu’un agent propose un patch ou une action Windows, vérifiez toujours l’aperçu Diff ou la file de confirmation avant d’exécuter.',
+    ],
+    tips: [
+      'Les justificatifs du Coffre-fort et les Points de contrôle historiques ne sont jamais modifiés par les patchs IA. Vous pouvez désactiver le Bridge MCP à tout moment depuis Paramètres ou l’onglet Live MCP.',
+    ],
+    keywords: ['ia', 'mcp', 'bridge', 'named pipe', 'antigravity', 'claude code', 'codex', 'aichangeset', 'human in the loop'],
+    actionLinks: [
+      { label: 'Ouvrir Paramètres & Bridge', targetSection: 'settings', iconName: 'Settings' },
+      { label: 'Ouvrir Maintenance PC', targetSection: 'maintenance', iconName: 'Wrench' },
+    ],
+  },
 
   // --- FAQ ---
   {

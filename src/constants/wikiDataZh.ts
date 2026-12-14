@@ -476,6 +476,33 @@ export const WIKI_ARTICLES_ZH: WikiArticle[] = [
       { label: '打开设置与备份', targetSection: 'settings', iconName: 'Settings' },
     ],
   },
+  {
+    id: 'ai-hub-and-mcp-bridge',
+    title: 'AI 生态与本地实时 MCP 桥接（Antigravity / Claude Code / Codex）',
+    category: 'backup-privacy',
+    badge: 'TUTORIAL',
+    readTime: '3 分钟',
+    summary: '如何在严格遵守人工确认（Human-in-the-Loop）安全边界下使用“询问你的 AI”、本地 AI 工作区和实时 MCP 桥接。',
+    content: [
+      'PC Tracker 提供 3 种渐进式集成方案，无需强制 API Key 或云端账号即可与 ChatGPT、Gemini、Claude 及本地编程代理协作：',
+      '• 第 1 阶段 — 询问你的 AI：一键生成包含精简配置状态与实时硬件扫描的上下文提示词，粘贴 AI 回复后通过确定性差异预览（AiChangeSet v1）确认再原子写入 IndexedDB。',
+      '• 第 2 阶段 — 本地 AI 工作区：在授权本地文件夹生成 AGENTS.md、CLAUDE.md、JSON Schema、context/*.json 与 inbox/，安全交换 *.pctracker-patch.json 补丁文件。',
+      '• 第 3 阶段 — 实时 MCP 桥接（pc-tracker.exe --mcp-server）：通过按 Windows 用户 SID 隔离的本地命名管道直接连接 Antigravity、Claude Code 或 Codex（零 TCP 端口）。5 个 Tier 1 工具严格只读，而 propose_changeset（Tier 2）和 propose_windows_action（Tier 3）始终需要您在 PC Tracker 内明确确认。',
+    ],
+    steps: [
+      '从侧边栏打开“AI 助手与智能体”（或按 Ctrl+K → AI 助手），切换到“实时 MCP”标签页。',
+      '确认本地命名管道处于监听状态，一键复制对应 Antigravity、Claude Code 或 Codex 的注册配置代码段。',
+      '当代理发送数据库补丁或 Windows 维护操作提议时，务必先核对差异预览或待确认队列再执行。',
+    ],
+    tips: [
+      'AI 补丁绝不会修改收据保险箱中的凭证附件或历史冻结检查点。您可随时在系统设置或“实时 MCP”标签页中关闭本地 MCP 桥接开关。',
+    ],
+    keywords: ['ai', 'mcp', 'bridge', 'named pipe', 'antigravity', 'claude code', 'codex', 'aichangeset', '命名管道', '人工确认'],
+    actionLinks: [
+      { label: '打开设置与桥接', targetSection: 'settings', iconName: 'Settings' },
+      { label: '打开电脑维护', targetSection: 'maintenance', iconName: 'Wrench' },
+    ],
+  },
 
   // --- 常见问题解答 (FAQ) ---
   {

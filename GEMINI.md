@@ -372,7 +372,10 @@ PC Tracker integra AI conversazionali (ChatGPT, Gemini, Claude) e Coding Agent (
 3. **AI Workspace Bridge per Coding Agent (`src/domain/aiWorkspaceEngine.ts`, `src/services/aiWorkspaceService.ts`)**:
    - L'app genera in una cartella locale autorizzata `AGENTS.md`, `CLAUDE.md`, `schema/ai-changeset.schema.json` (generato in codice, zero `.json` in `public/` o `dist/`), `context/rig-state.json` (senza blob ricevute), `context/system-facts.json`, `skills/` e `inbox/`.
    - **Regola di Sicurezza Inviolabile**: nessun agente tocca i file binari WebView2 IndexedDB né esegue tool UAC/Windows (`windows_tools.rs`) in modo silenzioso; ogni proposta in `inbox/*.pctracker-patch.json` passa sempre da Anteprima & Conferma nell'app.
-4. **Mappa AI del Repository**:
+4. **Live Local MCP Bridge — Fase 3 (`src-tauri/src/mcp_bridge.rs`, `mcp_server.rs`, `src/domain/mcpBridgeEngine.ts`, `src/services/mcpBridgeService.ts`)**:
+   - Server MCP JSON-RPC 2.0 `stdio` integrato nel binario desktop (`pc-tracker.exe --mcp-server`, zero dipendenza Node.js per l'utente finale), collegato all'istanza Tauri via Windows Named Pipe per-user (`\\.\pipe\pc-tracker-mcp-<user>`) protetta da SDDL SID utente corrente + `PIPE_REJECT_REMOTE_CLIENTS` (zero porte TCP).
+   - 7 tool su 3 tier: Tier 1 read-only (`get_rig_summary`, `list_components`, `run_hardware_detection`, `get_diagnostics_snapshot`, `get_monitoring_snapshot`), Tier 2 staged write (`propose_changeset` -> apre Anteprima Diff & `applyAiPatchAtomic`), Tier 3 system (`propose_windows_action` -> accoda azione allowlisted per conferma esplicita utente, mai esecuzione UAC silenziosa). Controllabile via `AppSettings.mcpBridgeEnabled`.
+5. **Mappa AI del Repository**:
    - `AGENTS.md`, `CLAUDE.md` e `.agent/skills/` guidano gli agenti di sviluppo sul codebase in piena coerenza con `GEMINI.md`.
 
 
