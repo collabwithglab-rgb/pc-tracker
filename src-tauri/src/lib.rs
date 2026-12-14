@@ -2,6 +2,10 @@ pub mod hardware;
 pub mod windows_tools;
 pub mod monitoring;
 pub mod diagnostics;
+pub mod mcp_bridge;
+pub mod mcp_server;
+
+use tauri::{Emitter, Manager};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -11,6 +15,16 @@ pub fn run() {
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_updater::Builder::new().build())
     .plugin(tauri_plugin_process::init())
+    .manage(mcp_bridge::McpBridgeState::new())
+    .setup(|app| {
+      let state = app.state::<mcp_bridge::McpBridgeState>();
+      let app_handle = app.handle().clone();
+      state.core.set_event_sink(std::sync::Arc::new(move |event_name, payload| {
+        let _ = app_handle.emit(event_name, payload);
+      }));
+      let _ = mcp_bridge::start_bridge_server(&state.core);
+      Ok(())
+    })
     .invoke_handler(tauri::generate_handler![
       hardware::detect_hardware,
       windows_tools::check_system_elevation,
@@ -44,6 +58,12 @@ pub fn run() {
       windows_tools::query_wifi_signal_metrics,
       monitoring::get_monitoring_snapshot,
       diagnostics::get_system_diagnostics_snapshot,
+      mcp_bridge::mcp_sync_rig_state,
+      mcp_bridge::mcp_get_bridge_status,
+      mcp_bridge::mcp_set_bridge_enabled,
+      mcp_bridge::mcp_list_pending_proposals,
+      mcp_bridge::mcp_resolve_patch_proposal,
+      mcp_bridge::mcp_resolve_windows_action,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

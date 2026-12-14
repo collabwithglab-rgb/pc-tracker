@@ -3628,6 +3628,33 @@ pub fn query_wifi_signal_metrics_mock() -> WifiSignalSnapshot {
 }
 
 
+/// Raccolta centralizzata di sonde Windows esclusivamente read-only (senza elevazione UAC)
+/// per l'esposizione sicura sul Bridge MCP (`get_diagnostics_snapshot` esteso).
+pub fn collect_readonly_probes_json() -> serde_json::Value {
+    #[cfg(target_os = "windows")]
+    {
+        serde_json::json!({
+            "volumes": windows_native::scan_storage_volumes_native().data,
+            "smartHealth": windows_native::get_storage_smart_health_native(false).data,
+            "securityAudit": windows_native::query_security_audit_native().data,
+            "windowsUpdate": windows_native::query_windows_update_status_native(),
+            "displayDiagnostics": windows_native::query_display_diagnostics_native(),
+            "audioDiagnostics": windows_native::detect_audio_glitches_or_status_native(),
+            "networkAdapter": windows_native::query_network_adapter_details_native(),
+            "wifiSignal": windows_native::query_wifi_signal_metrics_native(),
+        })
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        serde_json::json!({
+            "displayDiagnostics": query_display_diagnostics_mock(),
+            "audioDiagnostics": detect_audio_glitches_or_status_mock(),
+            "networkAdapter": query_network_adapter_details_mock(),
+            "wifiSignal": query_wifi_signal_metrics_mock(),
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

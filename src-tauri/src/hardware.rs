@@ -422,17 +422,22 @@ mod windows_impl {
     }
 }
 
-/// Comando Tauri invocabile dal frontend React
-#[tauri::command]
-pub async fn detect_hardware() -> Result<Vec<DetectedComponent>, String> {
+/// Rilevamento hardware nativo sincrono (riutilizzabile anche dal Bridge MCP).
+pub fn detect_hardware_sync() -> Vec<DetectedComponent> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_impl::detect_hardware_native())
+        windows_impl::detect_hardware_native()
     }
 
     #[cfg(not(target_os = "windows"))]
     {
-        Ok(vec![])
+        vec![]
     }
+}
+
+/// Comando Tauri invocabile dal frontend React
+#[tauri::command]
+pub async fn detect_hardware() -> Result<Vec<DetectedComponent>, String> {
+    Ok(detect_hardware_sync())
 }
 

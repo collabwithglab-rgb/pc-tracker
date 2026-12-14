@@ -1248,10 +1248,8 @@ mod non_windows_impl {
 // TAURI COMMAND ENTRYPOINT
 // ---------------------------------------------------------------------------
 
-/// Genera uno snapshot telemetrico aggregato dell'hardware e del sistema Windows.
-/// Singola chiamata IPC batch, zero thread permanenti, zero scritture su disco.
-#[tauri::command]
-pub async fn get_monitoring_snapshot() -> Result<MonitoringSnapshot, String> {
+/// Genera uno snapshot telemetrico aggregato dell'hardware e del sistema Windows (helper sincrono riutilizzabile).
+pub fn get_monitoring_snapshot_native() -> MonitoringSnapshot {
     let now_iso = {
         let now = SystemTime::now();
         let dur = now.duration_since(UNIX_EPOCH).unwrap_or_default();
@@ -1293,7 +1291,7 @@ pub async fn get_monitoring_snapshot() -> Result<MonitoringSnapshot, String> {
             "partial".to_string()
         };
 
-        Ok(MonitoringSnapshot {
+        MonitoringSnapshot {
             timestamp: now_iso,
             status,
             cpu: cpu_data,
@@ -1301,12 +1299,12 @@ pub async fn get_monitoring_snapshot() -> Result<MonitoringSnapshot, String> {
             gpus,
             storage,
             system,
-        })
+        }
     }
 
     #[cfg(not(target_os = "windows"))]
     {
-        Ok(MonitoringSnapshot {
+        MonitoringSnapshot {
             timestamp: now_iso,
             status: "unsupported".to_string(),
             cpu: CpuMonitoringData {
@@ -1320,6 +1318,13 @@ pub async fn get_monitoring_snapshot() -> Result<MonitoringSnapshot, String> {
             gpus: vec![],
             storage: vec![],
             system: non_windows_impl::get_system_info(),
-        })
+        }
     }
+}
+
+/// Genera uno snapshot telemetrico aggregato dell'hardware e del sistema Windows.
+/// Singola chiamata IPC batch, zero thread permanenti, zero scritture su disco.
+#[tauri::command]
+pub async fn get_monitoring_snapshot() -> Result<MonitoringSnapshot, String> {
+    Ok(get_monitoring_snapshot_native())
 }
