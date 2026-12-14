@@ -357,3 +357,22 @@ I motori di calcolo puri (`src/domain/`) contengono messaggi di diagnostica e ra
 - **Pattern Raccomandato**: I motori restituiscono descrittori immutabili `{ key: TranslationKey, params?: TranslationParams }` che la UI o i componenti renderizzano tramite `t(desc.key, desc.params)`.
 - **Pattern Alternativo**: Accettare un parametro trailing esplicito `locale: SupportedLocale = 'it'` come già implementato con successo in `src/domain/validators.ts`.
 
+---
+
+## 12. Integrazione AI & Coding Agent (Local-First & Human-in-the-Loop)
+
+PC Tracker integra AI conversazionali (ChatGPT, Gemini, Claude) e Coding Agent (**Antigravity**, **Claude Code**, **Codex**) senza API key obbligatorie e senza compromettere la sovranità locale dei dati (`docs/ai-integration.md`):
+
+1. **Contratto Unificato `AiChangeSet v1` (`src/types/aiIntegration.ts`, `src/domain/aiPatchEngine.ts`)**:
+   - Tutte le modifiche generate da AI o Coding Agent passano per un payload JSON strutturato (`patchVersion: 1`, default `mode: 'merge'`), con chiavi simboliche `ref` per i nuovi pezzi e `componentId` esatti per l'esistente.
+   - Validazione 100% deterministica con protezione anti prototype-pollution (CWE-1321), normalizzazione alias categoria, sintesi eventi upgrade (`UNINSTALL`/`INSTALL`/`SALE`) e controllo completo `validateLifecycleSequence`.
+   - **Anteprima Diff & Commit Atomico (`applyAiPatchAtomic`)**: l'utente seleziona cosa confermare prima della singola transazione ACID su IndexedDB. Ricevute (`receipts`), `checkpoints` e `optimizationHistory` non vengono mai eliminati dalle patch AI.
+2. **Routine Ricorrenti di Manutenzione (`AppSettings.maintenanceRoutines`)**:
+   - Estensione retrocompatibile (`schemaVersion: 1`) normalizzata in `normalizeMaintenanceRoutines` e valutata deterministicamente da `evaluateMaintenanceReminders` in `src/domain/maintenanceSchedulerEngine.ts`.
+3. **AI Workspace Bridge per Coding Agent (`src/domain/aiWorkspaceEngine.ts`, `src/services/aiWorkspaceService.ts`)**:
+   - L'app genera in una cartella locale autorizzata `AGENTS.md`, `CLAUDE.md`, `schema/ai-changeset.schema.json` (generato in codice, zero `.json` in `public/` o `dist/`), `context/rig-state.json` (senza blob ricevute), `context/system-facts.json`, `skills/` e `inbox/`.
+   - **Regola di Sicurezza Inviolabile**: nessun agente tocca i file binari WebView2 IndexedDB né esegue tool UAC/Windows (`windows_tools.rs`) in modo silenzioso; ogni proposta in `inbox/*.pctracker-patch.json` passa sempre da Anteprima & Conferma nell'app.
+4. **Mappa AI del Repository**:
+   - `AGENTS.md`, `CLAUDE.md` e `.agent/skills/` guidano gli agenti di sviluppo sul codebase in piena coerenza con `GEMINI.md`.
+
+
