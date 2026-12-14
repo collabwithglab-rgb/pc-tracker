@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { WIKI_ARTICLES, WIKI_CATEGORIES } from '../../constants/wikiData';
-import { searchWikiArticles, getWikiStats, normalizeSearchTerm, formatArticleForClipboard, getAllWikiArticles } from '../wikiEngine';
+import { searchWikiArticles, getWikiStats, normalizeSearchTerm, formatArticleForClipboard, getAllWikiArticles, getWikiCategories } from '../wikiEngine';
 
 describe('Wiki Engine & Knowledge Base Suite', () => {
   it('should have properly configured categories metadata', () => {
@@ -219,5 +219,37 @@ describe('Wiki Engine & Knowledge Base Suite', () => {
     const clipOutputs = locales.map((loc) => formatArticleForClipboard(sampleArticle, loc));
     expect(new Set(clipOutputs).size).toBe(6);
     expect(clipOutputs[5]).toContain('实用建议');
+  });
+
+  it('should provide native 6-locale parity for all 12 Wiki categories and 31 base articles (zero fallback)', () => {
+    const locales = ['it', 'en', 'es', 'fr', 'de', 'zh'] as const;
+    const baseCats = getWikiCategories('it');
+    const baseAll = getAllWikiArticles('it');
+
+    for (const loc of locales) {
+      const cats = getWikiCategories(loc);
+      expect(cats.map((c) => c.id)).toEqual(baseCats.map((c) => c.id));
+      for (const c of cats) {
+        expect(c.label.trim().length).toBeGreaterThan(0);
+        expect(c.description.trim().length).toBeGreaterThan(0);
+      }
+
+      const arts = getAllWikiArticles(loc);
+      expect(arts.map((a) => a.id)).toEqual(baseAll.map((a) => a.id));
+      arts.forEach((a, idx) => {
+        expect(a.category).toBe(baseAll[idx].category);
+        expect(a.badge).toBe(baseAll[idx].badge);
+        expect(a.title.trim().length).toBeGreaterThan(0);
+        expect(a.summary.trim().length).toBeGreaterThan(0);
+        expect(a.content.length).toBeGreaterThan(0);
+        expect(Boolean(a.formula)).toBe(Boolean(baseAll[idx].formula));
+      });
+    }
+
+    // Verify native distinct titles across all 6 languages on representative articles
+    for (const sampleId of ['first-rig-setup', 'the-four-financial-metrics', 'windows-tools-explained', 'glossary-undervolt']) {
+      const titles = locales.map((loc) => getAllWikiArticles(loc).find((a) => a.id === sampleId)!.title);
+      expect(new Set(titles).size, `Expected 6 distinct localized titles for ${sampleId}`).toBe(6);
+    }
   });
 });

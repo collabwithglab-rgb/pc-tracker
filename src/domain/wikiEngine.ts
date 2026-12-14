@@ -2,17 +2,24 @@ import { WikiArticle, WikiBadge, WikiCategory, WikiCategoryMeta } from '../types
 import { ReleaseChangelog, getAppChangelog } from '../constants/changelog';
 import { WIKI_CATEGORIES, WIKI_ARTICLES } from '../constants/wikiData';
 import { WIKI_CATEGORIES_EN, WIKI_ARTICLES_EN } from '../constants/wikiDataEn';
+import { WIKI_CATEGORIES_ES, WIKI_ARTICLES_ES } from '../constants/wikiDataEs';
+import { WIKI_CATEGORIES_FR, WIKI_ARTICLES_FR } from '../constants/wikiDataFr';
+import { WIKI_CATEGORIES_DE, WIKI_ARTICLES_DE } from '../constants/wikiDataDe';
+import { WIKI_CATEGORIES_ZH, WIKI_ARTICLES_ZH } from '../constants/wikiDataZh';
 import { SupportedLocale } from '../types';
 import { resolveContentLocale } from '../locales/registry';
 import { translate } from '../locales/translator';
 
 /**
- * Contenuti Wiki disponibili per lingua. Una lingua senza voce qui usa il primo
- * contenuto compatibile della sua catena di fallback (es. futuro de → en → it).
+ * Contenuti Wiki nativi completi per tutte e 6 le lingue supportate (IT, EN, ES, FR, DE, ZH).
  */
-const WIKI_CONTENT: Partial<Record<SupportedLocale, { categories: WikiCategoryMeta[]; articles: WikiArticle[] }>> = {
+const WIKI_CONTENT: Record<SupportedLocale, { categories: WikiCategoryMeta[]; articles: WikiArticle[] }> = {
   it: { categories: WIKI_CATEGORIES, articles: WIKI_ARTICLES },
   en: { categories: WIKI_CATEGORIES_EN, articles: WIKI_ARTICLES_EN },
+  es: { categories: WIKI_CATEGORIES_ES, articles: WIKI_ARTICLES_ES },
+  fr: { categories: WIKI_CATEGORIES_FR, articles: WIKI_ARTICLES_FR },
+  de: { categories: WIKI_CATEGORIES_DE, articles: WIKI_ARTICLES_DE },
+  zh: { categories: WIKI_CATEGORIES_ZH, articles: WIKI_ARTICLES_ZH },
 };
 
 const WIKI_CONTENT_LOCALES = Object.keys(WIKI_CONTENT) as SupportedLocale[];
