@@ -434,7 +434,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
         {isDatabaseEmpty ? (
-          <div className="strata-card animate-slide-up" style={{ padding: '40px 28px', textAlign: 'center' }}>
+          <div className="calm-card animate-slide-up" style={{ padding: '40px 28px', textAlign: 'center' }}>
             <div className="empty-state-icon" style={{ margin: '0 auto 16px' }}>
               <Database size={24} color="var(--accent-primary)" />
             </div>
@@ -449,7 +449,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <button
                   type="button"
                   onClick={onOpenQuickSetup}
-                  className="strata-pill-btn-primary micro-press"
+                  className="calm-pill-btn-primary micro-press"
                   id="btn-overview-quick-setup"
                 >
                   <Sparkles size={14} />
@@ -460,7 +460,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCreateModal}
-                  className="strata-pill-btn micro-press"
+                  className="calm-pill-btn micro-press"
                   id="btn-add-first-component"
                 >
                   <Plus size={14} />
@@ -471,14 +471,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         ) : (
           <>
-            {/* Strata Top Rig Status Strip */}
-            <div className="strata-status-bar animate-slide-up" id="dashboard-overview-status">
+            {/* Top Rig Status Strip */}
+            <div className="calm-status-bar animate-slide-up" id="dashboard-overview-status">
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                 <span style={{ fontFamily: 'var(--font-heading)', fontSize: '15px', fontWeight: 600, color: 'var(--text-primary)' }}>
                   {settings.rigName || t('nav_current_rig')}
                 </span>
-                <span className="strata-status-pill">
-                  <span className={`strata-status-dot ${installedCount === 0 ? 'muted' : ''}`} />
+                <span className="calm-status-pill">
+                  <span className={`calm-status-dot ${installedCount === 0 ? 'muted' : ''}`} />
                   <span>{installedCount > 0 ? t('dashboard_overview_status_active') : t('dashboard_overview_status_empty')}</span>
                 </span>
                 <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
@@ -493,7 +493,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate && onNavigate('current-rig')}
-                    className="strata-pill-btn micro-press"
+                    className="calm-pill-btn micro-press"
                     id="btn-overview-open-rig"
                   >
                     <span>{t('dashboard_rig_open_pc')}</span>
@@ -504,7 +504,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <button
                       type="button"
                       onClick={onOpenQuickSetup}
-                      className="strata-pill-btn micro-press"
+                      className="calm-pill-btn micro-press"
                     >
                       <Sparkles size={13} color="var(--accent-primary)" />
                       <span>{t('dashboard_rig_quick_setup_btn')}</span>
@@ -514,21 +514,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </div>
             </div>
 
-            {/* Strata Calm 4-Card KPI Row */}
-            <div className="strata-kpi-grid animate-slide-up">
-              <div className="strata-kpi-card">
-                <div className="strata-kpi-top">
-                  <span className="strata-kpi-label">
+            {/* 4-Card KPI Row */}
+            <div className="calm-kpi-grid animate-slide-up">
+              <div className="calm-kpi-card">
+                <div className="calm-kpi-top">
+                  <span className="calm-kpi-label">
                     <Cpu size={14} color="var(--text-muted)" />
                     <span>{t('kpi_current_rig_cost')}</span>
                   </span>
-                  <span className="strata-kpi-tag">{t('dashboard_overview_kpi_current_tag')}</span>
+                  <span className="calm-kpi-tag">{t('dashboard_overview_kpi_current_tag')}</span>
                 </div>
-                <div className="strata-kpi-value">{formatCurrency(currentRigCost)}</div>
-                <div className="strata-kpi-sub">{t('kpi_current_rig_cost_sub')}</div>
-                <div className="strata-kpi-bar">
+                <div className="calm-kpi-value">{formatCurrency(currentRigCost)}</div>
+                <div className="calm-kpi-sub">{t('kpi_current_rig_cost_sub')}</div>
+                <div className="calm-kpi-bar">
                   <div
-                    className="strata-kpi-bar-fill"
+                    className="calm-kpi-bar-fill"
                     style={{
                       width: totalPurchased > 0 ? `${Math.min(100, Math.round((currentRigCost / totalPurchased) * 100))}%` : '0%',
                       backgroundColor: 'var(--accent-primary)',
@@ -537,19 +537,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </div>
               </div>
 
-              <div className="strata-kpi-card">
-                <div className="strata-kpi-top">
-                  <span className="strata-kpi-label">
+              <div className="calm-kpi-card">
+                <div className="calm-kpi-top">
+                  <span className="calm-kpi-label">
                     <Activity size={14} color="var(--text-muted)" />
                     <span>{t('kpi_historical_net_cost')}</span>
                   </span>
-                  <span className="strata-kpi-tag">{t('dashboard_overview_kpi_net_tag')}</span>
+                  <span className="calm-kpi-tag">{t('dashboard_overview_kpi_net_tag')}</span>
                 </div>
-                <div className="strata-kpi-value">{formatCurrency(historicalNetCost)}</div>
-                <div className="strata-kpi-sub">{t('kpi_historical_net_cost_sub')}</div>
-                <div className="strata-kpi-bar">
+                <div className="calm-kpi-value">{formatCurrency(historicalNetCost)}</div>
+                <div className="calm-kpi-sub">{t('kpi_historical_net_cost_sub')}</div>
+                <div className="calm-kpi-bar">
                   <div
-                    className="strata-kpi-bar-fill"
+                    className="calm-kpi-bar-fill"
                     style={{
                       width: totalPurchased > 0 ? `${Math.min(100, Math.max(0, Math.round((historicalNetCost / totalPurchased) * 100)))}%` : '0%',
                       backgroundColor: 'var(--accent-indigo)',
@@ -558,19 +558,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </div>
               </div>
 
-              <div className="strata-kpi-card">
-                <div className="strata-kpi-top">
-                  <span className="strata-kpi-label">
+              <div className="calm-kpi-card">
+                <div className="calm-kpi-top">
+                  <span className="calm-kpi-label">
                     <ShoppingBag size={14} color="var(--text-muted)" />
                     <span>{t('kpi_total_purchased')}</span>
                   </span>
-                  <span className="strata-kpi-tag">{t('dashboard_overview_kpi_purchased_tag')}</span>
+                  <span className="calm-kpi-tag">{t('dashboard_overview_kpi_purchased_tag')}</span>
                 </div>
-                <div className="strata-kpi-value">{formatCurrency(totalPurchased)}</div>
-                <div className="strata-kpi-sub">{t('kpi_total_purchased_sub')}</div>
-                <div className="strata-kpi-bar">
+                <div className="calm-kpi-value">{formatCurrency(totalPurchased)}</div>
+                <div className="calm-kpi-sub">{t('kpi_total_purchased_sub')}</div>
+                <div className="calm-kpi-bar">
                   <div
-                    className="strata-kpi-bar-fill"
+                    className="calm-kpi-bar-fill"
                     style={{
                       width: totalPurchased > 0 ? '100%' : '0%',
                       backgroundColor: 'var(--accent-ruby)',
@@ -580,21 +580,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </div>
               </div>
 
-              <div className="strata-kpi-card">
-                <div className="strata-kpi-top">
-                  <span className="strata-kpi-label">
+              <div className="calm-kpi-card">
+                <div className="calm-kpi-top">
+                  <span className="calm-kpi-label">
                     <TrendingUp size={14} color="var(--text-muted)" />
                     <span>{t('kpi_total_recovered')}</span>
                   </span>
-                  <span className="strata-kpi-tag">{t('dashboard_overview_kpi_recovered_tag')}</span>
+                  <span className="calm-kpi-tag">{t('dashboard_overview_kpi_recovered_tag')}</span>
                 </div>
-                <div className="strata-kpi-value" style={totalRecovered > 0 ? { color: 'var(--accent-emerald)' } : undefined}>
+                <div className="calm-kpi-value" style={totalRecovered > 0 ? { color: 'var(--accent-emerald)' } : undefined}>
                   {formatCurrency(totalRecovered)}
                 </div>
-                <div className="strata-kpi-sub">{t('kpi_total_recovered_sub')}</div>
-                <div className="strata-kpi-bar">
+                <div className="calm-kpi-sub">{t('kpi_total_recovered_sub')}</div>
+                <div className="calm-kpi-bar">
                   <div
-                    className="strata-kpi-bar-fill"
+                    className="calm-kpi-bar-fill"
                     style={{
                       width: `${recoveryRatio}%`,
                       backgroundColor: 'var(--accent-emerald)',
@@ -605,22 +605,22 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
 
             {/* Lower Two-Column Calm Summary: Core Hardware + Latest Movements */}
-            <div className="strata-two-col animate-slide-up">
+            <div className="calm-two-col animate-slide-up">
               {settings.showRigSynthesis !== false && (
-                <section className="strata-card" aria-label={t('dashboard_overview_core_title')}>
-                  <div className="strata-section-header">
+                <section className="calm-card" aria-label={t('dashboard_overview_core_title')}>
+                  <div className="calm-section-header">
                     <div>
-                      <h2 className="strata-section-title">
+                      <h2 className="calm-section-title">
                         <Cpu size={15} color="var(--text-muted)" />
                         <span>{t('dashboard_overview_core_title')}</span>
                       </h2>
-                      <p className="strata-section-sub">{t('dashboard_overview_core_subtitle')}</p>
+                      <p className="calm-section-sub">{t('dashboard_overview_core_subtitle')}</p>
                     </div>
                     {installedCount > 0 && (
                       <button
                         type="button"
                         onClick={() => onNavigate && onNavigate('current-rig')}
-                        className="strata-pill-btn micro-press"
+                        className="calm-pill-btn micro-press"
                         style={{ padding: '5px 12px', fontSize: '12px' }}
                       >
                         <span>{t('dashboard_overview_view_all_pc', { count: installedCount })}</span>
@@ -634,13 +634,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       {t('dashboard_rig_empty_prompt')}
                     </div>
                   ) : (
-                    <div className="strata-row-list">
+                    <div className="calm-row-list">
                       {coreOverviewItems.map(({ component, computed }) => {
                         const categoryLabel = getCategoryLabel(component.category, t);
                         return (
                           <div
                             key={component.id}
-                            className="strata-row-item"
+                            className="calm-row-item"
                             onClick={() => onSelectComponent && onSelectComponent(component.id)}
                             role="button"
                             tabIndex={0}
@@ -672,19 +672,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 </section>
               )}
 
-              <section className="strata-card" aria-label={t('dashboard_movements_title')}>
-                <div className="strata-section-header">
+              <section className="calm-card" aria-label={t('dashboard_movements_title')}>
+                <div className="calm-section-header">
                   <div>
-                    <h2 className="strata-section-title">
+                    <h2 className="calm-section-title">
                       <Activity size={15} color="var(--text-muted)" />
                       <span>{t('dashboard_movements_title')}</span>
                     </h2>
-                    <p className="strata-section-sub">{t('dashboard_overview_recent_subtitle')}</p>
+                    <p className="calm-section-sub">{t('dashboard_overview_recent_subtitle')}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onNavigate && onNavigate('archive')}
-                    className="strata-pill-btn micro-press"
+                    className="calm-pill-btn micro-press"
                     style={{ padding: '5px 12px', fontSize: '12px' }}
                   >
                     <span>{t('nav_archive')}</span>
@@ -697,7 +697,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     {t('dashboard_movements_empty')}
                   </div>
                 ) : (
-                  <div className="strata-row-list">
+                  <div className="calm-row-list">
                     {overviewRecentEvents.map((ev) => {
                       const comp = components.find((c) => c.id === ev.componentId);
                       const evTypeKey = `event_type_${ev.type.toLowerCase()}` as TranslationKey;
@@ -707,7 +707,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       return (
                         <div
                           key={ev.id}
-                          className="strata-row-item"
+                          className="calm-row-item"
                           onClick={() => onSelectComponent && onSelectComponent(ev.componentId)}
                           role="button"
                           tabIndex={0}

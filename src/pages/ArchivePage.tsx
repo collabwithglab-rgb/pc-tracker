@@ -215,7 +215,7 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
   return (
     <div style={styles.container}>
       {isOverview ? (
-        <div className="strata-status-bar animate-slide-up" style={{ padding: '14px 18px' }}>
+        <div className="calm-status-bar animate-slide-up" style={{ padding: '14px 18px' }}>
           <div style={{ ...styles.searchWrapper, minWidth: '220px' }}>
             <Search size={15} color="var(--text-muted)" style={styles.searchIcon} />
             <input
@@ -267,7 +267,7 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
             <button
               type="button"
               onClick={onOpenCreateModal}
-              className="strata-pill-btn-primary micro-press"
+              className="calm-pill-btn-primary micro-press"
               title={t('archive_new_component_tooltip')}
               id="btn-archive-new-component"
             >

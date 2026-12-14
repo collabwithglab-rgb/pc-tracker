@@ -113,8 +113,8 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
   };
 
   return (
-    <div className="strata-settings-shell animate-slide-up">
-      <nav className="strata-settings-rail" role="tablist" aria-label={t('settings_tab_preferences')}>
+    <div className="calm-settings-shell animate-slide-up">
+      <nav className="calm-settings-rail" role="tablist" aria-label={t('settings_tab_preferences')}>
         {(
           [
             { id: 'preferences' as SettingsTab, label: t('settings_section_general'), icon: Sliders },
@@ -134,7 +134,7 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
               aria-selected={isActive}
               aria-controls={`panel-${tab.id}`}
               onClick={() => onTabChange(tab.id)}
-              className={`strata-nav-item ${isActive ? 'active' : ''}`}
+              className={`calm-nav-item ${isActive ? 'active' : ''}`}
             >
               <Icon size={16} color={isActive ? 'var(--text-primary)' : 'var(--text-muted)'} />
               <span>{tab.label}</span>
@@ -147,7 +147,7 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
       </nav>
 
       <div>
-        <div className="strata-settings-search">
+        <div className="calm-settings-search">
           <Search
             size={15}
             color="var(--text-muted)"
@@ -155,7 +155,7 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
           />
           <input
             type="text"
-            className="strata-settings-search-input"
+            className="calm-settings-search-input"
             placeholder={t('settings_search_placeholder')}
             value={settingsSearch}
             onChange={(e) => onSettingsSearchChange(e.target.value)}
@@ -177,7 +177,7 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
 
               if (!hasCoreRows && !showIdentity) {
                 return (
-                  <div className="strata-card" style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
+                  <div className="calm-card" style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px' }}>
                     {t('settings_no_search_results')}
                   </div>
                 );
@@ -187,15 +187,15 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                 <>
                   {hasCoreRows && (
                     <>
-                      <h2 className="strata-settings-group-title">{t('settings_section_general')}</h2>
-                      <div className="strata-settings-card">
+                      <h2 className="calm-settings-group-title">{t('settings_section_general')}</h2>
+                      <div className="calm-settings-card">
                         {showMode && (
-                          <div className="strata-setting-row">
-                            <div className="strata-setting-info">
-                              <span className="strata-setting-label">{t('ui_mode_label')}</span>
-                              <span className="strata-setting-desc">{t('ui_mode_desc')}</span>
+                          <div className="calm-setting-row">
+                            <div className="calm-setting-info">
+                              <span className="calm-setting-label">{t('ui_mode_label')}</span>
+                              <span className="calm-setting-desc">{t('ui_mode_desc')}</span>
                             </div>
-                            <div className="strata-setting-control">
+                            <div className="calm-setting-control">
                               <div className="mode-segmented-control" role="radiogroup" aria-label={t('ui_mode_label')}>
                                 <button
                                   type="button"
@@ -223,14 +223,14 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                         )}
 
                         {showLang && (
-                          <div className="strata-setting-row">
-                            <div className="strata-setting-info">
-                              <span className="strata-setting-label">{t('settings_language_title')}</span>
-                              <span className="strata-setting-desc">{t('settings_language_desc')}</span>
+                          <div className="calm-setting-row">
+                            <div className="calm-setting-info">
+                              <span className="calm-setting-label">{t('settings_language_title')}</span>
+                              <span className="calm-setting-desc">{t('settings_language_desc')}</span>
                             </div>
-                            <div className="strata-setting-control">
+                            <div className="calm-setting-control">
                               <select
-                                className="strata-select"
+                                className="calm-select"
                                 value={currentLocale}
                                 onChange={(e) => onSelectLanguage(e.target.value as SupportedLocale)}
                                 aria-label={t('settings_language_title')}
@@ -247,16 +247,16 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                         )}
 
                         {showCurr && (
-                          <div className="strata-setting-row">
-                            <div className="strata-setting-info">
-                              <span className="strata-setting-label">{t('settings_currency_title')}</span>
-                              <span className="strata-setting-desc">
+                          <div className="calm-setting-row">
+                            <div className="calm-setting-info">
+                              <span className="calm-setting-label">{t('settings_currency_title')}</span>
+                              <span className="calm-setting-desc">
                                 {t('settings_currency_preview_label')} {formatCurrency(1299.99)}
                               </span>
                             </div>
-                            <div className="strata-setting-control">
+                            <div className="calm-setting-control">
                               <select
-                                className="strata-select"
+                                className="calm-select"
                                 value={currentCurrency}
                                 onChange={(e) => onSelectCurrency(e.target.value as SupportedCurrency)}
                                 aria-label={t('settings_currency_title')}
@@ -273,14 +273,14 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                         )}
 
                         {showDate && (
-                          <div className="strata-setting-row">
-                            <div className="strata-setting-info">
-                              <span className="strata-setting-label">{t('settings_date_format_label')}</span>
-                              <span className="strata-setting-desc">
+                          <div className="calm-setting-row">
+                            <div className="calm-setting-info">
+                              <span className="calm-setting-label">{t('settings_date_format_label')}</span>
+                              <span className="calm-setting-desc">
                                 {t('settings_date_format_example', { example: formatDate('2026-09-14', settings.dateFormat) })}
                               </span>
                             </div>
-                            <div className="strata-setting-control">
+                            <div className="calm-setting-control">
                               <div className="mode-segmented-control" role="radiogroup" aria-label={t('settings_date_format_label')}>
                                 <button
                                   type="button"
@@ -310,16 +310,16 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
 
                   {showIdentity && (
                     <>
-                      <h2 className="strata-settings-group-title">{t('settings_identity_title')}</h2>
-                      <form onSubmit={onSaveIdentity} className="strata-settings-card">
-                        <div className="strata-setting-row">
-                          <div className="strata-setting-info">
-                            <label htmlFor="overview-rig-name" className="strata-setting-label">
+                      <h2 className="calm-settings-group-title">{t('settings_identity_title')}</h2>
+                      <form onSubmit={onSaveIdentity} className="calm-settings-card">
+                        <div className="calm-setting-row">
+                          <div className="calm-setting-info">
+                            <label htmlFor="overview-rig-name" className="calm-setting-label">
                               {t('settings_identity_name_label')}
                             </label>
-                            <span className="strata-setting-desc">{t('settings_identity_desc')}</span>
+                            <span className="calm-setting-desc">{t('settings_identity_desc')}</span>
                           </div>
-                          <div className="strata-setting-control" style={{ width: '240px' }}>
+                          <div className="calm-setting-control" style={{ width: '240px' }}>
                             <input
                               id="overview-rig-name"
                               type="text"
@@ -332,13 +332,13 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                           </div>
                         </div>
 
-                        <div className="strata-setting-row">
-                          <div className="strata-setting-info">
-                            <label htmlFor="overview-rig-desc" className="strata-setting-label">
+                        <div className="calm-setting-row">
+                          <div className="calm-setting-info">
+                            <label htmlFor="overview-rig-desc" className="calm-setting-label">
                               {t('settings_identity_desc_label')}
                             </label>
                           </div>
-                          <div className="strata-setting-control" style={{ width: '240px' }}>
+                          <div className="calm-setting-control" style={{ width: '240px' }}>
                             <input
                               id="overview-rig-desc"
                               type="text"
@@ -351,13 +351,13 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                           </div>
                         </div>
 
-                        <div className="strata-setting-row">
-                          <div className="strata-setting-info">
-                            <label htmlFor="overview-rig-year" className="strata-setting-label">
+                        <div className="calm-setting-row">
+                          <div className="calm-setting-info">
+                            <label htmlFor="overview-rig-year" className="calm-setting-label">
                               {t('settings_identity_year_label')}
                             </label>
                           </div>
-                          <div className="strata-setting-control">
+                          <div className="calm-setting-control">
                             <input
                               id="overview-rig-year"
                               type="number"
@@ -369,20 +369,20 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                               placeholder="2024"
                               style={{ width: '110px', borderRadius: 'var(--radius-full)', height: '36px' }}
                             />
-                            <button type="submit" className="strata-pill-btn-primary micro-press">
+                            <button type="submit" className="calm-pill-btn-primary micro-press">
                               {t('settings_identity_save_btn')}
                             </button>
                           </div>
                         </div>
 
                         {onOpenQuickSetup && (
-                          <div className="strata-setting-row">
-                            <div className="strata-setting-info">
-                              <span className="strata-setting-label">{t('settings_identity_detect_btn')}</span>
-                              <span className="strata-setting-desc">{t('settings_identity_detect_tooltip')}</span>
+                          <div className="calm-setting-row">
+                            <div className="calm-setting-info">
+                              <span className="calm-setting-label">{t('settings_identity_detect_btn')}</span>
+                              <span className="calm-setting-desc">{t('settings_identity_detect_tooltip')}</span>
                             </div>
-                            <div className="strata-setting-control">
-                              <button type="button" onClick={onOpenQuickSetup} className="strata-pill-btn micro-press">
+                            <div className="calm-setting-control">
+                              <button type="button" onClick={onOpenQuickSetup} className="calm-pill-btn micro-press">
                                 <Sparkles size={14} color="var(--accent-primary)" />
                                 <span>{t('header_quick_setup')}</span>
                               </button>
@@ -393,14 +393,14 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                     </>
                   )}
 
-                  <div className="strata-inline-notice">
+                  <div className="calm-inline-notice">
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                       <SlidersHorizontal size={14} color="var(--text-muted)" />
                       <span>{t('settings_overview_advanced_notice')}</span>
                     </span>
                     <button
                       type="button"
-                      className="strata-pill-btn micro-press"
+                      className="calm-pill-btn micro-press"
                       style={{ padding: '5px 12px', fontSize: '12px' }}
                       onClick={() => onSelectUIMode('detailed')}
                     >
@@ -416,15 +416,15 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
         {/* TAB 2: APPEARANCE */}
         {activeTab === 'appearance' && (
           <section id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance">
-            <h2 className="strata-settings-group-title">{t('settings_section_appearance')}</h2>
-            <div className="strata-settings-card">
+            <h2 className="calm-settings-group-title">{t('settings_section_appearance')}</h2>
+            <div className="calm-settings-card">
               {matchesSearch(t('settings_appearance_accent_title'), t('settings_appearance_accent_desc')) && (
-                <div className="strata-setting-row">
-                  <div className="strata-setting-info">
-                    <span className="strata-setting-label">{t('settings_appearance_accent_title')}</span>
-                    <span className="strata-setting-desc">{t('settings_appearance_accent_desc')}</span>
+                <div className="calm-setting-row">
+                  <div className="calm-setting-info">
+                    <span className="calm-setting-label">{t('settings_appearance_accent_title')}</span>
+                    <span className="calm-setting-desc">{t('settings_appearance_accent_desc')}</span>
                   </div>
-                  <div className="strata-setting-control" role="radiogroup" aria-label={t('settings_appearance_accent_title')}>
+                  <div className="calm-setting-control" role="radiogroup" aria-label={t('settings_appearance_accent_title')}>
                     {ACCENT_PALETTES.map((palette) => {
                       const isSelected = settings.accentColor === palette.id;
                       return (
@@ -455,14 +455,14 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
               )}
 
               {matchesSearch(t('settings_appearance_theme_title'), t('settings_appearance_theme_desc')) && (
-                <div className="strata-setting-row">
-                  <div className="strata-setting-info">
-                    <span className="strata-setting-label">{t('settings_appearance_theme_title')}</span>
-                    <span className="strata-setting-desc">{t('settings_appearance_theme_desc')}</span>
+                <div className="calm-setting-row">
+                  <div className="calm-setting-info">
+                    <span className="calm-setting-label">{t('settings_appearance_theme_title')}</span>
+                    <span className="calm-setting-desc">{t('settings_appearance_theme_desc')}</span>
                   </div>
-                  <div className="strata-setting-control">
+                  <div className="calm-setting-control">
                     <select
-                      className="strata-select"
+                      className="calm-select"
                       value={settings.environmentTheme}
                       onChange={(e) => updateSettings({ environmentTheme: e.target.value as EnvironmentThemePreference })}
                       aria-label={t('settings_appearance_theme_title')}
@@ -478,12 +478,12 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
               )}
 
               {matchesSearch(t('settings_density_label'), t('settings_density_comfortable_title'), t('settings_density_compact_title')) && (
-                <div className="strata-setting-row">
-                  <div className="strata-setting-info">
-                    <span className="strata-setting-label">{t('settings_density_label')}</span>
-                    <span className="strata-setting-desc">{t('settings_density_comfortable_desc')}</span>
+                <div className="calm-setting-row">
+                  <div className="calm-setting-info">
+                    <span className="calm-setting-label">{t('settings_density_label')}</span>
+                    <span className="calm-setting-desc">{t('settings_density_comfortable_desc')}</span>
                   </div>
-                  <div className="strata-setting-control">
+                  <div className="calm-setting-control">
                     <div className="mode-segmented-control" role="radiogroup" aria-label={t('settings_density_label')}>
                       <button
                         type="button"
@@ -509,12 +509,12 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
               )}
 
               {matchesSearch(t('settings_motion_label'), t('settings_motion_system_title')) && (
-                <div className="strata-setting-row">
-                  <div className="strata-setting-info">
-                    <span className="strata-setting-label">{t('settings_motion_label')}</span>
-                    <span className="strata-setting-desc">{t('settings_motion_system_desc')}</span>
+                <div className="calm-setting-row">
+                  <div className="calm-setting-info">
+                    <span className="calm-setting-label">{t('settings_motion_label')}</span>
+                    <span className="calm-setting-desc">{t('settings_motion_system_desc')}</span>
                   </div>
-                  <div className="strata-setting-control">
+                  <div className="calm-setting-control">
                     <div className="mode-segmented-control" role="radiogroup" aria-label={t('settings_motion_label')}>
                       <button
                         type="button"
@@ -554,32 +554,32 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
         {/* TAB 3: BACKUP */}
         {activeTab === 'backup' && (
           <section id="panel-backup" role="tabpanel" aria-labelledby="tab-backup">
-            <h2 className="strata-settings-group-title">{t('settings_section_backup')}</h2>
-            <div className="strata-settings-card">
-              <div className="strata-setting-row">
-                <div className="strata-setting-info">
-                  <span className="strata-setting-label">{t('settings_backup_export_btn')}</span>
-                  <span className="strata-setting-desc">
+            <h2 className="calm-settings-group-title">{t('settings_section_backup')}</h2>
+            <div className="calm-settings-card">
+              <div className="calm-setting-row">
+                <div className="calm-setting-info">
+                  <span className="calm-setting-label">{t('settings_backup_export_btn')}</span>
+                  <span className="calm-setting-desc">
                     {lastExportedAt
                       ? `${t('settings_backup_last_export_label')}: ${new Date(lastExportedAt).toLocaleString(getBcp47(currentLocale), { dateStyle: 'short', timeStyle: 'short' })}`
                       : t('settings_backup_last_export_none')}
                   </span>
                 </div>
-                <div className="strata-setting-control">
-                  <button type="button" onClick={onExport} className="strata-pill-btn-primary micro-press" id="btn-export-json">
+                <div className="calm-setting-control">
+                  <button type="button" onClick={onExport} className="calm-pill-btn-primary micro-press" id="btn-export-json">
                     <Download size={14} />
                     <span>{t('header_backup_short')}</span>
                   </button>
                 </div>
               </div>
 
-              <div className="strata-setting-row">
-                <div className="strata-setting-info">
-                  <span className="strata-setting-label">{t('settings_backup_import_btn')}</span>
-                  <span className="strata-setting-desc">{t('settings_backup_group_desc')}</span>
+              <div className="calm-setting-row">
+                <div className="calm-setting-info">
+                  <span className="calm-setting-label">{t('settings_backup_import_btn')}</span>
+                  <span className="calm-setting-desc">{t('settings_backup_group_desc')}</span>
                 </div>
-                <div className="strata-setting-control">
-                  <button type="button" onClick={onImportClick} className="strata-pill-btn micro-press" id="btn-import-json">
+                <div className="calm-setting-control">
+                  <button type="button" onClick={onImportClick} className="calm-pill-btn micro-press" id="btn-import-json">
                     <Upload size={14} />
                     <span>{t('header_import_json')}</span>
                   </button>
@@ -587,16 +587,16 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
               </div>
 
               {onOpenAiAssistant && (
-                <div className="strata-setting-row">
-                  <div className="strata-setting-info">
-                    <span className="strata-setting-label">{t('ai_settings_title')}</span>
-                    <span className="strata-setting-desc">{t('ai_settings_desc')}</span>
+                <div className="calm-setting-row">
+                  <div className="calm-setting-info">
+                    <span className="calm-setting-label">{t('ai_settings_title')}</span>
+                    <span className="calm-setting-desc">{t('ai_settings_desc')}</span>
                   </div>
-                  <div className="strata-setting-control">
+                  <div className="calm-setting-control">
                     <button
                       type="button"
                       onClick={onOpenAiAssistant}
-                      className="strata-pill-btn micro-press"
+                      className="calm-pill-btn micro-press"
                       id="btn-settings-open-ai-hub"
                     >
                       <Sparkles size={14} color="var(--accent-primary)" />
@@ -606,51 +606,51 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                 </div>
               )}
 
-              <div className="strata-setting-row">
-                <div className="strata-setting-info">
-                  <span className="strata-setting-label">
+              <div className="calm-setting-row">
+                <div className="calm-setting-info">
+                  <span className="calm-setting-label">
                     {t('settings_updater_title')} • <span className="font-mono">v{APP_VERSION}</span>
                   </span>
                   {updateState.error ? (
-                    <span className="strata-setting-desc" style={{ color: 'var(--accent-ruby)' }}>
+                    <span className="calm-setting-desc" style={{ color: 'var(--accent-ruby)' }}>
                       {updateState.error}
                     </span>
                   ) : updateState.info?.available && updateState.info.newVersion ? (
-                    <span className="strata-setting-desc" style={{ color: 'var(--accent-emerald)' }}>
+                    <span className="calm-setting-desc" style={{ color: 'var(--accent-emerald)' }}>
                       {t('settings_updater_new_version_available', { version: String(updateState.info.newVersion) })}
                     </span>
                   ) : !isDesktopApp() || updateState.info?.environment === 'web' ? (
-                    <span className="strata-setting-desc">
+                    <span className="calm-setting-desc">
                       {t('settings_updater_web_hint')}
                     </span>
                   ) : updateState.info?.checked ? (
-                    <span className="strata-setting-desc">
+                    <span className="calm-setting-desc">
                       {t('settings_updater_up_to_date')}
                     </span>
                   ) : (
-                    <span className="strata-setting-desc">
+                    <span className="calm-setting-desc">
                       {t('settings_updater_idle_hint')}
                     </span>
                   )}
 
                   {updateState.downloading && (
-                    <div className="strata-updater-progress" style={{ marginTop: '8px', maxWidth: '320px' }}>
+                    <div className="calm-updater-progress" style={{ marginTop: '8px', maxWidth: '320px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--text-muted)', marginBottom: '4px' }}>
                         <span>{t('settings_updater_downloading')}</span>
                         <span className="font-mono">{updateState.percent}%</span>
                       </div>
-                      <div className="strata-kpi-bar" style={{ height: '4px' }}>
+                      <div className="calm-kpi-bar" style={{ height: '4px' }}>
                         <div
-                          className="strata-kpi-bar-fill"
+                          className="calm-kpi-bar-fill"
                           style={{ width: `${updateState.percent}%`, backgroundColor: 'var(--accent-primary)' }}
                         />
                       </div>
                     </div>
                   )}
                 </div>
-                <div className="strata-setting-control">
+                <div className="calm-setting-control">
                   {onOpenWhatsNew && (
-                    <button type="button" onClick={onOpenWhatsNew} className="strata-pill-btn micro-press">
+                    <button type="button" onClick={onOpenWhatsNew} className="calm-pill-btn micro-press">
                       <span>{t('header_whats_new')}</span>
                     </button>
                   )}
@@ -659,7 +659,7 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                       type="button"
                       onClick={onInstallUpdate}
                       disabled={updateState.downloading}
-                      className="strata-pill-btn-primary micro-press"
+                      className="calm-pill-btn-primary micro-press"
                       id="btn-install-update"
                     >
                       <RefreshCw size={14} className={updateState.downloading ? 'spin' : ''} />
@@ -674,7 +674,7 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                       type="button"
                       onClick={onCheckForUpdates}
                       disabled={updateState.checking || updateState.downloading}
-                      className="strata-pill-btn micro-press"
+                      className="calm-pill-btn micro-press"
                       id="btn-check-updates"
                     >
                       <RefreshCw size={14} className={updateState.checking ? 'spin' : ''} />
@@ -690,31 +690,31 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
         {/* TAB 4: DATA */}
         {activeTab === 'data' && (
           <section id="panel-data" role="tabpanel" aria-labelledby="tab-data">
-            <h2 className="strata-settings-group-title">{t('settings_section_data')}</h2>
-            <div className="strata-settings-card">
-              <div className="strata-setting-row">
-                <div className="strata-setting-info">
-                  <span className="strata-setting-label">{t('settings_data_group_title')}</span>
-                  <span className="strata-setting-desc font-mono">
+            <h2 className="calm-settings-group-title">{t('settings_section_data')}</h2>
+            <div className="calm-settings-card">
+              <div className="calm-setting-row">
+                <div className="calm-setting-info">
+                  <span className="calm-setting-label">{t('settings_data_group_title')}</span>
+                  <span className="calm-setting-desc font-mono">
                     {counts.components} {t('settings_data_stat_components')} • {counts.events} {t('settings_data_stat_events')} • {counts.upgrades} {t('settings_data_stat_upgrades')} • {counts.checkpoints} {t('settings_data_stat_checkpoints')}
                   </span>
                 </div>
-                <span className="strata-status-pill">
-                  <span className="strata-status-dot" />
+                <span className="calm-status-pill">
+                  <span className="calm-status-dot" />
                   <span>IndexedDB</span>
                 </span>
               </div>
 
-              <div className="strata-setting-row">
-                <div className="strata-setting-info">
-                  <span className="strata-setting-label">{t('settings_data_reset_settings_title')}</span>
-                  <span className="strata-setting-desc">{t('settings_data_reset_settings_desc')}</span>
+              <div className="calm-setting-row">
+                <div className="calm-setting-info">
+                  <span className="calm-setting-label">{t('settings_data_reset_settings_title')}</span>
+                  <span className="calm-setting-desc">{t('settings_data_reset_settings_desc')}</span>
                 </div>
-                <div className="strata-setting-control">
+                <div className="calm-setting-control">
                   <button
                     type="button"
                     onClick={onRequestResetSettings}
-                    className="strata-pill-btn micro-press"
+                    className="calm-pill-btn micro-press"
                   >
                     <RotateCcw size={14} />
                     <span>{t('settings_data_reset_settings_btn')}</span>
@@ -722,18 +722,18 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                 </div>
               </div>
 
-              <div className="strata-setting-row">
-                <div className="strata-setting-info">
-                  <span className="strata-setting-label" style={{ color: 'var(--accent-ruby)' }}>
+              <div className="calm-setting-row">
+                <div className="calm-setting-info">
+                  <span className="calm-setting-label" style={{ color: 'var(--accent-ruby)' }}>
                     {t('settings_data_danger_title')}
                   </span>
-                  <span className="strata-setting-desc">{t('settings_data_danger_desc')}</span>
+                  <span className="calm-setting-desc">{t('settings_data_danger_desc')}</span>
                 </div>
-                <div className="strata-setting-control">
+                <div className="calm-setting-control">
                   <button
                     type="button"
                     onClick={onRequestResetDb}
-                    className="strata-pill-btn micro-press"
+                    className="calm-pill-btn micro-press"
                     style={{ color: 'var(--accent-ruby)', borderColor: 'var(--accent-ruby-border)' }}
                   >
                     <Trash2 size={14} />

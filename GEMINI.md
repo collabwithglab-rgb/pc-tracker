@@ -234,7 +234,7 @@ Build Pc (All Components & Updates)- justpeppe_z/
 5. **Visual Quality Gate**:
    - Prima di considerare completata qualsiasi fase con impatto UI, eseguire una verifica visiva nel browser reale verificando gerarchia, ritmo tipografico, accessibilità da tastiera (`:focus-visible`), micro-interazioni (`:active`) e assenza di elementi visivamente ridondanti.
 
-### 6.2 Modalità Interfaccia Dual-Layer (`Overview` vs `Detailed` — Stile *Strata Calm*)
+### 6.2 Modalità Interfaccia Dual-Layer (`Overview` vs `Detailed`)
 Per azzerare il sovraccarico cognitivo senza rimuovere alcuna funzionalità avanzata, l'app adotta una doppia modalità di visualizzazione persistita in IndexedDB (`AppSettings.uiMode`, default `'overview'`, sincronizzata su `<html data-ui-mode="...">`):
 1. **Modalità `Overview` (Default — Essenziale & Calma)**:
    - **Header minimale**: titolo inline + massimo 4 controlli a pillola (Ricerca `Ctrl+K`, selettore segmentato `[ Overview | Detailed ]`, Backup JSON rapido, `+ Nuovo Movimento`).

@@ -84,10 +84,10 @@ export const AiPatchPreviewView: React.FC<AiPatchPreviewViewProps> = ({
           })}
         </span>
         <div className="ai-action-group">
-          <button type="button" className="strata-pill-btn micro-press" onClick={onSelectAll}>
+          <button type="button" className="calm-pill-btn micro-press" onClick={onSelectAll}>
             {t('ai_preview_select_all')}
           </button>
-          <button type="button" className="strata-pill-btn micro-press" onClick={onDeselectAll}>
+          <button type="button" className="calm-pill-btn micro-press" onClick={onDeselectAll}>
             {t('ai_preview_deselect_all')}
           </button>
         </div>

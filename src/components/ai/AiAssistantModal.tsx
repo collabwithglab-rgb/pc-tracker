@@ -382,7 +382,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
 
               <button
                 type="button"
-                className="strata-pill-btn micro-press"
+                className="calm-pill-btn micro-press"
                 onClick={handleScanHardware}
                 disabled={isScanningHw}
                 id="btn-ai-scan-hw"
@@ -398,7 +398,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
 
               <button
                 type="button"
-                className="strata-pill-btn micro-press"
+                className="calm-pill-btn micro-press"
                 onClick={handleCaptureDiagnostics}
                 disabled={isScanningDiag}
                 id="btn-ai-scan-diag"
@@ -499,7 +499,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                     <div>
                       <button
                         type="button"
-                        className="strata-pill-btn micro-press"
+                        className="calm-pill-btn micro-press"
                         onClick={handleCopyRepairPrompt}
                         id="btn-ai-copy-repair"
                       >

@@ -150,7 +150,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         key={item.id}
         type="button"
         onClick={() => onSelectSection(item.id)}
-        className={`strata-nav-item sidebar-nav-item ${isActive ? 'active' : ''}`}
+        className={`calm-nav-item sidebar-nav-item ${isActive ? 'active' : ''}`}
         id={`sidebar-nav-${item.id}`}
       >
         <Icon size={17} style={isActive ? styles.iconActive : styles.iconInactive} />
@@ -177,12 +177,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`strata-sidebar ${isCollapsed ? 'is-collapsed' : ''}`}
+      className={`calm-sidebar ${isCollapsed ? 'is-collapsed' : ''}`}
       aria-hidden={isCollapsed}
     >
-      <div className="strata-sidebar-inner">
-        {/* Brand Header — Clean single-line Strata layout + collapse toggle */}
-        <div className="strata-sidebar-brand">
+      <div className="calm-sidebar-inner">
+        {/* Brand Header — Clean single-line layout + collapse toggle */}
+        <div className="calm-sidebar-brand">
           <div style={styles.brandLeft}>
             <div style={styles.brandIconWrapper}>
               <Terminal size={16} color="var(--accent-primary)" />
@@ -196,7 +196,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="strata-sidebar-toggle-btn micro-press"
+              className="calm-sidebar-toggle-btn micro-press"
               title={t('sidebar_collapse_tooltip')}
               aria-label={t('sidebar_collapse_tooltip')}
               aria-expanded={!isCollapsed}
@@ -209,7 +209,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
       {/* Mode-Aware Navigation */}
-      <nav className="strata-sidebar-nav" aria-label="Main navigation">
+      <nav className="calm-sidebar-nav" aria-label="Main navigation">
         {uiMode === 'overview' ? (
           <div style={styles.navGroup}>
             {OVERVIEW_ITEMS.map(renderNavItem)}
@@ -226,11 +226,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </nav>
 
-      {/* Bottom Rig Pill + "... More" Popover (Strata Pattern) */}
-      <div className="strata-sidebar-bottom">
+      {/* Bottom Rig Pill + "... More" Popover */}
+      <div className="calm-sidebar-bottom">
         <button
           type="button"
-          className="strata-rig-pill micro-press"
+          className="calm-rig-pill micro-press"
           onClick={() => onSelectSection('current-rig')}
           title={t('sidebar_rig_view_pc')}
           id="btn-sidebar-rig-summary"
@@ -239,44 +239,44 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Cpu size={15} color={installedCount > 0 ? 'var(--accent-primary)' : 'var(--text-muted)'} />
           </div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="strata-rig-pill-title">
+            <div className="calm-rig-pill-title">
               {installedCount > 0
                 ? t('sidebar_rig_summary_parts', { count: installedCount })
                 : t('sidebar_rig_summary_empty')}
             </div>
-            <div className="strata-rig-pill-sub font-mono">
+            <div className="calm-rig-pill-sub font-mono">
               {installedCount > 0 ? formatCurrency(currentRigCost) : t('sidebar_rig_view_pc')}
             </div>
           </div>
         </button>
 
-        <div className="strata-more-anchor" ref={moreContainerRef}>
+        <div className="calm-more-anchor" ref={moreContainerRef}>
           {/* Floating "... More" Popover */}
           {isMoreOpen && (
-            <div className="strata-more-popover" role="menu" id="sidebar-more-popover">
+            <div className="calm-more-popover" role="menu" id="sidebar-more-popover">
               {onChangeUIMode && (
                 <>
                   <button
                     type="button"
                     role="menuitem"
-                    className="strata-popover-item"
+                    className="calm-popover-item"
                     onClick={() => {
                       onChangeUIMode(uiMode === 'overview' ? 'detailed' : 'overview');
                       setIsMoreOpen(false);
                     }}
                     id="btn-more-toggle-mode"
                   >
-                    <span className="strata-popover-item-left">
+                    <span className="calm-popover-item-left">
                       <SlidersHorizontal size={15} color="var(--accent-primary)" />
                       <span>
                         {uiMode === 'overview' ? t('ui_mode_switch_to_detailed') : t('ui_mode_switch_to_overview')}
                       </span>
                     </span>
                     {uiMode === 'overview' && (
-                      <span className="strata-popover-badge">{t('ui_mode_badge_more_tools')}</span>
+                      <span className="calm-popover-badge">{t('ui_mode_badge_more_tools')}</span>
                     )}
                   </button>
-                  <div className="strata-popover-divider" />
+                  <div className="calm-popover-divider" />
                 </>
               )}
 
@@ -284,14 +284,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   type="button"
                   role="menuitem"
-                  className="strata-popover-item"
+                  className="calm-popover-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onQuickSetup();
                   }}
                   id="btn-more-quick-setup"
                 >
-                  <span className="strata-popover-item-left">
+                  <span className="calm-popover-item-left">
                     <Sparkles size={15} />
                     <span>{t('header_quick_setup')}</span>
                   </span>
@@ -302,14 +302,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   type="button"
                   role="menuitem"
-                  className="strata-popover-item"
+                  className="calm-popover-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onOpenAiAssistant();
                   }}
                   id="btn-more-ai-assistant"
                 >
-                  <span className="strata-popover-item-left">
+                  <span className="calm-popover-item-left">
                     <Terminal size={15} color="var(--accent-primary)" />
                     <span>{t('ai_entry_sidebar_more')}</span>
                   </span>
@@ -320,14 +320,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   type="button"
                   role="menuitem"
-                  className="strata-popover-item"
+                  className="calm-popover-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onImportBackup();
                   }}
                   id="btn-more-import-json"
                 >
-                  <span className="strata-popover-item-left">
+                  <span className="calm-popover-item-left">
                     <Upload size={15} />
                     <span>{t('header_import_json')}</span>
                   </span>
@@ -338,14 +338,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   type="button"
                   role="menuitem"
-                  className="strata-popover-item"
+                  className="calm-popover-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onOpenWiki();
                   }}
                   id="btn-more-wiki"
                 >
-                  <span className="strata-popover-item-left">
+                  <span className="calm-popover-item-left">
                     <BookOpen size={15} />
                     <span>{t('header_wiki_guide')}</span>
                   </span>
@@ -356,19 +356,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   type="button"
                   role="menuitem"
-                  className="strata-popover-item"
+                  className="calm-popover-item"
                   onClick={() => {
                     setIsMoreOpen(false);
                     onOpenWhatsNew();
                   }}
                   id="btn-more-whats-new"
                 >
-                  <span className="strata-popover-item-left">
+                  <span className="calm-popover-item-left">
                     <Sparkles size={15} />
                     <span>{t('header_whats_new')}</span>
                   </span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <span className="strata-popover-badge">{APP_VERSION_LABEL}</span>
+                    <span className="calm-popover-badge">{APP_VERSION_LABEL}</span>
                     {hasUpdateAvailable && (
                       <span className="sidebar-update-dot" style={{ width: '6px', height: '6px', marginLeft: 0 }} />
                     )}
@@ -380,7 +380,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <button
             type="button"
-            className={`strata-nav-item ${isMoreOpen ? 'active' : ''}`}
+            className={`calm-nav-item ${isMoreOpen ? 'active' : ''}`}
             onClick={() => setIsMoreOpen((prev) => !prev)}
             aria-expanded={isMoreOpen}
             aria-haspopup="menu"

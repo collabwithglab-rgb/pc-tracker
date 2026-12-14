@@ -7,7 +7,7 @@
   --bg-surface-subtle: rgba(255, 255, 255, 0.025);
   --bg-overlay: rgba(4, 7, 13, 0.72);
 
-  /* Strati di Profondità & Vetro Translucido (Strata Depth) */
+  /* Strati di Profondità & Vetro Translucido */
   --bg-canvas-glow:
     radial-gradient(ellipse 80% 50% at 50% -12%, rgba(148, 179, 224, 0.095) 0%, transparent 68%),
     radial-gradient(ellipse 48% 42% at 88% 106%, rgba(var(--accent-primary-rgb), 0.05) 0%, transparent 66%),

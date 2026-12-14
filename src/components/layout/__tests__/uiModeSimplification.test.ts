@@ -72,7 +72,7 @@ import {
   importDatabaseFromJSON,
 } from '../../../storage/storageService';
 
-describe('UI Mode Simplification Suite (Overview vs Detailed — Strata Calm)', () => {
+describe('UI Mode Simplification Suite (Overview vs Detailed)', () => {
   beforeEach(async () => {
     inMemoryStores.clear();
     await resetDatabase();
@@ -145,7 +145,7 @@ describe('UI Mode Simplification Suite (Overview vs Detailed — Strata Calm)', 
     });
   });
 
-  describe('3. 6-Locale i18n Parity & CLDR Pluralization for Strata Controls', () => {
+  describe('3. 6-Locale i18n Parity & CLDR Pluralization for Dual-Layer Controls', () => {
     it('translates UI mode labels and CLDR plural rig summary across all 6 locales', () => {
       for (const locale of SUPPORTED_LOCALES) {
         expect(translate(locale, 'ui_mode_overview').trim().length).toBeGreaterThan(0);

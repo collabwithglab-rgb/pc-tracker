@@ -13,7 +13,7 @@ Non-negotiable invariants:
 1. **IndexedDB Single Source of Truth**: All domain data lives exclusively in IndexedDB (`pc_tracker_db`, 9 object stores in `src/storage/indexedDB.ts`). Never duplicate domain data in `localStorage` or external servers.
 2. **Event-Driven Lifecycle**: Never store a static `status` column on `Component`. Status (`IN_USE`, `IN_STORAGE`, `SOLD`, `GIFTED`, `DISPOSED`), historical rigs, and all 4 financial metrics are deterministically derived from chronological `ComponentEvent[]` via pure functions in `src/domain/`.
 3. **Pure Domain Layer**: `src/domain/` must stay pure TypeScript with **zero React/DOM dependencies** and no upward imports from `src/storage/` (breaks circular dependencies).
-4. **Vanilla CSS Only (Strata Calm / Anti AI-Slop)**: Never install Tailwind, Bootstrap, or MUI. Centralize styles in `src/styles/variables.css`, `global.css`, and `components.css`. Preserve the dual-layer `overview` (4 core sidebar sections, minimal header) vs `detailed` (all 10 sections) UX architecture.
+4. **Vanilla CSS Only (Anti AI-Slop)**: Never install Tailwind, Bootstrap, or MUI. Centralize styles in `src/styles/variables.css`, `global.css`, and `components.css`. Preserve the dual-layer `overview` (4 core sidebar sections, minimal header) vs `detailed` (all 10 sections) UX architecture.
 5. **Human-in-the-Loop AI Safety**: All AI-generated database modifications must pass through `AiChangeSet v1` (`src/domain/aiPatchEngine.ts`), show a deterministic Diff Preview, and commit atomically via `applyAiPatchAtomic` only after explicit user confirmation. Never execute UAC/destructive Windows tools silently.
 6. **General-Purpose Privacy**: Never embed personal hardware datasets or static `.json`/`.csv` files in `public/` or `dist/`.
 

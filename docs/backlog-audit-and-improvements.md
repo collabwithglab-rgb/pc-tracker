@@ -1,6 +1,6 @@
 # Backlog Audit, Bug & Migliorie — PC Tracker
 
-> **Origine:** Audit completo di tutte le 11 pagine (`src/pages/`), 3 file di layout (`src/components/layout/`) e 2 tab Care Center eseguito durante il riordino UX *Strata Calm* (`Overview | Detailed`).  
+> **Origine:** Audit completo di tutte le 11 pagine (`src/pages/`), 3 file di layout (`src/components/layout/`) e 2 tab Care Center eseguito durante il riordino UX Dual-Layer (`Overview | Detailed`).  
 > **Obiettivo:** Raccogliere in modo ordinato e azionabile tutti i bug, le sbavature i18n/UX e i refactor strutturali emersi senza mescolarli alla semplificazione dell'interfaccia.  
 > **Stato:** ✅ **Completato al 100%** (Tranche P0, P1, P2, P3 e Visual Quality Gate in browser reale su `Overview`, `Detailed` e cambio lingua `en`; **91 file di test / 1.172 test verdi**, `tsc --noEmit` OK, `npm run build` OK con code-splitting lazy, `npm run audit:privacy` OK, baseline ratchet ridotta da **1.051 → 538**).
 
@@ -46,7 +46,7 @@
 | **UX-05** | ✅ | `src/pages/SettingsPage.tsx` | Convivevano 4 sistemi di feedback concorrenti (`statusMessage`, `Toast`, `isIdentitySaved`, `schedulerFeedback`). | Unificati tutti i feedback sul `Toast` globale (`showNotification`). |
 | **UX-06** | ✅ | `ComponentDetailPage`, `MaintenancePage`, `TimeTravelPage` | Uso di `window.confirm` e `alert` nativi. | Sostituiti tutti i dialoghi nativi con `ConfirmModal` e `Toast` (0 occorrenze residue in `src/`). |
 | **UX-07** | ✅ | `MaintenancePage.tsx` & `CareWindowsToolsTab.tsx` | I 5 pulsanti applet Windows sembravano lanciare l'applet anziché copiare il comando `Win+R`. | Chiarito il micro-copy localizzato (*"clicca per copiare il comando Win+R"*) e toast di conferma con comando copiato. |
-| **UX-08** | ✅ | `src/components/layout/Header.tsx` | Vecchia campanella statica rimossa nel riordino Strata Calm. | Verificata l'assenza definitiva di stub di notifica statici nell'Header. |
+| **UX-08** | ✅ | `src/components/layout/Header.tsx` | Vecchia campanella statica rimossa nel riordino Dual-Layer. | Verificata l'assenza definitiva di stub di notifica statici nell'Header. |
 | **UX-09** | ✅ | `src/pages/StatsPage.tsx` | Tabella longevità non paginata su database corposi. | Introdotto limite iniziale `LONGEVITY_INITIAL_LIMIT = 10` con toggle espandi/comprimi localizzato. |
 
 ---

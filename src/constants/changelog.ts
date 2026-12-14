@@ -30,9 +30,9 @@ export const APP_CHANGELOG: ReleaseChangelog[] = [
   {
     version: '1.0.0',
     date: '2026-12-14',
-    title: 'PC Tracker 1.0 — AI Assistant Hub, Coding Agent Bridge, Strata Calm UI & 6 Lingue',
+    title: 'PC Tracker 1.0 — AI Assistant Hub, Coding Agent Bridge, UI Dual-Layer & 6 Lingue',
     summary:
-      'Prima major release ufficiale di PC Tracker (con riallineamento pulito della numerazione storica 0.1 → 0.5.1 → 1.0.0). Introduce l\'ecosistema AI 100% local-first senza API key ("Chiedi alla tua AI" + AiChangeSet v1 + Local AI Workspace Bridge per Antigravity, Claude Code e Codex), la nuova interfaccia dual-layer Strata Calm (Overview / Detailed), il supporto completo a 6 lingue, le routine di manutenzione ricorrenti e un profondo hardening architetturale. In lavorazione per le prossime release (v1.1+): Fase 3 — Live MCP Bridge locale (stdio + Named Pipe Windows) per interazione live diretta dai coding agent.',
+      'Prima major release ufficiale di PC Tracker (con riallineamento pulito della numerazione storica 0.1 → 0.5.1 → 1.0.0). Introduce l\'ecosistema AI 100% local-first senza API key ("Chiedi alla tua AI" + AiChangeSet v1 + Local AI Workspace Bridge per Antigravity, Claude Code e Codex), la nuova interfaccia dual-layer (Overview / Detailed), il supporto completo a 6 lingue, le routine di manutenzione ricorrenti e un profondo hardening architetturale. In lavorazione per le prossime release (v1.1+): Fase 3 — Live MCP Bridge locale (stdio + Named Pipe Windows) per interazione live diretta dai coding agent.',
     wikiArticleId: 'release-v1.0.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
@@ -49,10 +49,10 @@ export const APP_CHANGELOG: ReleaseChangelog[] = [
         tag: 'Coding Agents',
       },
       {
-        title: 'Interfaccia Dual-Layer "Strata Calm" (Overview vs Detailed)',
+        title: 'Interfaccia Dual-Layer (Overview vs Detailed)',
         description:
           'Nuova modalità Overview essenziale (4 sezioni core, header minimale, dashboard pulita) affiancata dalla modalità Detailed completa con tutte le 10 sezioni, sidebar collassabile, superfici traslucide e zero sovraccarico cognitivo.',
-        tag: 'Strata UI',
+        tag: 'Interfaccia',
       },
       {
         title: 'Supporto Completo a 6 Lingue (IT, EN, ES, FR, DE, ZH)',

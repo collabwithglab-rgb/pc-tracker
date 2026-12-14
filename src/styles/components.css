@@ -5569,10 +5569,10 @@
 }
 
 /* ==========================================================================
-   STRATA CALM DESIGN LANGUAGE — FRAMED STAGE, AMBIENT WAVES & COLLAPSIBLE SHELL
+   DUAL-LAYER DESIGN SYSTEM — FRAMED STAGE, AMBIENT WAVES & COLLAPSIBLE SHELL
    ========================================================================== */
 
-.strata-app-shell {
+.calm-app-shell {
   display: flex;
   height: 100vh;
   width: 100%;
@@ -5580,8 +5580,8 @@
   background-color: transparent;
 }
 
-/* Outer gutter creating the Strata gap between sidebar and rounded main stage */
-.strata-stage-wrap {
+/* Outer gutter creating the gap between sidebar and rounded main stage */
+.calm-stage-wrap {
   flex: 1;
   min-width: 0;
   height: 100vh;
@@ -5590,12 +5590,12 @@
   transition: padding 260ms var(--ease-apple);
 }
 
-.strata-app-shell.sidebar-collapsed .strata-stage-wrap {
+.calm-app-shell.sidebar-collapsed .calm-stage-wrap {
   padding: 10px;
 }
 
-/* Rounded floating stage panel (Strata signature beveled corner & subtle rim) */
-.strata-stage {
+/* Rounded floating stage panel (beveled corner & subtle rim) */
+.calm-stage {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -5610,7 +5610,7 @@
   isolation: isolate;
 }
 
-.strata-stage-scroll {
+.calm-stage-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -5622,7 +5622,7 @@
 }
 
 /* Subtle fluid ambient depth waves on the right side of the stage */
-.strata-ambient-mesh {
+.calm-ambient-mesh {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -5630,14 +5630,14 @@
   overflow: hidden;
 }
 
-.strata-ambient-wave {
+.calm-ambient-wave {
   position: absolute;
   border-radius: 50%;
   will-change: transform;
   pointer-events: none;
 }
 
-.strata-ambient-wave-1 {
+.calm-ambient-wave-1 {
   width: 66%;
   height: 62%;
   right: -14%;
@@ -5652,7 +5652,7 @@
   animation: strataWaveDriftA 18s ease-in-out infinite alternate;
 }
 
-.strata-ambient-wave-2 {
+.calm-ambient-wave-2 {
   width: 58%;
   height: 56%;
   right: -6%;
@@ -5667,7 +5667,7 @@
   animation: strataWaveDriftB 24s ease-in-out infinite alternate;
 }
 
-.strata-ambient-silk {
+.calm-ambient-silk {
   position: absolute;
   top: -6%;
   right: -4%;
@@ -5678,17 +5678,17 @@
   pointer-events: none;
 }
 
-.strata-silk-path {
+.calm-silk-path {
   transform-box: fill-box;
   transform-origin: center;
   will-change: transform;
 }
 
-.strata-silk-path-a {
+.calm-silk-path-a {
   animation: strataSilkSwayA 16s ease-in-out infinite alternate;
 }
 
-.strata-silk-path-b {
+.calm-silk-path-b {
   animation: strataSilkSwayB 22s ease-in-out infinite alternate;
 }
 
@@ -5741,23 +5741,23 @@
 }
 
 /* Respect explicit reduced motion settings */
-[data-reduced-motion="always"] .strata-ambient-wave,
-[data-reduced-motion="always"] .strata-silk-path {
+[data-reduced-motion="always"] .calm-ambient-wave,
+[data-reduced-motion="always"] .calm-silk-path {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .strata-ambient-wave,
-  .strata-silk-path {
+  .calm-ambient-wave,
+  .calm-silk-path {
     animation: none !important;
   }
 }
 
 @media print {
-  .strata-app-shell,
-  .strata-stage-wrap,
-  .strata-stage,
-  .strata-stage-scroll {
+  .calm-app-shell,
+  .calm-stage-wrap,
+  .calm-stage,
+  .calm-stage-scroll {
     height: auto !important;
     overflow: visible !important;
     padding: 0 !important;
@@ -5767,13 +5767,13 @@
     background: transparent !important;
   }
 
-  .strata-ambient-mesh {
+  .calm-ambient-mesh {
     display: none !important;
   }
 }
 
-/* Sidebar Collapse / Expand Icon Button (Strata PanelLeft toggle) */
-.strata-sidebar-toggle-btn {
+/* Sidebar Collapse / Expand Icon Button (PanelLeft toggle) */
+.calm-sidebar-toggle-btn {
   width: 30px;
   height: 30px;
   border-radius: var(--radius-md);
@@ -5788,14 +5788,14 @@
   transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.strata-sidebar-toggle-btn:hover {
+.calm-sidebar-toggle-btn:hover {
   background: var(--sheen-pill), var(--surface-glass-elevated);
   border-color: var(--border-subtle);
   color: var(--text-primary);
   box-shadow: var(--shadow-pill);
 }
 
-.strata-sidebar-toggle-btn:focus-visible {
+.calm-sidebar-toggle-btn:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
@@ -5815,8 +5815,8 @@ html[data-ui-mode="overview"] .app-main-content {
   padding: 28px 40px 48px;
 }
 
-/* Strata Calm Header — Frosted Glass Sticky Bar inside Rounded Stage */
-.strata-header {
+/* Dual-Layer Header — Frosted Glass Sticky Bar inside Rounded Stage */
+.calm-header {
   padding: 13px 28px;
   background-color: var(--surface-glass-header);
   backdrop-filter: blur(var(--blur-header)) saturate(145%);
@@ -5833,7 +5833,7 @@ html[data-ui-mode="overview"] .app-main-content {
   min-height: 58px;
 }
 
-.strata-header-left {
+.calm-header-left {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -5842,7 +5842,7 @@ html[data-ui-mode="overview"] .app-main-content {
   overflow: hidden;
 }
 
-.strata-header-title {
+.calm-header-title {
   font-family: var(--font-heading);
   font-size: 16px;
   font-weight: 600;
@@ -5854,7 +5854,7 @@ html[data-ui-mode="overview"] .app-main-content {
   margin: 0;
 }
 
-.strata-header-subtitle {
+.calm-header-subtitle {
   font-size: 13px;
   color: var(--text-muted);
   white-space: nowrap;
@@ -5865,36 +5865,36 @@ html[data-ui-mode="overview"] .app-main-content {
 }
 
 @media (max-width: 1320px) {
-  .strata-header {
+  .calm-header {
     padding: 12px 24px;
   }
 
-  .strata-header-subtitle {
+  .calm-header-subtitle {
     display: none;
   }
 }
 
 @media (max-width: 1120px) {
-  .strata-header-search-label,
-  .strata-header-search-kbd {
+  .calm-header-search-label,
+  .calm-header-search-kbd {
     display: none;
   }
 }
 
 @media (max-width: 960px) {
-  .strata-header-backup-label {
+  .calm-header-backup-label {
     display: none;
   }
 }
 
-.strata-header-actions {
+.calm-header-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
 }
 
-/* Iconic Strata Segmented Pill Switch: [ Overview | Detailed ] */
+/* Segmented Pill Switch: [ Overview | Detailed ] */
 .mode-segmented-control {
   display: inline-flex;
   align-items: center;
@@ -5940,8 +5940,8 @@ html[data-ui-mode="overview"] .app-main-content {
   outline-offset: 2px;
 }
 
-/* Strata Calm Pill Buttons */
-.strata-pill-btn {
+/* Compact Pill Buttons */
+.calm-pill-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5962,19 +5962,19 @@ html[data-ui-mode="overview"] .app-main-content {
   white-space: nowrap;
 }
 
-.strata-pill-btn:hover {
+.calm-pill-btn:hover {
   background: var(--sheen-pill), var(--surface-glass-elevated);
   border-color: var(--border-default);
   color: var(--text-primary);
   box-shadow: var(--shadow-pill-active);
 }
 
-.strata-pill-btn:focus-visible {
+.calm-pill-btn:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
-.strata-pill-btn-primary {
+.calm-pill-btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5993,17 +5993,17 @@ html[data-ui-mode="overview"] .app-main-content {
   white-space: nowrap;
 }
 
-.strata-pill-btn-primary:hover {
+.calm-pill-btn-primary:hover {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 100%), var(--accent-primary-hover);
   box-shadow: 0 6px 18px -4px var(--accent-primary-glow), 0 2px 4px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
-.strata-pill-btn-primary:focus-visible {
+.calm-pill-btn-primary:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
-.strata-kbd {
+.calm-kbd {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-muted);
@@ -6014,8 +6014,8 @@ html[data-ui-mode="overview"] .app-main-content {
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.32);
 }
 
-/* Strata Calm Sidebar — Collapsible Frosted Rail Sitting on App Shell */
-.strata-sidebar {
+/* Collapsible Frosted Sidebar Rail Sitting on App Shell */
+.calm-sidebar {
   width: 248px;
   min-width: 248px;
   background: transparent;
@@ -6030,7 +6030,7 @@ html[data-ui-mode="overview"] .app-main-content {
   transition: width 260ms var(--ease-apple), min-width 260ms var(--ease-apple), opacity 200ms var(--ease-apple);
 }
 
-.strata-sidebar.is-collapsed {
+.calm-sidebar.is-collapsed {
   width: 0;
   min-width: 0;
   opacity: 0;
@@ -6038,7 +6038,7 @@ html[data-ui-mode="overview"] .app-main-content {
   overflow: hidden;
 }
 
-.strata-sidebar-inner {
+.calm-sidebar-inner {
   width: 248px;
   min-width: 248px;
   height: 100%;
@@ -6047,7 +6047,7 @@ html[data-ui-mode="overview"] .app-main-content {
 }
 
 /* Subtle glass backdrop so child popovers keep independent backdrop-filter */
-.strata-sidebar::before {
+.calm-sidebar::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -6058,7 +6058,7 @@ html[data-ui-mode="overview"] .app-main-content {
   pointer-events: none;
 }
 
-.strata-sidebar-brand {
+.calm-sidebar-brand {
   padding: 16px 14px 14px 18px;
   display: flex;
   align-items: center;
@@ -6067,7 +6067,7 @@ html[data-ui-mode="overview"] .app-main-content {
   min-height: 62px;
 }
 
-.strata-sidebar-nav {
+.calm-sidebar-nav {
   padding: 14px 12px;
   display: flex;
   flex-direction: column;
@@ -6076,7 +6076,7 @@ html[data-ui-mode="overview"] .app-main-content {
   gap: 4px;
 }
 
-.strata-nav-item {
+.calm-nav-item {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -6093,12 +6093,12 @@ html[data-ui-mode="overview"] .app-main-content {
   transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.strata-nav-item:hover:not(.active) {
+.calm-nav-item:hover:not(.active) {
   background-color: rgba(255, 255, 255, 0.045);
   color: var(--text-primary);
 }
 
-.strata-nav-item.active {
+.calm-nav-item.active {
   background: var(--sheen-pill), var(--surface-glass-elevated);
   border-color: var(--border-default);
   color: var(--text-primary);
@@ -6106,12 +6106,12 @@ html[data-ui-mode="overview"] .app-main-content {
   box-shadow: var(--shadow-pill-active);
 }
 
-.strata-nav-item:focus-visible {
+.calm-nav-item:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
-.strata-sidebar-bottom {
+.calm-sidebar-bottom {
   padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
@@ -6120,8 +6120,8 @@ html[data-ui-mode="overview"] .app-main-content {
   position: relative;
 }
 
-/* Clickable Rig Summary Card in Sidebar (Strata bottom model pill pattern) */
-.strata-rig-pill {
+/* Clickable Rig Summary Card in Sidebar */
+.calm-rig-pill {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -6136,18 +6136,18 @@ html[data-ui-mode="overview"] .app-main-content {
   transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.strata-rig-pill:hover {
+.calm-rig-pill:hover {
   border-color: var(--border-default);
   background: var(--sheen-pill), var(--surface-glass-elevated);
   box-shadow: var(--shadow-pill);
 }
 
-.strata-rig-pill:focus-visible {
+.calm-rig-pill:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
-.strata-rig-pill-title {
+.calm-rig-pill-title {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-primary);
@@ -6157,7 +6157,7 @@ html[data-ui-mode="overview"] .app-main-content {
   text-overflow: ellipsis;
 }
 
-.strata-rig-pill-sub {
+.calm-rig-pill-sub {
   font-size: 11.5px;
   color: var(--text-muted);
   line-height: 1.25;
@@ -6166,12 +6166,12 @@ html[data-ui-mode="overview"] .app-main-content {
   text-overflow: ellipsis;
 }
 
-.strata-more-anchor {
+.calm-more-anchor {
   position: relative;
 }
 
-/* Strata "... More" Popover Menu — Frosted Glass Layer */
-.strata-more-popover {
+/* "... More" Popover Menu — Frosted Glass Layer */
+.calm-more-popover {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 0;
@@ -6190,7 +6190,7 @@ html[data-ui-mode="overview"] .app-main-content {
   animation: appleScaleIn 160ms var(--ease-apple) both;
 }
 
-.strata-popover-item {
+.calm-popover-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6208,30 +6208,30 @@ html[data-ui-mode="overview"] .app-main-content {
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.strata-popover-item:hover {
+.calm-popover-item:hover {
   background-color: var(--bg-surface-hover);
   color: var(--text-primary);
 }
 
-.strata-popover-item:focus-visible {
+.calm-popover-item:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: -2px;
 }
 
-.strata-popover-item-left {
+.calm-popover-item-left {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
 }
 
-.strata-popover-divider {
+.calm-popover-divider {
   height: 1px;
   background-color: var(--border-subtle);
   margin: 4px 6px;
 }
 
-.strata-popover-badge {
+.calm-popover-badge {
   font-size: 11px;
   font-family: var(--font-mono);
   color: var(--text-muted);
@@ -6242,8 +6242,8 @@ html[data-ui-mode="overview"] .app-main-content {
   flex-shrink: 0;
 }
 
-/* Strata Calm Cards & Overview Dashboard — Stratified Translucent Depth */
-.strata-card {
+/* Overview Dashboard Cards — Translucent Depth */
+.calm-card {
   background: var(--sheen-top), var(--surface-glass);
   backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
@@ -6254,7 +6254,7 @@ html[data-ui-mode="overview"] .app-main-content {
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.strata-status-bar {
+.calm-status-bar {
   background: var(--sheen-top), var(--surface-glass);
   backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
@@ -6269,7 +6269,7 @@ html[data-ui-mode="overview"] .app-main-content {
   flex-wrap: wrap;
 }
 
-.strata-status-pill {
+.calm-status-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -6283,7 +6283,7 @@ html[data-ui-mode="overview"] .app-main-content {
   color: var(--text-secondary);
 }
 
-.strata-status-dot {
+.calm-status-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -6291,29 +6291,29 @@ html[data-ui-mode="overview"] .app-main-content {
   flex-shrink: 0;
 }
 
-.strata-status-dot.muted {
+.calm-status-dot.muted {
   background-color: var(--text-muted);
 }
 
-.strata-kpi-grid {
+.calm-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
 @media (max-width: 1080px) {
-  .strata-kpi-grid {
+  .calm-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
-  .strata-kpi-grid {
+  .calm-kpi-grid {
     grid-template-columns: 1fr;
   }
 }
 
-.strata-kpi-card {
+.calm-kpi-card {
   background: var(--sheen-top), var(--surface-glass);
   backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
@@ -6327,21 +6327,21 @@ html[data-ui-mode="overview"] .app-main-content {
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast), background-color var(--transition-fast);
 }
 
-.strata-kpi-card:hover {
+.calm-kpi-card:hover {
   border-color: var(--border-default);
   background: var(--sheen-top), var(--surface-glass-elevated);
   box-shadow: var(--shadow-surface-hover);
   transform: translateY(-1px);
 }
 
-.strata-kpi-top {
+.calm-kpi-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.strata-kpi-label {
+.calm-kpi-label {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -6354,19 +6354,19 @@ html[data-ui-mode="overview"] .app-main-content {
   text-overflow: ellipsis;
 }
 
-.strata-kpi-label > span {
+.calm-kpi-label > span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.strata-kpi-tag {
+.calm-kpi-tag {
   font-size: 11px;
   color: var(--text-tertiary);
   font-weight: 500;
   flex-shrink: 0;
 }
 
-.strata-kpi-value {
+.calm-kpi-value {
   font-family: var(--font-mono);
   font-size: 26px;
   font-weight: 700;
@@ -6376,13 +6376,13 @@ html[data-ui-mode="overview"] .app-main-content {
   font-feature-settings: 'tnum' 1, 'zero' 1;
 }
 
-.strata-kpi-sub {
+.calm-kpi-sub {
   font-size: 12px;
   color: var(--text-muted);
   line-height: 1.35;
 }
 
-.strata-kpi-bar {
+.calm-kpi-bar {
   height: 2px;
   border-radius: var(--radius-full);
   background-color: var(--border-subtle);
@@ -6390,13 +6390,13 @@ html[data-ui-mode="overview"] .app-main-content {
   margin-top: 2px;
 }
 
-.strata-kpi-bar-fill {
+.calm-kpi-bar-fill {
   height: 100%;
   border-radius: var(--radius-full);
   transition: width var(--transition-normal);
 }
 
-.strata-section-header {
+.calm-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6405,7 +6405,7 @@ html[data-ui-mode="overview"] .app-main-content {
   flex-wrap: wrap;
 }
 
-.strata-section-title {
+.calm-section-title {
   font-family: var(--font-heading);
   font-size: 15px;
   font-weight: 600;
@@ -6416,13 +6416,13 @@ html[data-ui-mode="overview"] .app-main-content {
   gap: 8px;
 }
 
-.strata-section-sub {
+.calm-section-sub {
   font-size: 12.5px;
   color: var(--text-muted);
   margin: 2px 0 0;
 }
 
-.strata-two-col {
+.calm-two-col {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 16px;
@@ -6430,17 +6430,17 @@ html[data-ui-mode="overview"] .app-main-content {
 }
 
 @media (max-width: 980px) {
-  .strata-two-col {
+  .calm-two-col {
     grid-template-columns: 1fr;
   }
 }
 
-.strata-row-list {
+.calm-row-list {
   display: flex;
   flex-direction: column;
 }
 
-.strata-row-item {
+.calm-row-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6452,11 +6452,11 @@ html[data-ui-mode="overview"] .app-main-content {
   border-radius: var(--radius-sm);
 }
 
-.strata-row-item:last-child {
+.calm-row-item:last-child {
   border-bottom: none;
 }
 
-.strata-row-item:hover {
+.calm-row-item:hover {
   background-color: var(--bg-surface-subtle);
   padding-left: 8px;
   padding-right: 8px;
@@ -6464,13 +6464,13 @@ html[data-ui-mode="overview"] .app-main-content {
   margin-right: -4px;
 }
 
-.strata-row-item:focus-visible {
+.calm-row-item:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
 
-/* Strata Settings Layout (Left Rail + Clean Row Card) */
-.strata-settings-shell {
+/* Overview Settings Layout (Left Rail + Clean Row Card) */
+.calm-settings-shell {
   display: grid;
   grid-template-columns: 210px minmax(0, 1fr);
   gap: 28px;
@@ -6478,13 +6478,13 @@ html[data-ui-mode="overview"] .app-main-content {
 }
 
 @media (max-width: 820px) {
-  .strata-settings-shell {
+  .calm-settings-shell {
     grid-template-columns: 1fr;
     gap: 16px;
   }
 }
 
-.strata-settings-rail {
+.calm-settings-rail {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -6492,12 +6492,12 @@ html[data-ui-mode="overview"] .app-main-content {
   top: 84px;
 }
 
-.strata-settings-search {
+.calm-settings-search {
   position: relative;
   margin-bottom: 20px;
 }
 
-.strata-settings-search-input {
+.calm-settings-search-input {
   width: 100%;
   padding: 10px 16px 10px 38px;
   border-radius: var(--radius-full);
@@ -6512,17 +6512,17 @@ html[data-ui-mode="overview"] .app-main-content {
   transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.strata-settings-search-input:focus {
+.calm-settings-search-input:focus {
   border-color: var(--border-default);
   background-color: var(--surface-glass);
   box-shadow: var(--shadow-recessed), 0 0 0 3px rgba(var(--accent-primary-rgb), 0.12);
 }
 
-.strata-settings-search-input::placeholder {
+.calm-settings-search-input::placeholder {
   color: var(--text-muted);
 }
 
-.strata-settings-group-title {
+.calm-settings-group-title {
   font-family: var(--font-heading);
   font-size: 15px;
   font-weight: 600;
@@ -6530,7 +6530,7 @@ html[data-ui-mode="overview"] .app-main-content {
   margin: 0 0 12px 2px;
 }
 
-.strata-settings-card {
+.calm-settings-card {
   background: var(--sheen-top), var(--surface-glass);
   backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
@@ -6541,7 +6541,7 @@ html[data-ui-mode="overview"] .app-main-content {
   margin-bottom: 20px;
 }
 
-.strata-setting-row {
+.calm-setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6551,17 +6551,17 @@ html[data-ui-mode="overview"] .app-main-content {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.strata-setting-row:last-child {
+.calm-setting-row:last-child {
   border-bottom: none;
 }
 
-.strata-setting-row.stacked {
+.calm-setting-row.stacked {
   flex-direction: column;
   align-items: stretch;
   gap: 12px;
 }
 
-.strata-setting-info {
+.calm-setting-info {
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -6569,19 +6569,19 @@ html[data-ui-mode="overview"] .app-main-content {
   flex: 1 1 240px;
 }
 
-.strata-setting-label {
+.calm-setting-label {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--text-primary);
 }
 
-.strata-setting-desc {
+.calm-setting-desc {
   font-size: 12.5px;
   color: var(--text-muted);
   line-height: 1.4;
 }
 
-.strata-setting-control {
+.calm-setting-control {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -6589,7 +6589,7 @@ html[data-ui-mode="overview"] .app-main-content {
   flex-shrink: 0;
 }
 
-.strata-select {
+.calm-select {
   padding: 7px 14px;
   border-radius: var(--radius-full);
   background-color: var(--surface-recessed);
@@ -6604,30 +6604,30 @@ html[data-ui-mode="overview"] .app-main-content {
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.strata-select option {
+.calm-select option {
   background-color: var(--bg-surface-elevated);
   color: var(--text-primary);
 }
 
-.strata-select:hover,
-.strata-select:focus {
+.calm-select:hover,
+.calm-select:focus {
   border-color: var(--accent-primary);
   background-color: var(--surface-glass);
 }
 
 /* Contextual Actions Popover (ComponentDetail) */
-.strata-detail-topbar {
+.calm-detail-topbar {
   position: relative;
   z-index: 35;
 }
 
-.strata-dropdown-wrap {
+.calm-dropdown-wrap {
   position: relative;
   display: inline-flex;
   z-index: 40;
 }
 
-.strata-dropdown-menu {
+.calm-dropdown-menu {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
@@ -6646,7 +6646,7 @@ html[data-ui-mode="overview"] .app-main-content {
   animation: appleScaleIn 160ms var(--ease-apple) both;
 }
 
-.strata-inline-notice {
+.calm-inline-notice {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6851,7 +6851,7 @@ html[data-ui-mode="overview"] .app-main-content {
 }
 
 /* Lazy Route Suspense Fallback (ARCH-06) */
-.strata-lazy-fallback {
+.calm-lazy-fallback {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6861,7 +6861,7 @@ html[data-ui-mode="overview"] .app-main-content {
   font-size: 13px;
 }
 
-.strata-lazy-spinner {
+.calm-lazy-spinner {
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -7052,7 +7052,7 @@ html[data-ui-mode="overview"] .app-main-content {
 }
 
 /* ==========================================================================
-   AI ASSISTANT & CODING AGENT HUB (STRATA CALM)
+   AI ASSISTANT & CODING AGENT HUB
    ========================================================================== */
 .ai-hub-root {
   display: flex;

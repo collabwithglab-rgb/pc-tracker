@@ -28,11 +28,11 @@ Get the latest signed Windows installer (`.exe`) directly from the official GitH
 
 ---
 
-## 💡 Core Philosophy: Local-First, Strata Calm & Zero-Telemetry
+## 💡 Core Philosophy: Local-First, Clean Dual-Layer UI & Zero-Telemetry
 
 1. **100% Local-First & IndexedDB Single Source of Truth**: Every component, event, receipt blob, checkpoint, and setting lives exclusively in your local **IndexedDB** (`pc_tracker_db`). No cloud logins, no mandatory accounts, no telemetry beacons.
 2. **Event-Driven Lifecycle (No Static Status Tables)**: Hardware status (`IN_USE`, `IN_STORAGE`, `SOLD`, `GIFTED`, `DISPOSED`), historical builds, and all four financial metrics are computed deterministically from chronological events (`PURCHASE`, `INSTALL`, `UNINSTALL`, `SALE`, `EXTRA_EXPENSE`, `GIFT`, `DISPOSAL`).
-3. **Dual-Layer "Strata Calm" Interface (`Overview` vs `Detailed`)**:
+3. **Dual-Layer Interface (`Overview` vs `Detailed`)**:
    - **Overview (Default)**: Clean 4-section sidebar (*Dashboard*, *My PC*, *Archive*, *Settings*), minimal translucent header, collapsible sidebar, and zero cognitive overload.
    - **Detailed (Power-User)**: Unlocks all 10 sections (*Time Travel*, *Upgrades*, *Marketplace*, *Statistics*, *PC Care Center*, *Wiki*) and deep diagnostic/customization panels in one click.
 4. **Handcrafted Vanilla CSS ("Anti AI-Slop")**: Zero external CSS frameworks (no Tailwind/Bootstrap/MUI). Centralized design tokens in `src/styles/` with functional color semantics and `JetBrains Mono` monetary alignment.
@@ -76,7 +76,7 @@ Developing or customizing PC Tracker with an AI coding agent? The repository shi
 ├─────────────────────────────────┬──────────────────────────────────────────────┤
 │ 🤖 AI Assistant Hub             │ Zero-key prompts, AiChangeSet v1 Diff & ACID │
 │ 🧩 Coding Agent Workspace       │ 1-click folder sync + inbox/ for AI agents   │
-│ 🪟 Strata Calm Dual-Layer UI    │ Overview (4 core views) ↔ Detailed (10 views)│
+│ 🪟 Dual-Layer UI Mode           │ Overview (4 core views) ↔ Detailed (10 views)│
 │ 🖥️ My Current Rig               │ Visual slot build, quick swap, active days   │
 │ 💰 4-Metric Financial Engine    │ Purchased, Recovered, Net Cost, Active Rig   │
 │ ⏳ Time Travel & Checkpoints    │ Point-in-Time rig reconstruction & snapshots │

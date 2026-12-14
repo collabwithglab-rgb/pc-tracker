@@ -212,7 +212,7 @@ export const CodingAgentConnectTab: React.FC<CodingAgentConnectTabProps> = ({
               <>
                 <button
                   type="button"
-                  className="strata-pill-btn micro-press"
+                  className="calm-pill-btn micro-press"
                   onClick={handleChooseFolder}
                   disabled={isSyncing}
                   id="btn-ai-pick-workspace"
@@ -222,7 +222,7 @@ export const CodingAgentConnectTab: React.FC<CodingAgentConnectTabProps> = ({
                 </button>
                 <button
                   type="button"
-                  className="strata-pill-btn-primary micro-press"
+                  className="calm-pill-btn-primary micro-press"
                   onClick={() => handleSyncWorkspace()}
                   disabled={isSyncing}
                   id="btn-ai-sync-workspace"
@@ -236,7 +236,7 @@ export const CodingAgentConnectTab: React.FC<CodingAgentConnectTabProps> = ({
             ) : (
               <button
                 type="button"
-                className="strata-pill-btn-primary micro-press"
+                className="calm-pill-btn-primary micro-press"
                 onClick={handleDownloadWebPack}
                 id="btn-ai-download-web-pack"
               >
@@ -266,7 +266,7 @@ export const CodingAgentConnectTab: React.FC<CodingAgentConnectTabProps> = ({
           </span>
           <button
             type="button"
-            className="strata-pill-btn micro-press"
+            className="calm-pill-btn micro-press"
             onClick={handleCopyAgentPrompt}
             id="btn-ai-copy-agent-prompt"
           >
@@ -284,7 +284,7 @@ export const CodingAgentConnectTab: React.FC<CodingAgentConnectTabProps> = ({
             <span className="ai-section-label">{t('ai_agents_inbox_title')}</span>
             <button
               type="button"
-              className="strata-pill-btn micro-press"
+              className="calm-pill-btn micro-press"
               onClick={handleScanInbox}
               disabled={isScanningInbox}
               id="btn-ai-scan-inbox"
@@ -304,7 +304,7 @@ export const CodingAgentConnectTab: React.FC<CodingAgentConnectTabProps> = ({
                   </div>
                   <button
                     type="button"
-                    className="strata-pill-btn-primary micro-press"
+                    className="calm-pill-btn-primary micro-press"
                     onClick={() => onSelectInboxPatch(file)}
                   >
                     {t('ai_agents_inbox_review_btn')}

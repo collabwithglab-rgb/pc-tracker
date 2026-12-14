@@ -4,7 +4,7 @@ This repository uses [`AGENTS.md`](AGENTS.md) as the shared coding-agent map and
 
 ## Before Editing Code
 1. Read `AGENTS.md` (fast architecture map, test gates, and guardrails).
-2. Read `GEMINI.md` for full domain semantics, UI philosophy (*Strata Calm* / Anti AI-Slop), and Git workflow rules.
+2. Read `GEMINI.md` for full domain semantics, UI philosophy (Dual-Layer `Overview`/`Detailed` & Anti AI-Slop), and Git workflow rules.
 3. Check the relevant skill under `.agent/skills/`:
    - `.agent/skills/pc-tracker-domain/SKILL.md`
    - `.agent/skills/pc-tracker-tauri-win32/SKILL.md`

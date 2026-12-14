@@ -153,13 +153,13 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
   });
 
   describe('4. Predisposizione Mini-Wiki & Contenuti Release Attuale', () => {
-    it('include nella release v1.0.0 AI Assistant Hub, Coding Agent Bridge, Strata Calm UI e 6 lingue', () => {
+    it('include nella release v1.0.0 AI Assistant Hub, Coding Agent Bridge, UI Dual-Layer e 6 lingue', () => {
       const v100 = getChangelogForVersion(APP_VERSION);
       expect(v100.version).toBe('1.0.0');
       const addedTitles = v100.added.map((a) => a.title);
       expect(addedTitles).toContain('AI Assistant Hub Zero-Friction ("Chiedi alla tua AI" senza API Key)');
       expect(addedTitles).toContain('Local AI Workspace Bridge per Antigravity, Claude Code & Codex');
-      expect(addedTitles).toContain('Interfaccia Dual-Layer "Strata Calm" (Overview vs Detailed)');
+      expect(addedTitles).toContain('Interfaccia Dual-Layer (Overview vs Detailed)');
       expect(addedTitles).toContain('Supporto Completo a 6 Lingue (IT, EN, ES, FR, DE, ZH)');
     });
 

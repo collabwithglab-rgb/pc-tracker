@@ -47,13 +47,13 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="strata-header">
-      <div className="strata-header-left">
+    <header className="calm-header">
+      <div className="calm-header-left">
         {isSidebarCollapsed && onExpandSidebar && (
           <button
             type="button"
             onClick={onExpandSidebar}
-            className="strata-sidebar-toggle-btn micro-press"
+            className="calm-sidebar-toggle-btn micro-press"
             title={t('sidebar_expand_tooltip')}
             aria-label={t('sidebar_expand_tooltip')}
             aria-expanded={false}
@@ -62,23 +62,23 @@ export const Header: React.FC<HeaderProps> = ({
             <PanelLeft size={16} />
           </button>
         )}
-        <h1 className="strata-header-title">{title}</h1>
-        {subtitle && <span className="strata-header-subtitle">{subtitle}</span>}
+        <h1 className="calm-header-title">{title}</h1>
+        {subtitle && <span className="calm-header-subtitle">{subtitle}</span>}
       </div>
 
-      <div className="strata-header-actions">
+      <div className="calm-header-actions">
         {onOpenSearch && (
           <button
             type="button"
             onClick={onOpenSearch}
-            className="strata-pill-btn micro-press"
+            className="calm-pill-btn micro-press"
             title={`${t('header_search_placeholder')} (Ctrl+K)`}
             id="btn-header-search"
             aria-label={t('header_search_short')}
           >
             <Search size={14} style={{ color: 'var(--text-muted)' }} />
-            <span className="strata-header-search-label">{t('header_search_short')}</span>
-            <kbd className="strata-kbd strata-header-search-kbd">Ctrl+K</kbd>
+            <span className="calm-header-search-label">{t('header_search_short')}</span>
+            <kbd className="calm-kbd calm-header-search-kbd">Ctrl+K</kbd>
           </button>
         )}
 
@@ -117,18 +117,18 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={onQuickBackup || handleFallbackBackup}
-          className="strata-pill-btn micro-press"
+          className="calm-pill-btn micro-press"
           title={t('header_tooltip_quick_backup')}
           id="btn-header-backup-json"
         >
           <Download size={14} />
-          <span className="strata-header-backup-label">{t('header_backup_short')}</span>
+          <span className="calm-header-backup-label">{t('header_backup_short')}</span>
         </button>
 
         {onNewMovement && (
           <button
             type="button"
-            className="strata-pill-btn-primary micro-press"
+            className="calm-pill-btn-primary micro-press"
             onClick={onNewMovement}
             title={t('header_tooltip_new_movement')}
             id="btn-header-new-movement"

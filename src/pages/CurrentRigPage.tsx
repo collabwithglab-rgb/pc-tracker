@@ -143,7 +143,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
     <div style={styles.container}>
       {/* Barra di Riepilogo Sintetica e Discreta */}
       {isOverview ? (
-        <div className="strata-status-bar animate-slide-up">
+        <div className="calm-status-bar animate-slide-up">
           <div style={styles.summaryLeft}>
             <div style={styles.summaryCount}>
               <span className="font-mono" style={styles.countNum}>{installedItems.length}</span>
@@ -184,7 +184,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
               <button
                 type="button"
                 onClick={() => setShowEmptySlotsInOverview((prev) => !prev)}
-                className="strata-pill-btn micro-press"
+                className="calm-pill-btn micro-press"
                 id="btn-current-rig-toggle-empty"
               >
                 <span>
@@ -198,7 +198,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
             <button
               type="button"
               onClick={() => onOpenInstallModal()}
-              className="strata-pill-btn-primary micro-press"
+              className="calm-pill-btn-primary micro-press"
               id="btn-current-rig-install"
             >
               <Wrench size={14} />

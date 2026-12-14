@@ -280,7 +280,7 @@ export const RigExportModal: React.FC<RigExportModalProps> = ({
                 <span>{t('ai_entry_rigexport_hint')}</span>
                 <button
                   type="button"
-                  className="strata-pill-btn-primary micro-press"
+                  className="calm-pill-btn-primary micro-press"
                   id="btn-rigexport-open-ai-assistant"
                   onClick={() => {
                     onClose();

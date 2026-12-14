@@ -872,7 +872,7 @@ export const AppShell: React.FC = () => {
   }, []);
 
   return (
-    <div className={`strata-app-shell ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <div className={`calm-app-shell ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <Sidebar
         currentSection={currentSection}
         onSelectSection={handleNavigate}
@@ -888,44 +888,44 @@ export const AppShell: React.FC = () => {
         onToggleCollapse={handleToggleSidebar}
       />
 
-      <div className="strata-stage-wrap">
-        <div className="strata-stage">
+      <div className="calm-stage-wrap">
+        <div className="calm-stage">
           {/* Ambient depth waves on the right side — subtle living translucency */}
-          <div className="strata-ambient-mesh" aria-hidden="true">
-            <div className="strata-ambient-wave strata-ambient-wave-1" />
-            <div className="strata-ambient-wave strata-ambient-wave-2" />
+          <div className="calm-ambient-mesh" aria-hidden="true">
+            <div className="calm-ambient-wave calm-ambient-wave-1" />
+            <div className="calm-ambient-wave calm-ambient-wave-2" />
             <svg
-              className="strata-ambient-silk"
+              className="calm-ambient-silk"
               viewBox="0 0 900 900"
               preserveAspectRatio="none"
               focusable="false"
             >
               <defs>
-                <linearGradient id="strataWaveGradA" x1="0%" y1="0%" x2="100%" y2="100%">
+                <linearGradient id="ambientWaveGradA" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.16" />
                   <stop offset="55%" stopColor="var(--accent-indigo)" stopOpacity="0.08" />
                   <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0" />
                 </linearGradient>
-                <linearGradient id="strataWaveGradB" x1="100%" y1="0%" x2="0%" y2="100%">
+                <linearGradient id="ambientWaveGradB" x1="100%" y1="0%" x2="0%" y2="100%">
                   <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.12" />
                   <stop offset="60%" stopColor="var(--accent-primary)" stopOpacity="0.03" />
                   <stop offset="100%" stopColor="transparent" stopOpacity="0" />
                 </linearGradient>
               </defs>
               <path
-                className="strata-silk-path strata-silk-path-a"
+                className="calm-silk-path calm-silk-path-a"
                 d="M420,-60 C560,120 470,290 610,450 C740,600 660,760 820,960 L960,960 L960,-60 Z"
-                fill="url(#strataWaveGradA)"
+                fill="url(#ambientWaveGradA)"
               />
               <path
-                className="strata-silk-path strata-silk-path-b"
+                className="calm-silk-path calm-silk-path-b"
                 d="M520,-80 C660,150 560,340 700,520 C810,660 720,810 860,980 L980,980 L980,-80 Z"
-                fill="url(#strataWaveGradB)"
+                fill="url(#ambientWaveGradB)"
               />
             </svg>
           </div>
 
-          <div className="strata-stage-scroll">
+          <div className="calm-stage-scroll">
             <Header
               title={selectedComponentId ? t('detail_header_title') : metadata.title}
               subtitle={selectedComponentId ? t('detail_header_subtitle') : metadata.subtitle}
@@ -945,8 +945,8 @@ export const AppShell: React.FC = () => {
             <main className="app-main-content">
               <Suspense
                 fallback={
-                  <div className="strata-lazy-fallback" role="status" aria-live="polite">
-                    <div className="strata-lazy-spinner" aria-hidden="true" />
+                  <div className="calm-lazy-fallback" role="status" aria-live="polite">
+                    <div className="calm-lazy-spinner" aria-hidden="true" />
                     <span>{t('care_maint_loading')}</span>
                   </div>
                 }

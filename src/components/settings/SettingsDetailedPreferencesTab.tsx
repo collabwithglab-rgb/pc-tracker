@@ -92,13 +92,13 @@ export const SettingsDetailedPreferencesTab: React.FC<SettingsDetailedPreference
   return (
     <section id="panel-preferences" role="tabpanel" aria-labelledby="tab-preferences" className="settings-section">
       {/* Group 0: UI Mode (Overview / Detailed) */}
-      <div className="strata-settings-card" style={{ marginBottom: '4px' }}>
-        <div className="strata-setting-row">
-          <div className="strata-setting-info">
-            <span className="strata-setting-label">{t('ui_mode_label')}</span>
-            <span className="strata-setting-desc">{t('ui_mode_desc')}</span>
+      <div className="calm-settings-card" style={{ marginBottom: '4px' }}>
+        <div className="calm-setting-row">
+          <div className="calm-setting-info">
+            <span className="calm-setting-label">{t('ui_mode_label')}</span>
+            <span className="calm-setting-desc">{t('ui_mode_desc')}</span>
           </div>
-          <div className="strata-setting-control">
+          <div className="calm-setting-control">
             <div className="mode-segmented-control" role="radiogroup" aria-label={t('ui_mode_label')}>
               <button
                 type="button"

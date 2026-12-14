@@ -422,7 +422,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
   return (
     <div className="detail-container">
       {/* Barra superiore di navigazione */}
-      <div className="strata-detail-topbar detail-top-nav">
+      <div className="calm-detail-topbar detail-top-nav">
         <button onClick={onBack} className="btn btn-ghost" style={{ padding: '6px 10px', fontSize: '13px' }} id="btn-component-back">
           <ArrowLeft size={15} />
           <span>{getBackLabel(referrerSection)}</span>
@@ -434,7 +434,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
               <button
                 type="button"
                 onClick={() => onInstall(component)}
-                className="strata-pill-btn-primary micro-press"
+                className="calm-pill-btn-primary micro-press"
               >
                 <Wrench size={14} />
                 <span>{t('detail_action_install')}</span>
@@ -445,7 +445,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
               <button
                 type="button"
                 onClick={() => onUpgrade(component)}
-                className="strata-pill-btn-primary micro-press"
+                className="calm-pill-btn-primary micro-press"
                 title={t('detail_action_upgrade_tooltip')}
               >
                 <ArrowUpRight size={14} />
@@ -456,17 +456,17 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
             <button
               type="button"
               onClick={() => onEdit(component)}
-              className="strata-pill-btn micro-press"
+              className="calm-pill-btn micro-press"
             >
               <Edit2 size={14} />
               <span>{t('detail_action_edit')}</span>
             </button>
 
-            <div className="strata-dropdown-wrap" ref={actionsMenuRef}>
+            <div className="calm-dropdown-wrap" ref={actionsMenuRef}>
               <button
                 type="button"
                 onClick={() => setIsActionsMenuOpen((prev) => !prev)}
-                className="strata-pill-btn micro-press"
+                className="calm-pill-btn micro-press"
                 aria-expanded={isActionsMenuOpen}
                 aria-haspopup="menu"
                 id="btn-detail-more-actions"
@@ -476,18 +476,18 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
               </button>
 
               {isActionsMenuOpen && (
-                <div className="strata-dropdown-menu" role="menu" id="detail-actions-menu">
+                <div className="calm-dropdown-menu" role="menu" id="detail-actions-menu">
                   {computed.status === 'IN_STORAGE' && onUpgrade && (
                     <button
                       type="button"
                       role="menuitem"
-                      className="strata-popover-item"
+                      className="calm-popover-item"
                       onClick={() => {
                         setIsActionsMenuOpen(false);
                         onUpgrade(component);
                       }}
                     >
-                      <span className="strata-popover-item-left">
+                      <span className="calm-popover-item-left">
                         <ArrowUpRight size={14} color="var(--accent-primary)" />
                         <span>{t('detail_action_upgrade')}</span>
                       </span>
@@ -498,13 +498,13 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
                     <button
                       type="button"
                       role="menuitem"
-                      className="strata-popover-item"
+                      className="calm-popover-item"
                       onClick={() => {
                         setIsActionsMenuOpen(false);
                         onReplace(component);
                       }}
                     >
-                      <span className="strata-popover-item-left">
+                      <span className="calm-popover-item-left">
                         <ArrowRightLeft size={14} />
                         <span>{t('detail_action_replace')}</span>
                       </span>
@@ -515,13 +515,13 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
                     <button
                       type="button"
                       role="menuitem"
-                      className="strata-popover-item"
+                      className="calm-popover-item"
                       onClick={() => {
                         setIsActionsMenuOpen(false);
                         onUninstall(component);
                       }}
                     >
-                      <span className="strata-popover-item-left">
+                      <span className="calm-popover-item-left">
                         <Package size={14} color="var(--accent-amber)" />
                         <span>{t('detail_action_uninstall')}</span>
                       </span>
@@ -534,13 +534,13 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
                         <button
                           type="button"
                           role="menuitem"
-                          className="strata-popover-item"
+                          className="calm-popover-item"
                           onClick={() => {
                             setIsActionsMenuOpen(false);
                             onSale(component);
                           }}
                         >
-                          <span className="strata-popover-item-left">
+                          <span className="calm-popover-item-left">
                             <DollarSign size={14} color="var(--accent-emerald)" />
                             <span>{t('detail_action_sale')}</span>
                           </span>
@@ -550,13 +550,13 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
                         <button
                           type="button"
                           role="menuitem"
-                          className="strata-popover-item"
+                          className="calm-popover-item"
                           onClick={() => {
                             setIsActionsMenuOpen(false);
                             onExtraExpense(component);
                           }}
                         >
-                          <span className="strata-popover-item-left">
+                          <span className="calm-popover-item-left">
                             <Receipt size={14} color="var(--accent-ruby)" />
                             <span>{t('detail_action_extra_expense')}</span>
                           </span>
@@ -568,13 +568,13 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
                             <button
                               type="button"
                               role="menuitem"
-                              className="strata-popover-item"
+                              className="calm-popover-item"
                               onClick={() => {
                                 setIsActionsMenuOpen(false);
                                 onOpenListingModal(component);
                               }}
                             >
-                              <span className="strata-popover-item-left">
+                              <span className="calm-popover-item-left">
                                 <Tag size={14} color="var(--accent-primary)" />
                                 <span>{t('detail_action_generate_listing')}</span>
                               </span>
@@ -584,13 +584,13 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
                             <button
                               type="button"
                               role="menuitem"
-                              className="strata-popover-item"
+                              className="calm-popover-item"
                               onClick={() => {
                                 setIsActionsMenuOpen(false);
                                 onGift(component);
                               }}
                             >
-                              <span className="strata-popover-item-left">
+                              <span className="calm-popover-item-left">
                                 <Gift size={14} color="var(--accent-indigo)" />
                                 <span>{t('detail_action_gift')}</span>
                               </span>
@@ -600,13 +600,13 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
                             <button
                               type="button"
                               role="menuitem"
-                              className="strata-popover-item"
+                              className="calm-popover-item"
                               onClick={() => {
                                 setIsActionsMenuOpen(false);
                                 onDisposal(component);
                               }}
                             >
-                              <span className="strata-popover-item-left">
+                              <span className="calm-popover-item-left">
                                 <Recycle size={14} color="var(--text-muted)" />
                                 <span>{t('detail_action_disposal')}</span>
                               </span>
@@ -617,19 +617,19 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
                     </>
                   )}
 
-                  <div className="strata-popover-divider" />
+                  <div className="calm-popover-divider" />
 
                   <button
                     type="button"
                     role="menuitem"
-                    className="strata-popover-item"
+                    className="calm-popover-item"
                     style={{ color: 'var(--accent-ruby)' }}
                     onClick={() => {
                       setIsActionsMenuOpen(false);
                       onDelete(component);
                     }}
                   >
-                    <span className="strata-popover-item-left">
+                    <span className="calm-popover-item-left">
                       <Trash2 size={14} color="var(--accent-ruby)" />
                       <span>{t('detail_action_delete')}</span>
                     </span>
@@ -824,7 +824,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
       {/* Metriche Finanziarie e di Utilizzo */}
       {isOverview ? (
         <div
-          className="strata-kpi-grid animate-slide-up"
+          className="calm-kpi-grid animate-slide-up"
           style={{
             gridTemplateColumns:
               computed.totalSaleRevenue > 0
@@ -832,32 +832,32 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
                 : 'repeat(3, minmax(0, 1fr))',
           }}
         >
-          <div className="strata-kpi-card">
-            <span className="strata-kpi-label">{t('detail_metric_total_purchase')}</span>
-            <span className="strata-kpi-value">{formatCurrency(computed.totalPurchaseCost)}</span>
-            <span className="strata-kpi-sub">{t('detail_metric_total_purchase_sub')}</span>
+          <div className="calm-kpi-card">
+            <span className="calm-kpi-label">{t('detail_metric_total_purchase')}</span>
+            <span className="calm-kpi-value">{formatCurrency(computed.totalPurchaseCost)}</span>
+            <span className="calm-kpi-sub">{t('detail_metric_total_purchase_sub')}</span>
           </div>
 
           {computed.totalSaleRevenue > 0 && (
-            <div className="strata-kpi-card">
-              <span className="strata-kpi-label">{t('detail_metric_total_revenue')}</span>
-              <span className="strata-kpi-value" style={{ color: 'var(--accent-emerald)' }}>
+            <div className="calm-kpi-card">
+              <span className="calm-kpi-label">{t('detail_metric_total_revenue')}</span>
+              <span className="calm-kpi-value" style={{ color: 'var(--accent-emerald)' }}>
                 {formatCurrency(computed.totalSaleRevenue)}
               </span>
-              <span className="strata-kpi-sub">{t('detail_metric_total_revenue_sub')}</span>
+              <span className="calm-kpi-sub">{t('detail_metric_total_revenue_sub')}</span>
             </div>
           )}
 
-          <div className="strata-kpi-card">
-            <span className="strata-kpi-label">{t('detail_metric_net_cost')}</span>
-            <span className="strata-kpi-value">{formatCurrency(computed.netCost)}</span>
-            <span className="strata-kpi-sub">{t('detail_metric_net_cost_sub')}</span>
+          <div className="calm-kpi-card">
+            <span className="calm-kpi-label">{t('detail_metric_net_cost')}</span>
+            <span className="calm-kpi-value">{formatCurrency(computed.netCost)}</span>
+            <span className="calm-kpi-sub">{t('detail_metric_net_cost_sub')}</span>
           </div>
 
-          <div className="strata-kpi-card">
-            <span className="strata-kpi-label">{t('detail_metric_days_in_use')}</span>
-            <span className="strata-kpi-value">{t('detail_metric_days_count', { days: computed.daysInUse })}</span>
-            <span className="strata-kpi-sub">{t('detail_metric_days_in_use_sub')}</span>
+          <div className="calm-kpi-card">
+            <span className="calm-kpi-label">{t('detail_metric_days_in_use')}</span>
+            <span className="calm-kpi-value">{t('detail_metric_days_count', { days: computed.daysInUse })}</span>
+            <span className="calm-kpi-sub">{t('detail_metric_days_in_use_sub')}</span>
           </div>
         </div>
       ) : (
@@ -938,14 +938,14 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
 
       {/* Sezione 3: Cura & Manutenzione Hardware e Profili di Tuning (Detailed) */}
       {isOverview ? (
-        <div className="strata-inline-notice animate-slide-up">
+        <div className="calm-inline-notice animate-slide-up">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
             <SlidersHorizontal size={14} color="var(--text-muted)" />
             <span>{t('detail_overview_detailed_note')}</span>
           </span>
           <button
             type="button"
-            className="strata-pill-btn micro-press"
+            className="calm-pill-btn micro-press"
             style={{ padding: '5px 12px', fontSize: '12px' }}
             onClick={() => updateSettings({ uiMode: 'detailed' })}
           >
