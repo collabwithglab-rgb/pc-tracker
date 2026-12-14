@@ -413,9 +413,10 @@ export const QuickSetupModal: React.FC<QuickSetupModalProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '10px',
-                  marginTop: '14px',
-                  paddingTop: '12px',
+                  gap: '8px',
+                  marginTop: '10px',
+                  paddingTop: '10px',
+                  paddingBottom: '4px',
                   borderTop: '1px solid var(--border-subtle)',
                   flexWrap: 'wrap',
                 }}
@@ -430,7 +431,7 @@ export const QuickSetupModal: React.FC<QuickSetupModalProps> = ({
                     className="btn btn-secondary micro-press"
                     style={{
                       fontSize: '12px',
-                      padding: '6px 14px',
+                      padding: '5px 11px',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
@@ -454,7 +455,7 @@ export const QuickSetupModal: React.FC<QuickSetupModalProps> = ({
                     className="btn btn-secondary micro-press"
                     style={{
                       fontSize: '12px',
-                      padding: '6px 14px',
+                      padding: '5px 11px',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
@@ -477,7 +478,7 @@ export const QuickSetupModal: React.FC<QuickSetupModalProps> = ({
                     className="btn btn-secondary micro-press"
                     style={{
                       fontSize: '12px',
-                      padding: '6px 14px',
+                      padding: '5px 11px',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',

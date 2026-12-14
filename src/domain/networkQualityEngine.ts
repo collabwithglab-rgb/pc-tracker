@@ -10,7 +10,7 @@
 
 import { NetworkQualityRating } from '../types/windowsTools';
 import { SupportedLocale } from '../types';
-import { translate } from '../locales';
+import { translate } from '../locales/translator';
 
 export interface NetworkMetricsInput {
   rttAvgMs?: number | null;

@@ -38,7 +38,7 @@ import {
 } from './optimizationLifecycleEngine';
 import { isValidISODateString } from './validators';
 import { formatDate } from '../utils/formatters';
-import { translate } from '../locales';
+import { translate } from '../locales/translator';
 
 /**
  * Normalizza e convalida in modo deterministico le impostazioni dello scheduler,

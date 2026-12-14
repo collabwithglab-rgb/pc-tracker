@@ -35,17 +35,15 @@ import {
 } from './indexedDB';
 import { CURRENT_SCHEMA_VERSION, migrateDatabase } from './migrations';
 import { APP_VERSION } from '../constants/version';
+import { validateLifecycleSequence, isValidISODateString } from '../domain/validators';
+import { computeComponentStatus, computeDaysInUse } from '../domain/lifecycleEngine';
+import { computeComponentNetCost } from '../domain/financialEngine';
 import {
-  validateLifecycleSequence,
-  isValidISODateString,
-  computeComponentStatus,
-  computeComponentNetCost,
-  computeDaysInUse,
   validateCheckpoint,
   sortCheckpointsChronologically,
   isAnchorEventValid,
   isRelatedUpgradeValid,
-} from '../domain';
+} from '../domain/checkpointEngine';
 import { normalizeSettings } from './storageService';
 
 /**

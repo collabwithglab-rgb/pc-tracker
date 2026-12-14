@@ -37,7 +37,8 @@ import {
 import { HealthAffectedArea } from '../types/health';
 import { WINDOWS_SERVICES_CATALOG } from '../types/diagnostics';
 import type { LocalizedTextDescriptor, SupportedLocale } from '../types';
-import { translate, localizedText } from '../locales';
+import { translate } from '../locales/translator';
+import { localizedText } from '../locales/descriptor';
 import type { TranslationKey, TranslationParams } from '../locales/translator';
 
 export interface DiagnosticEventGroup {

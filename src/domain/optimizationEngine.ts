@@ -20,7 +20,7 @@ import { SystemFactsInput, SystemHealthReport } from '../types/health';
 import { evaluateSystemHealth, computeDaysBetween } from './healthEngine';
 import { isMetricAvailable } from '../services/monitoringService';
 import { evaluateRecommendationsWithHistory } from './optimizationLifecycleEngine';
-import { localizedText } from '../locales';
+import { localizedText } from '../locales/descriptor';
 import type { LocalizedTextDescriptor, SupportedLocale } from '../types';
 import type { TranslationKey, TranslationParams } from '../locales/translator';
 

@@ -17,7 +17,8 @@ import { OptimizationExecutionRecord } from '../types/optimizationHistory';
 import { SystemFactsInput } from '../types/health';
 import type { SupportedLocale } from '../types';
 import { isMetricAvailable } from '../services/monitoringService';
-import { translate, getBcp47 } from '../locales';
+import { translate } from '../locales/translator';
+import { getBcp47 } from '../locales/registry';
 
 
 // ---------------------------------------------------------------------------

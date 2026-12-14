@@ -31,7 +31,8 @@ import {
   CorrelationStrength,
 } from '../types/diagnostics';
 import { computeDiagnosticCorrelations } from './diagnosticCorrelationEngine';
-import { translate, localizedText } from '../locales';
+import { translate } from '../locales/translator';
+import { localizedText } from '../locales/descriptor';
 import type { LocalizedTextDescriptor, SupportedLocale } from '../types';
 import type { TranslationKey, TranslationParams } from '../locales/translator';
 
