@@ -362,12 +362,12 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
             <button
               type="button"
               onClick={handleJumpToEarliest}
-              className="rig-mini-action-btn rig-mini-action-text micro-press"
+              className="rig-mini-action-btn micro-press"
               disabled={currentMilestoneIndex === 0}
               title={t('timetravel_first_date_tooltip')}
+              aria-label={t('timetravel_first_date_tooltip')}
             >
               <ChevronsLeft size={14} />
-              <span className="hide-mobile">{t('timetravel_first_date_tooltip')}</span>
             </button>
             <button
               type="button"
@@ -379,42 +379,20 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
               <ChevronLeft size={14} />
               <span>{t('timetravel_prev_date_tooltip')}</span>
             </button>
-          </div>
 
-          <div className="tt-date-picker-group">
-            <Calendar size={15} color="var(--accent-primary)" />
-            <input
-              type="date"
-              className="form-input font-mono tt-date-input"
-              value={selectedDate}
-              min={bounds.minDate || undefined}
-              max={bounds.maxDate || new Date().toISOString().split('T')[0]}
-              onChange={(e) => handleSelectDate(e.target.value)}
-              aria-label={t('timetravel_date_label')}
-            />
-            {dayEvents.length > 0 && (
-              <div className="mode-segmented-control">
-                <button
-                  type="button"
-                  onClick={handleSelectStartOfDay}
-                  className={`mode-segment-btn ${boundary === 'start_of_day' ? 'active' : ''}`}
-                  title={t('timetravel_bod_button_title')}
-                >
-                  {t('timetravel_bod_button')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSelectEndOfDay}
-                  className={`mode-segment-btn ${boundary === 'end_of_day' && !anchorEventId ? 'active' : ''}`}
-                  title={t('timetravel_eod_button_title')}
-                >
-                  {t('timetravel_eod_button')}
-                </button>
-              </div>
-            )}
-          </div>
+            <div className="tt-date-picker-group">
+              <Calendar size={15} color="var(--accent-primary)" />
+              <input
+                type="date"
+                className="form-input font-mono tt-date-input"
+                value={selectedDate}
+                min={bounds.minDate || undefined}
+                max={bounds.maxDate || new Date().toISOString().split('T')[0]}
+                onChange={(e) => handleSelectDate(e.target.value)}
+                aria-label={t('timetravel_date_label')}
+              />
+            </div>
 
-          <div className="tt-nav-group">
             <button
               type="button"
               onClick={handleNextDate}
@@ -428,14 +406,35 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
             <button
               type="button"
               onClick={handleJumpToLatest}
-              className="rig-mini-action-btn rig-mini-action-text micro-press"
+              className="rig-mini-action-btn micro-press"
               disabled={currentMilestoneIndex === milestoneDates.length - 1}
               title={t('timetravel_last_date_tooltip')}
+              aria-label={t('timetravel_last_date_tooltip')}
             >
-              <span className="hide-mobile">{t('timetravel_last_date_tooltip')}</span>
               <ChevronsRight size={14} />
             </button>
           </div>
+
+          {dayEvents.length > 0 && (
+            <div className="mode-segmented-control" style={{ flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={handleSelectStartOfDay}
+                className={`mode-segment-btn ${boundary === 'start_of_day' ? 'active' : ''}`}
+                title={t('timetravel_bod_button_title')}
+              >
+                {t('timetravel_bod_button')}
+              </button>
+              <button
+                type="button"
+                onClick={handleSelectEndOfDay}
+                className={`mode-segment-btn ${boundary === 'end_of_day' && !anchorEventId ? 'active' : ''}`}
+                title={t('timetravel_eod_button_title')}
+              >
+                {t('timetravel_eod_button')}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Sleek Fade-Masked Milestone Date Rail */}

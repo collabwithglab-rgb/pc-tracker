@@ -519,7 +519,7 @@ export const DashboardStoryChart: React.FC<DashboardStoryChartProps> = ({
       aria-label={isDetailed ? t('dashboard_story_title_detailed') : t('dashboard_story_title')}
     >
       <div className="dash-chart-header">
-        <div>
+        <div className="dash-chart-heading">
           <h2 className="calm-section-title">
             <TrendingUp size={15} color="var(--accent-primary)" />
             <span>{isDetailed ? t('dashboard_story_title_detailed') : t('dashboard_story_title')}</span>

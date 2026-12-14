@@ -434,99 +434,116 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
     <div className="rig-page-container">
       {/* Top Identity & Actions Bar */}
       {isOverview ? (
-        <div className="calm-status-bar animate-slide-up">
-          <div className="rig-summary-left">
-            <div className="rig-summary-count">
-              <span className="font-mono rig-count-num">{sortedInstalled.length}</span>
-              <span className="rig-count-label">{t('current_rig_count_label')}</span>
-            </div>
-            {sortedInstalled.length > 0 && currentRigCost > 0 && (
-              <>
-                <div className="rig-summary-divider" />
-                <span className="font-mono rig-summary-cost">{formatCurrency(currentRigCost)}</span>
-              </>
-            )}
-            <div className="rig-summary-divider" />
-            <p className="rig-summary-text">{buildSummaryText}</p>
-          </div>
-
-          <div className="rig-summary-actions">
-            {internalItems.length > 0 && deskItems.length > 0 && (
-              <div className="mode-segmented-control" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={zoneFilter === 'all'}
-                  className={`mode-segment-btn ${zoneFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => setZoneFilter('all')}
-                >
-                  {t('current_rig_filter_all', { count: sortedInstalled.length })}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={zoneFilter === 'internals'}
-                  className={`mode-segment-btn ${zoneFilter === 'internals' ? 'active' : ''}`}
-                  onClick={() => setZoneFilter('internals')}
-                >
-                  {t('current_rig_filter_internals', { count: internalItems.length })}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={zoneFilter === 'desk'}
-                  className={`mode-segment-btn ${zoneFilter === 'desk' ? 'active' : ''}`}
-                  onClick={() => setZoneFilter('desk')}
-                >
-                  {t('current_rig_filter_desk', { count: deskItems.length })}
-                </button>
+        <div className="calm-status-bar rig-status-bar-deck animate-slide-up">
+          <div className="rig-status-top-row">
+            <div className="rig-summary-left">
+              <div className="rig-summary-count">
+                <span className="font-mono rig-count-num">{sortedInstalled.length}</span>
+                <span className="rig-count-label">{t('current_rig_count_label')}</span>
               </div>
-            )}
-
-            {sortedInstalled.length > 0 && missingCoreCategories.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowEmptySlotsInOverview((prev) => !prev)}
-                className="calm-pill-btn micro-press"
-                id="btn-current-rig-toggle-empty"
-              >
-                <span>
-                  {showEmptySlotsInOverview
-                    ? t('current_rig_overview_hide_empty')
-                    : t('current_rig_overview_show_empty', { count: missingCoreCategories.length })}
-                </span>
-              </button>
-            )}
+              {sortedInstalled.length > 0 && currentRigCost > 0 && (
+                <>
+                  <div className="rig-summary-divider" />
+                  <span className="font-mono rig-summary-cost">{formatCurrency(currentRigCost)}</span>
+                </>
+              )}
+              <div className="rig-summary-divider" />
+              <p className="rig-summary-text">{buildSummaryText}</p>
+            </div>
 
             <button
               type="button"
               onClick={() => onOpenInstallModal()}
               className="calm-pill-btn-primary micro-press"
               id="btn-current-rig-install"
+              style={{ flexShrink: 0 }}
             >
               <Wrench size={14} />
               <span>{t('current_rig_install_btn')}</span>
             </button>
           </div>
+
+          {((internalItems.length > 0 && deskItems.length > 0) || (sortedInstalled.length > 0 && missingCoreCategories.length > 0)) && (
+            <div className="rig-status-toolbar-row">
+              {internalItems.length > 0 && deskItems.length > 0 && (
+                <div className="mode-segmented-control" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={zoneFilter === 'all'}
+                    className={`mode-segment-btn ${zoneFilter === 'all' ? 'active' : ''}`}
+                    onClick={() => setZoneFilter('all')}
+                  >
+                    {t('current_rig_filter_all', { count: sortedInstalled.length })}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={zoneFilter === 'internals'}
+                    className={`mode-segment-btn ${zoneFilter === 'internals' ? 'active' : ''}`}
+                    onClick={() => setZoneFilter('internals')}
+                  >
+                    {t('current_rig_filter_internals', { count: internalItems.length })}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={zoneFilter === 'desk'}
+                    className={`mode-segment-btn ${zoneFilter === 'desk' ? 'active' : ''}`}
+                    onClick={() => setZoneFilter('desk')}
+                  >
+                    {t('current_rig_filter_desk', { count: deskItems.length })}
+                  </button>
+                </div>
+              )}
+
+              {sortedInstalled.length > 0 && missingCoreCategories.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowEmptySlotsInOverview((prev) => !prev)}
+                  className="calm-pill-btn micro-press"
+                  id="btn-current-rig-toggle-empty"
+                >
+                  <span>
+                    {showEmptySlotsInOverview
+                      ? t('current_rig_overview_hide_empty')
+                      : t('current_rig_overview_show_empty', { count: missingCoreCategories.length })}
+                  </span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       ) : (
-        <div className="calm-status-bar animate-slide-up">
-          <div className="rig-summary-left">
-            <div className="rig-summary-count">
-              <span className="font-mono rig-count-num">{sortedInstalled.length}</span>
-              <span className="rig-count-label">{t('current_rig_count_label')}</span>
+        <div className="calm-status-bar rig-status-bar-deck animate-slide-up">
+          <div className="rig-status-top-row">
+            <div className="rig-summary-left">
+              <div className="rig-summary-count">
+                <span className="font-mono rig-count-num">{sortedInstalled.length}</span>
+                <span className="rig-count-label">{t('current_rig_count_label')}</span>
+              </div>
+              {sortedInstalled.length > 0 && currentRigCost > 0 && (
+                <>
+                  <div className="rig-summary-divider" />
+                  <span className="font-mono rig-summary-cost">{formatCurrency(currentRigCost)}</span>
+                </>
+              )}
+              <div className="rig-summary-divider" />
+              <p className="rig-summary-text">{buildSummaryText}</p>
             </div>
-            {sortedInstalled.length > 0 && currentRigCost > 0 && (
-              <>
-                <div className="rig-summary-divider" />
-                <span className="font-mono rig-summary-cost">{formatCurrency(currentRigCost)}</span>
-              </>
-            )}
-            <div className="rig-summary-divider" />
-            <p className="rig-summary-text">{buildSummaryText}</p>
+
+            <button
+              type="button"
+              onClick={() => onOpenInstallModal()}
+              className="calm-pill-btn-primary micro-press"
+              style={{ flexShrink: 0 }}
+            >
+              <Wrench size={14} />
+              <span>{t('current_rig_install_btn')}</span>
+            </button>
           </div>
 
-          <div className="rig-summary-actions">
+          <div className="rig-status-toolbar-row">
             {sortedInstalled.length > 0 && (
               <div className="mode-segmented-control" role="tablist">
                 <button
@@ -552,74 +569,67 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => setIsSaveCheckpointOpen(true)}
-              className="calm-pill-btn micro-press"
-              title={t('current_rig_save_checkpoint_tooltip')}
-            >
-              <Bookmark size={14} color="var(--accent-amber)" />
-              <span>{t('current_rig_save_checkpoint_btn')}</span>
-            </button>
-
-            {onOpenComparison && (
+            <div className="rig-summary-actions">
               <button
                 type="button"
-                onClick={() => onOpenComparison('current')}
+                onClick={() => setIsSaveCheckpointOpen(true)}
                 className="calm-pill-btn micro-press"
-                title={t('current_rig_compare_tooltip')}
-                id="btn-current-rig-compare"
+                title={t('current_rig_save_checkpoint_tooltip')}
               >
-                <GitCompare size={14} color="var(--accent-primary)" />
-                <span>{t('current_rig_compare_btn')}</span>
+                <Bookmark size={14} color="var(--accent-amber)" />
+                <span>{t('current_rig_save_checkpoint_btn')}</span>
               </button>
-            )}
 
-            {sortedInstalled.length > 0 && onOpenExportModal && (
-              <button
-                type="button"
-                onClick={onOpenExportModal}
-                className="calm-pill-btn micro-press"
-                title={t('current_rig_export_tooltip')}
-                id="btn-current-rig-export"
-              >
-                <Share2 size={14} color="var(--accent-primary)" />
-                <span>{t('current_rig_export_btn')}</span>
-              </button>
-            )}
+              {onOpenComparison && (
+                <button
+                  type="button"
+                  onClick={() => onOpenComparison('current')}
+                  className="calm-pill-btn micro-press"
+                  title={t('current_rig_compare_tooltip')}
+                  id="btn-current-rig-compare"
+                >
+                  <GitCompare size={14} color="var(--accent-primary)" />
+                  <span>{t('current_rig_compare_btn')}</span>
+                </button>
+              )}
 
-            {onOpenQuickSetup && (
-              <button
-                type="button"
-                onClick={onOpenQuickSetup}
-                className="calm-pill-btn micro-press"
-                title={t('current_rig_quick_setup_tooltip')}
-              >
-                <Sparkles size={14} color="var(--accent-primary)" />
-                <span>{t('rig_btn_quick_setup')}</span>
-              </button>
-            )}
+              {sortedInstalled.length > 0 && onOpenExportModal && (
+                <button
+                  type="button"
+                  onClick={onOpenExportModal}
+                  className="calm-pill-btn micro-press"
+                  title={t('current_rig_export_tooltip')}
+                  id="btn-current-rig-export"
+                >
+                  <Share2 size={14} color="var(--accent-primary)" />
+                  <span>{t('current_rig_export_btn')}</span>
+                </button>
+              )}
 
-            {onOpenWikiArticle && (
-              <button
-                type="button"
-                className="calm-pill-btn micro-press"
-                onClick={() => onOpenWikiArticle('first-rig-setup')}
-                title={t('current_rig_guide_tooltip')}
-              >
-                <BookOpen size={13} color="var(--accent-primary)" />
-                <span>{t('current_rig_guide_btn')}</span>
-              </button>
-            )}
+              {onOpenQuickSetup && (
+                <button
+                  type="button"
+                  onClick={onOpenQuickSetup}
+                  className="calm-pill-btn micro-press"
+                  title={t('current_rig_quick_setup_tooltip')}
+                >
+                  <Sparkles size={14} color="var(--accent-primary)" />
+                  <span>{t('rig_btn_quick_setup')}</span>
+                </button>
+              )}
 
-            <button
-              type="button"
-              onClick={() => onOpenInstallModal()}
-              className="calm-pill-btn-primary micro-press"
-            >
-              <Wrench size={14} />
-              <span>{t('current_rig_install_btn')}</span>
-            </button>
+              {onOpenWikiArticle && (
+                <button
+                  type="button"
+                  className="calm-pill-btn micro-press"
+                  onClick={() => onOpenWikiArticle('first-rig-setup')}
+                  title={t('current_rig_guide_tooltip')}
+                >
+                  <BookOpen size={13} color="var(--accent-primary)" />
+                  <span>{t('current_rig_guide_btn')}</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

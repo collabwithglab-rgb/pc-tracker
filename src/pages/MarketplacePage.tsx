@@ -257,7 +257,7 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                     }}
                   >
                     <div style={styles.itemTop}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', minWidth: 0 }}>
                         <span className="category-chip" style={{ whiteSpace: 'nowrap' }}>
                           {getCategoryLabel(comp.category, t)}
                         </span>
@@ -403,14 +403,14 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                     }}
                   >
                     <div style={styles.itemTop}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span className="category-chip">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', minWidth: 0 }}>
+                        <span className="category-chip" style={{ whiteSpace: 'nowrap' }}>
                           {getCategoryLabel(comp.category, t)}
                         </span>
                         <span className="badge badge-sold">{t('stats_status_sold')}</span>
                       </div>
 
-                      <span className="font-mono" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--accent-emerald)' }}>
+                      <span className="font-mono" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--accent-emerald)', whiteSpace: 'nowrap', flexShrink: 0 }}>
                         +{formatCurrency(netPrice)}
                       </span>
                     </div>
@@ -517,7 +517,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   cardsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
     gap: '16px',
   },
   itemCard: {
@@ -530,7 +530,8 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: '8px',
+    flexWrap: 'wrap',
+    gap: '6px 10px',
   },
   itemTitle: {
     fontSize: '15px',
