@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { computeRigStats } from '../statsEngine';
+import {
+  computeRigStats,
+  computeFinancialHistorySeries,
+  computeYearlyCashFlow,
+  computeCurrentRigCategoryBreakdown,
+} from '../statsEngine';
 import { Component, ComponentEvent, Upgrade } from '../../types';
 import userRigData from './fixtures/userRigSeed.json';
 
@@ -367,5 +372,56 @@ describe('statsEngine pure functions and domain logic', () => {
     expect(stats.topExpensive[0].totalHistoricalCost).toBe(605.0);
     expect(stats.topExpensive[1].name).toBe('Samsung 990 PRO 2TB NVMe M.2');
     expect(stats.topExpensive[1].totalHistoricalCost).toBe(373.04);
+  });
+
+  // 8. Nuove serie storiche per grafici Dashboard (cumulato, annuale, donut rig attuale)
+  it('computes cumulative financial history, yearly cash flow, and current rig category breakdown deterministically', () => {
+    expect(computeFinancialHistorySeries([], [], [])).toEqual([]);
+    expect(computeYearlyCashFlow([])).toEqual([]);
+    expect(computeCurrentRigCategoryBreakdown([], [])).toEqual([]);
+
+    const components: Component[] = [
+      { id: 'cpu1', name: 'Ryzen 5 5600X', brand: 'AMD', model: '5600X', category: 'cpu', createdAt: '2022-03-10', updatedAt: '2022-03-10' },
+      { id: 'gpu1', name: 'RTX 4080 Super', brand: 'ASUS', model: '4080S', category: 'gpu', createdAt: '2024-05-10', updatedAt: '2024-05-10' },
+      { id: 'cpu2', name: 'Ryzen 7 9800X3D', brand: 'AMD', model: '9800X3D', category: 'cpu', createdAt: '2025-02-14', updatedAt: '2025-02-14' },
+    ];
+    const events: ComponentEvent[] = [
+      { id: 'e1', componentId: 'cpu1', type: 'PURCHASE', date: '2022-03-10', price: 250, createdAt: '2022-03-10T10:00:00Z' },
+      { id: 'e2', componentId: 'cpu1', type: 'INSTALL', date: '2022-03-12', createdAt: '2022-03-12T10:00:00Z' },
+      { id: 'e3', componentId: 'gpu1', type: 'PURCHASE', date: '2024-05-10', price: 1000, createdAt: '2024-05-10T10:00:00Z' },
+      { id: 'e4', componentId: 'gpu1', type: 'INSTALL', date: '2024-05-11', createdAt: '2024-05-11T10:00:00Z' },
+      { id: 'e5', componentId: 'cpu1', type: 'UNINSTALL', date: '2025-02-15', reason: 'upgrade', createdAt: '2025-02-15T09:00:00Z' },
+      { id: 'e6', componentId: 'cpu2', type: 'PURCHASE', date: '2025-02-14', price: 500, createdAt: '2025-02-14T10:00:00Z' },
+      { id: 'e7', componentId: 'cpu2', type: 'INSTALL', date: '2025-02-15', createdAt: '2025-02-15T10:00:00Z' },
+      { id: 'e8', componentId: 'cpu1', type: 'SALE', date: '2025-02-20', price: 120, shippingCost: 10, fees: 0, createdAt: '2025-02-20T10:00:00Z' },
+    ];
+    const upgrades: Upgrade[] = [
+      { id: 'u1', date: '2025-02-15', category: 'cpu', oldComponentId: 'cpu1', newComponentId: 'cpu2' },
+    ];
+
+    const history = computeFinancialHistorySeries(components, events, upgrades);
+    expect(history.length).toBe(3); // 2022-03, 2024-05, 2025-02
+    expect(history[0].monthKey).toBe('2022-03');
+    expect(history[0].cumulativePurchased).toBe(250);
+    expect(history[0].rigValueAtDate).toBe(250);
+    expect(history[1].monthKey).toBe('2024-05');
+    expect(history[1].cumulativePurchased).toBe(1250);
+    expect(history[1].rigValueAtDate).toBe(1250);
+    expect(history[2].monthKey).toBe('2025-02');
+    expect(history[2].cumulativePurchased).toBe(1750);
+    expect(history[2].cumulativeRecovered).toBe(110);
+    expect(history[2].cumulativeNetCost).toBe(1640);
+    expect(history[2].rigValueAtDate).toBe(1500);
+    expect(history[2].hasUpgrade).toBe(true);
+
+    const yearly = computeYearlyCashFlow(events);
+    expect(yearly.length).toBe(3);
+    expect(yearly[1]).toEqual({ year: '2024', spent: 1000, recovered: 0, netDelta: 1000, isPeakYear: true });
+    expect(yearly[2]).toEqual({ year: '2025', spent: 500, recovered: 110, netDelta: 390, isPeakYear: false });
+
+    const rigBreakdown = computeCurrentRigCategoryBreakdown(components, events);
+    expect(rigBreakdown.length).toBe(2);
+    expect(rigBreakdown[0]).toEqual({ category: 'gpu', totalCost: 1000, percentage: 66.7, componentsCount: 1 });
+    expect(rigBreakdown[1]).toEqual({ category: 'cpu', totalCost: 500, percentage: 33.3, componentsCount: 1 });
   });
 });

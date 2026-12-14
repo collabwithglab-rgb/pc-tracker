@@ -10,6 +10,9 @@ import {
   TopExpensiveComponent,
   SoldComponentStats,
   UpgradeStatsSummary,
+  FinancialHistoryPoint,
+  YearlyCashFlowPoint,
+  CurrentRigCategorySlice,
 } from '../types';
 import {
   computeTotalPurchased,
@@ -20,6 +23,7 @@ import {
 import {
   computeComponentComputedState,
 } from './lifecycleEngine';
+import { getRigSummaryAtDate } from './historyEngine';
 import { computeUpgradeSummary } from './upgradeEngine';
 
 /**
@@ -333,4 +337,191 @@ export function computeRigStats(
     soldComponents: soldItems,
     upgrades: upgradeSummary,
   };
+}
+
+/**
+ * Builds a deterministic chronological monthly history series of cumulative spending,
+ * net recovery, historical net cost, and point-in-time installed rig value.
+ */
+export function computeFinancialHistorySeries(
+  components: Component[],
+  events: ComponentEvent[],
+  upgrades: Upgrade[] = []
+): FinancialHistoryPoint[] {
+  if (events.length === 0) return [];
+
+  const compMap = new Map<string, Component>();
+  for (const c of components) {
+    compMap.set(c.id, c);
+  }
+
+  const upgradeMonths = new Set<string>();
+  for (const up of upgrades) {
+    if (up.date && /^\d{4}-\d{2}/.test(up.date)) {
+      upgradeMonths.add(up.date.substring(0, 7));
+    }
+  }
+
+  // Group events by YYYY-MM bucket so simultaneous build/upgrade purchases collapse cleanly
+  const buckets = new Map<
+    string,
+    { maxDate: string; events: ComponentEvent[]; highlights: Array<{ name: string; weight: number }> }
+  >();
+
+  for (const ev of events) {
+    if (!ev.date || !/^\d{4}-\d{2}-\d{2}$/.test(ev.date)) continue;
+    const monthKey = ev.date.substring(0, 7);
+    let bucket = buckets.get(monthKey);
+    if (!bucket) {
+      bucket = { maxDate: ev.date, events: [], highlights: [] };
+      buckets.set(monthKey, bucket);
+    }
+    if (ev.date > bucket.maxDate) {
+      bucket.maxDate = ev.date;
+    }
+    bucket.events.push(ev);
+
+    const compName = compMap.get(ev.componentId)?.name;
+    if (compName) {
+      const weight =
+        ev.type === 'PURCHASE'
+          ? (ev.price || 0) + 100
+          : ev.type === 'SALE'
+          ? (ev.price || 0) + 50
+          : ev.type === 'EXTRA_EXPENSE'
+          ? (ev.amount || 0) + 10
+          : 1;
+      bucket.highlights.push({ name: compName, weight });
+    }
+  }
+
+  const sortedMonthKeys = Array.from(buckets.keys()).sort((a, b) => a.localeCompare(b));
+  const points: FinancialHistoryPoint[] = [];
+
+  for (const monthKey of sortedMonthKeys) {
+    const bucket = buckets.get(monthKey)!;
+    const eventsUpTo = events.filter((ev) => ev.date && ev.date <= bucket.maxDate);
+
+    const cumulativePurchased = Number(computeTotalPurchased(eventsUpTo).toFixed(2));
+    const cumulativeRecovered = Number(computeTotalRecovered(eventsUpTo).toFixed(2));
+    const cumulativeNetCost = Number((cumulativePurchased - cumulativeRecovered).toFixed(2));
+    const rigSummary = getRigSummaryAtDate(components, events, bucket.maxDate);
+
+    const seenNames = new Set<string>();
+    const topHighlights = [...bucket.highlights]
+      .sort((a, b) => b.weight - a.weight)
+      .filter((h) => {
+        if (seenNames.has(h.name)) return false;
+        seenNames.add(h.name);
+        return true;
+      })
+      .slice(0, 3)
+      .map((h) => h.name);
+
+    points.push({
+      date: bucket.maxDate,
+      monthKey,
+      cumulativePurchased,
+      cumulativeRecovered,
+      cumulativeNetCost,
+      rigValueAtDate: Number(rigSummary.rigPurchaseCost.toFixed(2)),
+      eventsCount: bucket.events.length,
+      hasUpgrade: upgradeMonths.has(monthKey),
+      highlights: topHighlights,
+    });
+  }
+
+  return points;
+}
+
+/**
+ * Computes annual cash-flow comparison (spending vs net sale recovery) per calendar year.
+ */
+export function computeYearlyCashFlow(events: ComponentEvent[]): YearlyCashFlowPoint[] {
+  const yearMap = new Map<string, { spent: number; recovered: number }>();
+
+  for (const ev of events) {
+    if (!ev.date) continue;
+    const yr = ev.date.substring(0, 4);
+    if (!/^\d{4}$/.test(yr)) continue;
+
+    if (ev.type === 'PURCHASE') {
+      const row = yearMap.get(yr) || { spent: 0, recovered: 0 };
+      row.spent += ev.price || 0;
+      yearMap.set(yr, row);
+    } else if (ev.type === 'EXTRA_EXPENSE') {
+      const row = yearMap.get(yr) || { spent: 0, recovered: 0 };
+      row.spent += ev.amount || 0;
+      yearMap.set(yr, row);
+    } else if (ev.type === 'SALE') {
+      const row = yearMap.get(yr) || { spent: 0, recovered: 0 };
+      const net = (ev.price || 0) - (ev.shippingCost || 0) - (ev.fees || 0);
+      row.recovered += net;
+      yearMap.set(yr, row);
+    }
+  }
+
+  let maxSpent = 0;
+  let peakYear: string | null = null;
+  for (const [yr, row] of yearMap.entries()) {
+    if (row.spent > maxSpent) {
+      maxSpent = row.spent;
+      peakYear = yr;
+    }
+  }
+
+  return Array.from(yearMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([year, row]) => {
+      const spent = Number(row.spent.toFixed(2));
+      const recovered = Number(row.recovered.toFixed(2));
+      return {
+        year,
+        spent,
+        recovered,
+        netDelta: Number((spent - recovered).toFixed(2)),
+        isPeakYear: year === peakYear && spent > 0,
+      };
+    });
+}
+
+/**
+ * Computes the cost allocation breakdown strictly for components currently IN_USE.
+ */
+export function computeCurrentRigCategoryBreakdown(
+  components: Component[],
+  events: ComponentEvent[],
+  referenceDate?: string
+): CurrentRigCategorySlice[] {
+  const catMap = new Map<ComponentCategory, { totalCost: number; count: number }>();
+  let totalRigCost = 0;
+
+  for (const comp of components) {
+    const state = computeComponentComputedState(comp, events, referenceDate);
+    if (state.status !== 'IN_USE') continue;
+
+    const cost = state.totalPurchaseCost || 0;
+    totalRigCost += cost;
+    const entry = catMap.get(comp.category) || { totalCost: 0, count: 0 };
+    entry.totalCost += cost;
+    entry.count += 1;
+    catMap.set(comp.category, entry);
+  }
+
+  return Array.from(catMap.entries())
+    .map(([category, data]) => {
+      const totalCost = Number(data.totalCost.toFixed(2));
+      const percentage =
+        totalRigCost > 0 ? Number(((totalCost / totalRigCost) * 100).toFixed(1)) : 0;
+      return {
+        category,
+        totalCost,
+        percentage,
+        componentsCount: data.count,
+      };
+    })
+    .sort((a, b) => {
+      if (b.totalCost !== a.totalCost) return b.totalCost - a.totalCost;
+      return b.componentsCount - a.componentsCount;
+    });
 }

@@ -71,6 +71,33 @@ export interface UpgradeStatsSummary {
   categoryCount: Partial<Record<ComponentCategory, number>>;
 }
 
+export interface FinancialHistoryPoint {
+  date: string; // ISO 'YYYY-MM-DD' (latest date inside the monthly bucket)
+  monthKey: string; // 'YYYY-MM'
+  cumulativePurchased: number;
+  cumulativeRecovered: number;
+  cumulativeNetCost: number;
+  rigValueAtDate: number;
+  eventsCount: number;
+  hasUpgrade: boolean;
+  highlights: string[];
+}
+
+export interface YearlyCashFlowPoint {
+  year: string;
+  spent: number;
+  recovered: number;
+  netDelta: number;
+  isPeakYear: boolean;
+}
+
+export interface CurrentRigCategorySlice {
+  category: ComponentCategory;
+  totalCost: number;
+  percentage: number; // 0 - 100
+  componentsCount: number;
+}
+
 export interface RigStatsSummary {
   timeRange: {
     firstYear: string | null;

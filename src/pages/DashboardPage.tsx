@@ -31,7 +31,11 @@ import {
   computeUpcomingMaintenance,
   sortMaintenanceEntriesChronologically,
   getLocalDateISO,
+  computeFinancialHistorySeries,
+  computeYearlyCashFlow,
+  computeCurrentRigCategoryBreakdown,
 } from '../domain';
+import { DashboardStoryChart, DashboardRigDonutCard } from '../components/dashboard';
 import {
   EVENT_TYPE_LABELS,
   UNINSTALL_REASON_LABELS,
@@ -356,8 +360,23 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const coreOverviewItems = useMemo(() => {
     const core = sortedInstalled.filter((item) => INTERNAL_CATEGORIES.includes(item.component.category));
     const list = core.length > 0 ? core : sortedInstalled;
-    return list.slice(0, 8);
+    return list.slice(0, 5);
   }, [sortedInstalled]);
+
+  const historySeries = useMemo(
+    () => computeFinancialHistorySeries(components, events, upgrades),
+    [components, events, upgrades]
+  );
+
+  const yearlyCashFlow = useMemo(
+    () => computeYearlyCashFlow(events),
+    [events]
+  );
+
+  const rigCategoryBreakdown = useMemo(
+    () => computeCurrentRigCategoryBreakdown(components, events),
+    [components, events]
+  );
 
   if (isLoading) {
     return <div style={{ padding: '32px', color: 'var(--text-secondary)' }}>{t('dashboard_loading_db')}</div>;
@@ -432,6 +451,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   if (isOverview) {
     const recoveryRatio = totalPurchased > 0 ? Math.min(100, Math.round((totalRecovered / totalPurchased) * 100)) : 0;
+    const currentRigRatio = totalPurchased > 0 ? Math.min(100, Math.round((currentRigCost / totalPurchased) * 100)) : 0;
+    const netRatio = totalPurchased > 0 ? Math.min(100, Math.max(0, Math.round((historicalNetCost / totalPurchased) * 100))) : 0;
     const overviewRecentEvents = recentEvents.slice(0, 5);
 
     return (
@@ -488,6 +509,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   {installedCount > 0
                     ? t('dashboard_rig_installed_count', { count: installedCount })
                     : t('dashboard_rig_installed_none')}
+                  {settings.buildYear ? ` • ${t('dashboard_overview_status_since', { year: settings.buildYear })}` : ''}
+                  {upgrades.length > 0 ? ` • ${t('dashboard_overview_upgrades_badge', { count: upgrades.length })}` : ''}
                 </span>
               </div>
 
@@ -517,7 +540,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </div>
             </div>
 
-            {/* 4-Card KPI Row */}
+            {/* 4-Card KPI Row (Zero Label Truncation) */}
             <div className="calm-kpi-grid animate-slide-up">
               <div className="calm-kpi-card">
                 <div className="calm-kpi-top">
@@ -525,15 +548,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <Cpu size={14} color="var(--text-muted)" />
                     <span>{t('kpi_current_rig_cost')}</span>
                   </span>
-                  <span className="calm-kpi-tag">{t('dashboard_overview_kpi_current_tag')}</span>
                 </div>
                 <div className="calm-kpi-value">{formatCurrency(currentRigCost)}</div>
-                <div className="calm-kpi-sub">{t('kpi_current_rig_cost_sub')}</div>
+                <div className="calm-kpi-footer">
+                  <span className="calm-kpi-sub">{t('kpi_current_rig_cost_sub')}</span>
+                  {totalPurchased > 0 && (
+                    <span className="font-mono calm-kpi-pct" style={{ color: 'var(--accent-primary)' }}>
+                      {currentRigRatio}%
+                    </span>
+                  )}
+                </div>
                 <div className="calm-kpi-bar">
                   <div
                     className="calm-kpi-bar-fill"
                     style={{
-                      width: totalPurchased > 0 ? `${Math.min(100, Math.round((currentRigCost / totalPurchased) * 100))}%` : '0%',
+                      width: `${currentRigRatio}%`,
                       backgroundColor: 'var(--accent-primary)',
                     }}
                   />
@@ -546,15 +575,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <Activity size={14} color="var(--text-muted)" />
                     <span>{t('kpi_historical_net_cost')}</span>
                   </span>
-                  <span className="calm-kpi-tag">{t('dashboard_overview_kpi_net_tag')}</span>
                 </div>
                 <div className="calm-kpi-value">{formatCurrency(historicalNetCost)}</div>
-                <div className="calm-kpi-sub">{t('kpi_historical_net_cost_sub')}</div>
+                <div className="calm-kpi-footer">
+                  <span className="calm-kpi-sub">{t('kpi_historical_net_cost_sub')}</span>
+                  {totalPurchased > 0 && (
+                    <span className="font-mono calm-kpi-pct" style={{ color: 'var(--accent-indigo)' }}>
+                      {netRatio}%
+                    </span>
+                  )}
+                </div>
                 <div className="calm-kpi-bar">
                   <div
                     className="calm-kpi-bar-fill"
                     style={{
-                      width: totalPurchased > 0 ? `${Math.min(100, Math.max(0, Math.round((historicalNetCost / totalPurchased) * 100)))}%` : '0%',
+                      width: `${netRatio}%`,
                       backgroundColor: 'var(--accent-indigo)',
                     }}
                   />
@@ -567,10 +602,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <ShoppingBag size={14} color="var(--text-muted)" />
                     <span>{t('kpi_total_purchased')}</span>
                   </span>
-                  <span className="calm-kpi-tag">{t('dashboard_overview_kpi_purchased_tag')}</span>
                 </div>
                 <div className="calm-kpi-value">{formatCurrency(totalPurchased)}</div>
-                <div className="calm-kpi-sub">{t('kpi_total_purchased_sub')}</div>
+                <div className="calm-kpi-footer">
+                  <span className="calm-kpi-sub">{t('kpi_total_purchased_sub')}</span>
+                </div>
                 <div className="calm-kpi-bar">
                   <div
                     className="calm-kpi-bar-fill"
@@ -589,12 +625,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <TrendingUp size={14} color="var(--text-muted)" />
                     <span>{t('kpi_total_recovered')}</span>
                   </span>
-                  <span className="calm-kpi-tag">{t('dashboard_overview_kpi_recovered_tag')}</span>
                 </div>
                 <div className="calm-kpi-value" style={totalRecovered > 0 ? { color: 'var(--accent-emerald)' } : undefined}>
                   {formatCurrency(totalRecovered)}
                 </div>
-                <div className="calm-kpi-sub">{t('kpi_total_recovered_sub')}</div>
+                <div className="calm-kpi-footer">
+                  <span className="calm-kpi-sub">{t('kpi_total_recovered_sub')}</span>
+                  {totalPurchased > 0 && (
+                    <span className="font-mono calm-kpi-pct" style={{ color: 'var(--accent-emerald)' }}>
+                      {recoveryRatio}%
+                    </span>
+                  )}
+                </div>
                 <div className="calm-kpi-bar">
                   <div
                     className="calm-kpi-bar-fill"
@@ -607,7 +649,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </div>
             </div>
 
-            {/* Lower Two-Column Calm Summary: Core Hardware + Latest Movements */}
+            {/* Serene PC Story Chart */}
+            {historySeries.length > 0 && (
+              <DashboardStoryChart
+                historySeries={historySeries}
+                yearlyCashFlow={yearlyCashFlow}
+                variant="overview"
+                currencySymbol={settings.currencySymbol}
+              />
+            )}
+
+            {/* Lower Two-Column Calm Summary (Balanced 5 + 5 Rows) */}
             <div className="calm-two-col animate-slide-up">
               {settings.showRigSynthesis !== false && (
                 <section className="calm-card" aria-label={t('dashboard_overview_core_title')}>
@@ -963,6 +1015,23 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
       )}
 
+      {/* LIVELLO 1.75: Dual Analytics Row (Financial Evolution + Current Rig Breakdown) */}
+      {!isDatabaseEmpty && (historySeries.length > 0 || installedCount > 0) && (
+        <div className="dash-analytics-grid animate-slide-up stagger-4">
+          <DashboardStoryChart
+            historySeries={historySeries}
+            yearlyCashFlow={yearlyCashFlow}
+            variant="detailed"
+            currencySymbol={settings.currencySymbol}
+          />
+          <DashboardRigDonutCard
+            slices={rigCategoryBreakdown}
+            currentRigCost={currentRigCost}
+            installedCount={installedCount}
+          />
+        </div>
+      )}
+
       {/* LIVELLO 2: Rig Attuale in Sintesi (visibile se showRigSynthesis !== false) */}
       {settings.showRigSynthesis !== false && (
         <section className="dashboard-widget-card animate-slide-up stagger-4" aria-label={settings.rigName ? t('dashboard_rig_title_custom', { name: settings.rigName }) : t('dashboard_rig_title')}>
@@ -1243,7 +1312,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <div
                   key={ev.id}
                   className="movement-feed-row"
-                  style={isMostRecent ? { borderLeft: '3px solid var(--accent-primary)' } : undefined}
                   onClick={() => onSelectComponent && onSelectComponent(ev.componentId)}
                   role="button"
                   tabIndex={0}
