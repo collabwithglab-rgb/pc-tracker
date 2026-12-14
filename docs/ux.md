@@ -17,7 +17,7 @@ L'app non deve ricordare né un gestionale aziendale grigio né un clone generic
   - Body & UI: `Inter` (pesi 400/500, altezze riga generose).
   - Cifre e Valute: `JetBrains Mono` con `font-feature-settings: 'tnum' 1, 'zero' 1` per allineamento tabulare perfetto.
 - **Firma Personale**:
-  - Discreta firma nel footer della sidebar: *"Made by Peppe"* con link esterno `@peppesthoughtss ↗` al profilo Instagram.
+  - Discreta firma nel footer della sidebar e delle impostazioni: *"Made by Peppe"* con badge cliccabile `@giuseppz` che apre un pannellino translucido con i link ufficiali YouTube (`@giuseppz`) e Instagram (`@giuseppz_`).
 
 ---
 
@@ -40,7 +40,7 @@ La sidebar laterale fissa organizza i percorsi in cluster semantici:
 │ 💾 Backup/Dati│                                                        │
 │ ───────────── │                                                        │
 │ Made by Peppe │                                                        │
-│ @peppesthoughtss ↗                                                     │
+│ @giuseppz ^   │                                                        │
 └───────────────┴────────────────────────────────────────────────────────┘
 ```
 

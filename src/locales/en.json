@@ -2861,5 +2861,16 @@
   "sched_verif_hist_expl": "Effectiveness verification pending for {hours} hours.",
   "sched_cond_title": "Persistent Anomaly: {title}",
   "sched_cond_desc": "This optimization was executed previously, but the triggering condition is still active on the system.",
-  "sched_cond_expl": "The abnormal condition persists on the system despite the previous action."
+  "sched_cond_expl": "The abnormal condition persists on the system despite the previous action.",
+  "settings_updater_idle_hint": "Check if a newer release is available on GitHub Releases.",
+  "settings_updater_web_hint": "Automatic updates run in the Windows Desktop app (Tauri). In the browser you can check releases on GitHub.",
+  "settings_updater_check_uptodate_toast": "PC Tracker is already up to date.",
+  "settings_updater_check_found_toast": "Version v{version} found and ready to install.",
+  "settings_updater_check_error_toast": "Update check failed: {error}",
+  "social_panel_subtitle": "Official channels",
+  "social_panel_aria_label": "@giuseppz social channels",
+  "social_open_instagram": "Open Instagram (@giuseppz_)",
+  "social_open_youtube": "Open YouTube (@giuseppz)",
+  "social_instagram_profile": "Instagram Profile",
+  "social_youtube_channel": "YouTube Channel"
 }

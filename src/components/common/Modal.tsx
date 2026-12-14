@@ -208,7 +208,8 @@ const styles: Record<string, React.CSSProperties> = {
     right: 0,
     bottom: 0,
     backgroundColor: 'var(--bg-overlay)',
-    backdropFilter: 'blur(4px)',
+    backdropFilter: 'blur(10px) saturate(125%)',
+    WebkitBackdropFilter: 'blur(10px) saturate(125%)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -217,7 +218,9 @@ const styles: Record<string, React.CSSProperties> = {
   },
   modal: {
     width: '100%',
-    backgroundColor: 'var(--bg-surface)',
+    background: 'var(--sheen-top), var(--surface-glass-popover)',
+    backdropFilter: 'blur(var(--blur-popover)) saturate(145%)',
+    WebkitBackdropFilter: 'blur(var(--blur-popover)) saturate(145%)',
     border: '1px solid var(--border-default)',
     borderRadius: 'var(--radius-lg)',
     boxShadow: 'var(--shadow-modal)',
@@ -234,6 +237,7 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'space-between',
     gap: '12px',
     flexShrink: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.015)',
   },
   title: {
     fontSize: '16.5px',

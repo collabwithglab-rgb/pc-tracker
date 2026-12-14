@@ -4,11 +4,13 @@
    CARDS & SUPERFICI (APPLE SMOOTH LIFT & DEPTH)
    ========================================================================== */
 .card {
-  background-color: var(--bg-surface);
+  background: var(--sheen-top), var(--surface-glass);
+  backdrop-filter: blur(var(--blur-surface)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-lg);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-surface);
   transition: transform var(--transition-apple-normal),
               border-color var(--transition-apple-normal),
               background-color var(--transition-apple-normal),
@@ -29,24 +31,27 @@
 
 .card-interactive:hover {
   border-color: var(--border-highlight);
-  background-color: var(--bg-surface-hover);
+  background: var(--sheen-top), var(--surface-glass-hover);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.4), 0 2px 6px -1px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-surface-hover);
 }
 
 .card-interactive:active {
   transform: scale(0.99) translateY(0);
 }
 
-/* Stat Card (Hero KPI con Hover Elevato, Icona Apple-Style e Riflesso Cromatico Delicato) */
+/* Stat Card (Hero KPI con Hover Elevato, Icona Apple-Style e Profondità Stratificata) */
 .stat-card {
-  background-color: var(--bg-surface);
+  background: var(--sheen-top), var(--surface-glass);
+  backdrop-filter: blur(var(--blur-surface)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-md) var(--space-lg);
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
+  box-shadow: var(--shadow-surface);
   transition: transform var(--transition-apple-normal),
               border-color var(--transition-apple-normal),
               background-color var(--transition-apple-normal),
@@ -58,9 +63,9 @@
 
 .stat-card:hover {
   border-color: var(--border-default);
-  background-color: var(--bg-surface-elevated);
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px -4px rgba(0, 0, 0, 0.4), 0 2px 6px -1px rgba(0, 0, 0, 0.2);
+  background: var(--sheen-top), var(--surface-glass-elevated);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-surface-hover);
 }
 
 .stat-card-header {
@@ -227,37 +232,38 @@
 
 /* Primario: Tonalità di Accento Solida con Elevazione Morbida */
 .btn-primary {
-  background-color: var(--accent-primary);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%), var(--accent-primary);
   color: var(--accent-primary-contrast);
   font-weight: 600;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 14px -4px var(--accent-primary-glow), 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .btn-primary:hover {
-  background-color: var(--accent-primary-hover);
-  border-color: rgba(255, 255, 255, 0.4);
-  box-shadow: 0 4px 12px var(--accent-primary-glow);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 100%), var(--accent-primary-hover);
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow: 0 6px 18px -4px var(--accent-primary-glow), 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 
 .btn-primary:active {
   background-color: var(--accent-primary-active);
   transform: scale(0.97);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
-/* Secondario: Elevato con Bordo Sottile */
+/* Secondario: Elevato Translucido con Bordo Sottile */
 .btn-secondary {
-  background-color: var(--bg-surface-elevated);
+  background: var(--sheen-pill), var(--surface-glass-elevated);
   border-color: var(--border-subtle);
   color: var(--text-primary);
+  box-shadow: var(--shadow-pill);
 }
 
 .btn-secondary:hover {
-  background-color: var(--bg-surface-hover);
+  background: var(--sheen-pill), var(--surface-glass-hover);
   border-color: var(--border-default);
   color: var(--text-primary);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--shadow-pill-active);
 }
 
 .btn-secondary:active {
@@ -493,12 +499,13 @@
 .form-textarea {
   width: 100%;
   padding: 9px 12px;
-  background-color: var(--bg-app);
+  background-color: var(--surface-recessed);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   color: var(--text-primary);
   font-size: var(--text-base);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  box-shadow: var(--shadow-recessed);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .form-input:hover,
@@ -512,7 +519,8 @@
 .form-textarea:focus {
   border-color: var(--accent-primary);
   outline: none;
-  background-color: var(--bg-surface);
+  background-color: var(--surface-glass);
+  box-shadow: var(--shadow-recessed), 0 0 0 3px rgba(var(--accent-primary-rgb), 0.14);
 }
 
 .form-select {
@@ -2613,9 +2621,12 @@
   align-items: center;
   gap: 6px;
   padding: 5px;
-  background-color: var(--bg-surface);
+  background-color: var(--surface-recessed);
+  backdrop-filter: blur(var(--blur-surface));
+  -webkit-backdrop-filter: blur(var(--blur-surface));
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-recessed);
   width: 100%;
   box-sizing: border-box;
 }
@@ -2675,14 +2686,17 @@
 }
 
 .settings-group {
-  background-color: var(--bg-surface);
+  background: var(--sheen-top), var(--surface-glass);
+  backdrop-filter: blur(var(--blur-surface)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: 22px 24px;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  transition: border-color var(--transition-apple-normal);
+  box-shadow: var(--shadow-surface);
+  transition: border-color var(--transition-apple-normal), box-shadow var(--transition-apple-normal);
 }
 
 .settings-group-header {
@@ -3421,7 +3435,9 @@
    POWER BUDGET WIDGET & SINTESI ENERGETICA (SESSIONE 3)
    ========================================================================== */
 .power-budget-card {
-  background-color: var(--bg-surface);
+  background: var(--sheen-top), var(--surface-glass);
+  backdrop-filter: blur(var(--blur-surface)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--space-lg);
@@ -3429,7 +3445,7 @@
   flex-direction: column;
   gap: var(--space-md);
   margin-bottom: var(--space-xl);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-surface);
   position: relative;
   overflow: hidden;
 }
@@ -3651,7 +3667,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--color-status-success);
+  color: var(--accent-emerald);
   font-weight: 600;
   font-size: 14px;
 }
@@ -3667,9 +3683,9 @@
 .settings-updater-banner-uptodate {
   margin-top: 16px;
   padding: 10px 14px;
-  background-color: var(--bg-surface-elevated);
+  background-color: var(--surface-recessed);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: var(--text-secondary);
   font-size: 13px;
   display: flex;
@@ -3682,8 +3698,8 @@
   padding: 10px 14px;
   background-color: var(--accent-ruby-subtle);
   border: 1px solid var(--accent-ruby-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-status-danger);
+  border-radius: var(--radius-md);
+  color: var(--accent-ruby);
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -5571,11 +5587,14 @@ html[data-ui-mode="overview"] .app-main-content {
   padding: 28px 40px 48px;
 }
 
-/* Strata Calm Header */
+/* Strata Calm Header — Frosted Glass Sticky Bar */
 .strata-header {
   padding: 13px 32px;
-  background-color: var(--bg-app);
+  background-color: var(--surface-glass-header);
+  backdrop-filter: blur(var(--blur-header)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--blur-header)) saturate(145%);
   border-bottom: 1px solid var(--border-subtle);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.03), 0 10px 28px -18px rgba(0, 0, 0, 0.72);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5654,8 +5673,9 @@ html[data-ui-mode="overview"] .app-main-content {
   gap: 2px;
   padding: 3px;
   border-radius: var(--radius-full);
-  background-color: var(--bg-surface);
+  background-color: var(--surface-recessed);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-recessed);
 }
 
 .mode-segment-btn {
@@ -5672,7 +5692,7 @@ html[data-ui-mode="overview"] .app-main-content {
   font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .mode-segment-btn:hover:not(.active) {
@@ -5680,10 +5700,11 @@ html[data-ui-mode="overview"] .app-main-content {
 }
 
 .mode-segment-btn.active {
-  background-color: var(--bg-surface-elevated);
+  background: var(--sheen-pill), var(--surface-glass-elevated);
   border-color: var(--border-default);
   color: var(--text-primary);
   font-weight: 600;
+  box-shadow: var(--shadow-pill-active);
 }
 
 .mode-segment-btn:focus-visible {
@@ -5699,21 +5720,25 @@ html[data-ui-mode="overview"] .app-main-content {
   gap: 7px;
   padding: 7px 14px;
   border-radius: var(--radius-full);
-  background-color: var(--bg-surface);
+  background: var(--sheen-pill), var(--surface-glass);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-pill);
   color: var(--text-secondary);
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
   white-space: nowrap;
 }
 
 .strata-pill-btn:hover {
-  background-color: var(--bg-surface-elevated);
+  background: var(--sheen-pill), var(--surface-glass-elevated);
   border-color: var(--border-default);
   color: var(--text-primary);
+  box-shadow: var(--shadow-pill-active);
 }
 
 .strata-pill-btn:focus-visible {
@@ -5728,19 +5753,21 @@ html[data-ui-mode="overview"] .app-main-content {
   gap: 6px;
   padding: 7px 15px;
   border-radius: var(--radius-full);
-  background-color: var(--accent-primary);
-  border: 1px solid transparent;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%), var(--accent-primary);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 14px -4px var(--accent-primary-glow), 0 1px 2px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   color: var(--accent-primary-contrast);
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
-  transition: background-color var(--transition-fast), opacity var(--transition-fast);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast), transform var(--transition-fast);
   white-space: nowrap;
 }
 
 .strata-pill-btn-primary:hover {
-  background-color: var(--accent-primary-hover);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 100%), var(--accent-primary-hover);
+  box-shadow: 0 6px 18px -4px var(--accent-primary-glow), 0 2px 4px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .strata-pill-btn-primary:focus-visible {
@@ -5752,24 +5779,40 @@ html[data-ui-mode="overview"] .app-main-content {
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-muted);
-  background-color: var(--bg-app);
+  background-color: var(--surface-recessed);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xs);
   padding: 1px 5px;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.32);
 }
 
-/* Strata Calm Sidebar */
+/* Strata Calm Sidebar — Layered Frosted Glass Rail */
 .strata-sidebar {
   width: 250px;
-  background-color: var(--bg-surface);
+  background: transparent;
   border-right: 1px solid var(--border-subtle);
+  box-shadow: 1px 0 28px -6px rgba(0, 0, 0, 0.44);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   height: 100vh;
   position: sticky;
   top: 0;
+  z-index: 30;
+  isolation: isolate;
   user-select: none;
+}
+
+/* Pseudo-layer glass backdrop so child popovers can apply independent backdrop-filter */
+.strata-sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 32%), var(--surface-glass-sidebar);
+  backdrop-filter: blur(var(--blur-header)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--blur-header)) saturate(135%);
+  z-index: -1;
+  pointer-events: none;
 }
 
 .strata-sidebar-brand {
@@ -5804,19 +5847,20 @@ html[data-ui-mode="overview"] .app-main-content {
   font-weight: 500;
   cursor: pointer;
   text-align: left;
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .strata-nav-item:hover:not(.active) {
-  background-color: var(--bg-surface-subtle);
+  background-color: rgba(255, 255, 255, 0.045);
   color: var(--text-primary);
 }
 
 .strata-nav-item.active {
-  background-color: var(--bg-surface-elevated);
+  background: var(--sheen-pill), var(--surface-glass-elevated);
   border-color: var(--border-default);
   color: var(--text-primary);
   font-weight: 600;
+  box-shadow: var(--shadow-pill-active);
 }
 
 .strata-nav-item:focus-visible {
@@ -5841,16 +5885,18 @@ html[data-ui-mode="overview"] .app-main-content {
   width: 100%;
   padding: 10px 12px;
   border-radius: var(--radius-lg);
-  background-color: var(--bg-app);
+  background: var(--sheen-top), var(--surface-recessed);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-recessed);
   cursor: pointer;
   text-align: left;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .strata-rig-pill:hover {
   border-color: var(--border-default);
-  background-color: var(--bg-surface-elevated);
+  background: var(--sheen-pill), var(--surface-glass-elevated);
+  box-shadow: var(--shadow-pill);
 }
 
 .strata-rig-pill:focus-visible {
@@ -5877,21 +5923,28 @@ html[data-ui-mode="overview"] .app-main-content {
   text-overflow: ellipsis;
 }
 
-/* Strata "... More" Popover Menu */
+.strata-more-anchor {
+  position: relative;
+}
+
+/* Strata "... More" Popover Menu — Frosted Glass Layer */
 .strata-more-popover {
   position: absolute;
-  bottom: 52px;
-  left: 12px;
-  right: 12px;
-  background-color: var(--bg-surface-elevated);
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: var(--sheen-top), var(--surface-glass-popover);
+  backdrop-filter: blur(var(--blur-popover)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--blur-popover)) saturate(150%);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-popover);
   padding: 6px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  z-index: 60;
+  z-index: 70;
+  animation: appleScaleIn 160ms var(--ease-apple) both;
 }
 
 .strata-popover-item {
@@ -5946,19 +5999,26 @@ html[data-ui-mode="overview"] .app-main-content {
   flex-shrink: 0;
 }
 
-/* Strata Calm Cards & Overview Dashboard */
+/* Strata Calm Cards & Overview Dashboard — Stratified Translucent Depth */
 .strata-card {
-  background-color: var(--bg-surface);
+  background: var(--sheen-top), var(--surface-glass);
+  backdrop-filter: blur(var(--blur-surface)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 20px 22px;
+  box-shadow: var(--shadow-surface);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .strata-status-bar {
-  background-color: var(--bg-surface);
+  background: var(--sheen-top), var(--surface-glass);
+  backdrop-filter: blur(var(--blur-surface)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 18px 22px;
+  box-shadow: var(--shadow-surface);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5972,8 +6032,9 @@ html[data-ui-mode="overview"] .app-main-content {
   gap: 6px;
   padding: 3px 10px;
   border-radius: var(--radius-full);
-  background-color: var(--bg-surface-elevated);
+  background: var(--sheen-pill), var(--surface-glass-elevated);
   border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   font-size: 11.5px;
   font-weight: 500;
   color: var(--text-secondary);
@@ -6010,18 +6071,24 @@ html[data-ui-mode="overview"] .app-main-content {
 }
 
 .strata-kpi-card {
-  background-color: var(--bg-surface);
+  background: var(--sheen-top), var(--surface-glass);
+  backdrop-filter: blur(var(--blur-surface)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: border-color var(--transition-fast);
+  box-shadow: var(--shadow-surface);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast), background-color var(--transition-fast);
 }
 
 .strata-kpi-card:hover {
   border-color: var(--border-default);
+  background: var(--sheen-top), var(--surface-glass-elevated);
+  box-shadow: var(--shadow-surface-hover);
+  transform: translateY(-1px);
 }
 
 .strata-kpi-top {
@@ -6191,17 +6258,21 @@ html[data-ui-mode="overview"] .app-main-content {
   width: 100%;
   padding: 10px 16px 10px 38px;
   border-radius: var(--radius-full);
-  background-color: var(--bg-surface);
+  background-color: var(--surface-recessed);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-recessed);
   color: var(--text-primary);
   font-size: 13.5px;
   outline: none;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .strata-settings-search-input:focus {
   border-color: var(--border-default);
-  background-color: var(--bg-surface-elevated);
+  background-color: var(--surface-glass);
+  box-shadow: var(--shadow-recessed), 0 0 0 3px rgba(var(--accent-primary-rgb), 0.12);
 }
 
 .strata-settings-search-input::placeholder {
@@ -6217,9 +6288,12 @@ html[data-ui-mode="overview"] .app-main-content {
 }
 
 .strata-settings-card {
-  background-color: var(--bg-surface);
+  background: var(--sheen-top), var(--surface-glass);
+  backdrop-filter: blur(var(--blur-surface)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-surface);
   overflow: hidden;
   margin-bottom: 20px;
 }
@@ -6228,7 +6302,8 @@ html[data-ui-mode="overview"] .app-main-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 12px 20px;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -6248,6 +6323,7 @@ html[data-ui-mode="overview"] .app-main-content {
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+  flex: 1 1 240px;
 }
 
 .strata-setting-label {
@@ -6265,6 +6341,7 @@ html[data-ui-mode="overview"] .app-main-content {
 .strata-setting-control {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   flex-shrink: 0;
 }
@@ -6272,15 +6349,16 @@ html[data-ui-mode="overview"] .app-main-content {
 .strata-select {
   padding: 7px 14px;
   border-radius: var(--radius-full);
-  background-color: var(--bg-app);
+  background-color: var(--surface-recessed);
   border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-recessed);
   color: var(--text-primary);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   outline: none;
   color-scheme: dark;
-  transition: border-color var(--transition-fast);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .strata-select option {
@@ -6291,6 +6369,7 @@ html[data-ui-mode="overview"] .app-main-content {
 .strata-select:hover,
 .strata-select:focus {
   border-color: var(--accent-primary);
+  background-color: var(--surface-glass);
 }
 
 /* Contextual Actions Popover (ComponentDetail) */
@@ -6310,15 +6389,18 @@ html[data-ui-mode="overview"] .app-main-content {
   top: calc(100% + 6px);
   right: 0;
   min-width: 210px;
-  background-color: var(--bg-surface-elevated);
+  background: var(--sheen-top), var(--surface-glass-popover);
+  backdrop-filter: blur(var(--blur-popover)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--blur-popover)) saturate(150%);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-popover);
   padding: 6px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   z-index: 80;
+  animation: appleScaleIn 160ms var(--ease-apple) both;
 }
 
 .strata-inline-notice {
@@ -6328,11 +6410,201 @@ html[data-ui-mode="overview"] .app-main-content {
   gap: 12px;
   padding: 12px 16px;
   border-radius: var(--radius-lg);
-  background-color: var(--bg-surface);
+  background: var(--sheen-top), var(--surface-glass);
+  backdrop-filter: blur(var(--blur-surface)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--blur-surface)) saturate(125%);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-surface);
   font-size: 12.5px;
   color: var(--text-muted);
   flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   CREATOR SOCIAL BADGE & FROSTED POPOVER (@giuseppz)
+   ========================================================================== */
+.creator-social-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.creator-social-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: var(--sheen-pill), var(--surface-glass);
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.creator-social-trigger:hover,
+.creator-social-trigger[aria-expanded="true"] {
+  background: var(--sheen-pill), var(--surface-glass-elevated);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-pill);
+}
+
+.creator-social-trigger:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.creator-social-at {
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.creator-social-popover {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  width: 224px;
+  background: var(--sheen-top), var(--surface-glass-popover);
+  backdrop-filter: blur(var(--blur-popover)) saturate(155%);
+  -webkit-backdrop-filter: blur(var(--blur-popover)) saturate(155%);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 120;
+  animation: appleScaleIn 160ms var(--ease-apple) both;
+}
+
+.creator-social-popover.align-right {
+  right: 0;
+}
+
+.creator-social-popover.align-left {
+  left: 0;
+}
+
+.creator-social-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.creator-social-popover-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.creator-social-popover-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+}
+
+.creator-social-links {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.creator-social-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.creator-social-link:hover {
+  background: rgba(255, 255, 255, 0.065);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.45);
+}
+
+.creator-social-link:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.creator-social-link-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.creator-social-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border-subtle);
+}
+
+.creator-social-icon.is-instagram {
+  background: rgba(244, 63, 94, 0.11);
+  border-color: rgba(244, 63, 94, 0.28);
+  color: #fb7185;
+}
+
+.creator-social-icon.is-youtube {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.30);
+  color: #f87171;
+}
+
+.creator-social-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.creator-social-platform {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.creator-social-handle {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.creator-social-ext {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: color var(--transition-fast), transform var(--transition-fast);
+}
+
+.creator-social-link:hover .creator-social-ext {
+  color: var(--text-primary);
+  transform: translate(1px, -1px);
 }
 
 /* Lazy Route Suspense Fallback (ARCH-06) */

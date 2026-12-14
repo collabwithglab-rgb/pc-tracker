@@ -2861,5 +2861,16 @@
   "sched_verif_hist_expl": "效果验证已等待 {hours} 小时。",
   "sched_cond_title": "持续异常：{title}",
   "sched_cond_desc": "该优化此前已执行，但触发条件目前仍在系统中存在。",
-  "sched_cond_expl": "尽管已执行先前操作，该异常情况仍在系统中持续存在。"
+  "sched_cond_expl": "尽管已执行先前操作，该异常情况仍在系统中持续存在。",
+  "settings_updater_idle_hint": "检查 GitHub Releases 上是否有更新的版本可用。",
+  "settings_updater_web_hint": "自动更新仅在 Windows 桌面应用（Tauri）中运行。在浏览器中可在 GitHub 查看发布版本。",
+  "settings_updater_check_uptodate_toast": "PC Tracker 已是最新版本。",
+  "settings_updater_check_found_toast": "已发现新版本 v{version}，可立即安装。",
+  "settings_updater_check_error_toast": "检查更新失败：{error}",
+  "social_panel_subtitle": "官方频道",
+  "social_panel_aria_label": "@giuseppz 的社交频道",
+  "social_open_instagram": "打开 Instagram (@giuseppz_)",
+  "social_open_youtube": "打开 YouTube (@giuseppz)",
+  "social_instagram_profile": "Instagram 主页",
+  "social_youtube_channel": "YouTube 频道"
 }

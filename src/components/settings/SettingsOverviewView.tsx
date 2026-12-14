@@ -21,6 +21,7 @@ import {
   UIModePreference,
 } from '../../types';
 import { AppUpdateInfo, APP_VERSION } from '../../services/updaterService';
+import { isDesktopApp } from '../../services/desktopService';
 import { useI18n, getBcp47 } from '../../locales';
 import { formatDate } from '../../utils';
 import { ACCENT_PALETTES, ENVIRONMENT_PRESETS } from './settingsPresets';
@@ -588,11 +589,42 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                   <span className="strata-setting-label">
                     {t('settings_updater_title')} • <span className="font-mono">v{APP_VERSION}</span>
                   </span>
-                  <span className="strata-setting-desc">
-                    {updateState.info?.available && updateState.info.newVersion
-                      ? t('settings_updater_new_version_available', { version: String(updateState.info.newVersion) })
-                      : t('settings_updater_up_to_date')}
-                  </span>
+                  {updateState.error ? (
+                    <span className="strata-setting-desc" style={{ color: 'var(--accent-ruby)' }}>
+                      {updateState.error}
+                    </span>
+                  ) : updateState.info?.available && updateState.info.newVersion ? (
+                    <span className="strata-setting-desc" style={{ color: 'var(--accent-emerald)' }}>
+                      {t('settings_updater_new_version_available', { version: String(updateState.info.newVersion) })}
+                    </span>
+                  ) : !isDesktopApp() || updateState.info?.environment === 'web' ? (
+                    <span className="strata-setting-desc">
+                      {t('settings_updater_web_hint')}
+                    </span>
+                  ) : updateState.info?.checked ? (
+                    <span className="strata-setting-desc">
+                      {t('settings_updater_up_to_date')}
+                    </span>
+                  ) : (
+                    <span className="strata-setting-desc">
+                      {t('settings_updater_idle_hint')}
+                    </span>
+                  )}
+
+                  {updateState.downloading && (
+                    <div className="strata-updater-progress" style={{ marginTop: '8px', maxWidth: '320px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                        <span>{t('settings_updater_downloading')}</span>
+                        <span className="font-mono">{updateState.percent}%</span>
+                      </div>
+                      <div className="strata-kpi-bar" style={{ height: '4px' }}>
+                        <div
+                          className="strata-kpi-bar-fill"
+                          style={{ width: `${updateState.percent}%`, backgroundColor: 'var(--accent-primary)' }}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div className="strata-setting-control">
                   {onOpenWhatsNew && (
@@ -606,8 +638,9 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                       onClick={onInstallUpdate}
                       disabled={updateState.downloading}
                       className="strata-pill-btn-primary micro-press"
+                      id="btn-install-update"
                     >
-                      <RefreshCw size={14} />
+                      <RefreshCw size={14} className={updateState.downloading ? 'spin' : ''} />
                       <span>
                         {updateState.downloading
                           ? `${updateState.percent}%`
@@ -618,10 +651,11 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
                     <button
                       type="button"
                       onClick={onCheckForUpdates}
-                      disabled={updateState.checking}
+                      disabled={updateState.checking || updateState.downloading}
                       className="strata-pill-btn micro-press"
+                      id="btn-check-updates"
                     >
-                      <RefreshCw size={14} />
+                      <RefreshCw size={14} className={updateState.checking ? 'spin' : ''} />
                       <span>{updateState.checking ? t('settings_updater_checking_btn') : t('settings_updater_check_btn')}</span>
                     </button>
                   )}

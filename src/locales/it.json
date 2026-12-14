@@ -2861,5 +2861,16 @@
   "sched_verif_hist_expl": "Verifica dell'efficacia in sospeso da {hours} ore.",
   "sched_cond_title": "Anomalia Persistente: {title}",
   "sched_cond_desc": "L'ottimizzazione era già stata eseguita in precedenza, ma la condizione che l'ha originata è tuttora presente nel sistema.",
-  "sched_cond_expl": "La condizione anomala persiste nel sistema nonostante il precedente intervento."
+  "sched_cond_expl": "La condizione anomala persiste nel sistema nonostante il precedente intervento.",
+  "settings_updater_idle_hint": "Controlla se è disponibile una nuova versione su GitHub Releases.",
+  "settings_updater_web_hint": "L’aggiornamento automatico è attivo nell’app Desktop Windows (Tauri). Nel browser puoi verificare le release su GitHub.",
+  "settings_updater_check_uptodate_toast": "PC Tracker è già aggiornato all’ultima versione disponibile.",
+  "settings_updater_check_found_toast": "Nuova versione v{version} trovata e pronta per l’installazione.",
+  "settings_updater_check_error_toast": "Controllo aggiornamenti non riuscito: {error}",
+  "social_panel_subtitle": "Canali ufficiali",
+  "social_panel_aria_label": "Canali social di @giuseppz",
+  "social_open_instagram": "Apri Instagram (@giuseppz_)",
+  "social_open_youtube": "Apri YouTube (@giuseppz)",
+  "social_instagram_profile": "Profilo Instagram",
+  "social_youtube_channel": "Canale YouTube"
 }

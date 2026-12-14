@@ -217,8 +217,17 @@ export const SettingsDetailedBackupTab: React.FC<SettingsDetailedBackupTabProps>
 
             {updateState.info && !updateState.info.available && !updateState.error && (
               <div className="settings-updater-banner-uptodate">
-                <CheckCircle2 size={16} color="var(--color-status-success)" />
-                <span>{t('settings_updater_up_to_date')}</span>
+                <CheckCircle2
+                  size={16}
+                  color={updateState.info.environment === 'web' ? 'var(--accent-primary)' : 'var(--accent-emerald)'}
+                />
+                <span>
+                  {updateState.info.environment === 'web'
+                    ? t('settings_updater_web_hint')
+                    : updateState.info.checked
+                      ? t('settings_updater_up_to_date')
+                      : t('settings_updater_idle_hint')}
+                </span>
               </div>
             )}
 

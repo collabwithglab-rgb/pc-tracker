@@ -2861,5 +2861,16 @@
   "sched_verif_hist_expl": "Vérification d’efficacité en attente depuis {hours} heures.",
   "sched_cond_title": "Anomalie persistante : {title}",
   "sched_cond_desc": "Cette optimisation a déjà été effectuée, mais la condition d’origine reste présente.",
-  "sched_cond_expl": "La condition anormale persiste malgré l’intervention précédente."
+  "sched_cond_expl": "La condition anormale persiste malgré l’intervention précédente.",
+  "settings_updater_idle_hint": "Vérifiez si une version plus récente est disponible sur GitHub Releases.",
+  "settings_updater_web_hint": "Les mises à jour automatiques fonctionnent dans l’application Windows (Tauri). Dans le navigateur, consultez GitHub Releases.",
+  "settings_updater_check_uptodate_toast": "PC Tracker est déjà à jour.",
+  "settings_updater_check_found_toast": "Version v{version} trouvée et prête à être installée.",
+  "settings_updater_check_error_toast": "Échec de la vérification des mises à jour : {error}",
+  "social_panel_subtitle": "Chaînes officielles",
+  "social_panel_aria_label": "Réseaux sociaux de @giuseppz",
+  "social_open_instagram": "Ouvrir Instagram (@giuseppz_)",
+  "social_open_youtube": "Ouvrir YouTube (@giuseppz)",
+  "social_instagram_profile": "Profil Instagram",
+  "social_youtube_channel": "Chaîne YouTube"
 }

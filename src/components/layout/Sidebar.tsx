@@ -7,7 +7,6 @@ import {
   BarChart3,
   Settings,
   Terminal,
-  ExternalLink,
   LucideIcon,
   History,
   Tag,
@@ -22,6 +21,7 @@ import { usePCStore } from '../../store';
 import { useTranslation } from '../../locales';
 import { APP_VERSION_LABEL } from '../../constants/version';
 import { NavSection, UIModePreference } from '../../types';
+import { CreatorSocialBadge } from '../common/CreatorSocialBadge';
 
 export type { NavSection };
 
@@ -207,7 +207,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Bottom Rig Pill + "... More" Popover (Strata Pattern) */}
-      <div className="strata-sidebar-bottom" ref={moreContainerRef}>
+      <div className="strata-sidebar-bottom">
         <button
           type="button"
           className="strata-rig-pill micro-press"
@@ -230,129 +230,131 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </button>
 
-        {/* Floating "... More" Popover */}
-        {isMoreOpen && (
-          <div className="strata-more-popover" role="menu" id="sidebar-more-popover">
-            {onChangeUIMode && (
-              <>
+        <div className="strata-more-anchor" ref={moreContainerRef}>
+          {/* Floating "... More" Popover */}
+          {isMoreOpen && (
+            <div className="strata-more-popover" role="menu" id="sidebar-more-popover">
+              {onChangeUIMode && (
+                <>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="strata-popover-item"
+                    onClick={() => {
+                      onChangeUIMode(uiMode === 'overview' ? 'detailed' : 'overview');
+                      setIsMoreOpen(false);
+                    }}
+                    id="btn-more-toggle-mode"
+                  >
+                    <span className="strata-popover-item-left">
+                      <SlidersHorizontal size={15} color="var(--accent-primary)" />
+                      <span>
+                        {uiMode === 'overview' ? t('ui_mode_switch_to_detailed') : t('ui_mode_switch_to_overview')}
+                      </span>
+                    </span>
+                    {uiMode === 'overview' && (
+                      <span className="strata-popover-badge">{t('ui_mode_badge_more_tools')}</span>
+                    )}
+                  </button>
+                  <div className="strata-popover-divider" />
+                </>
+              )}
+
+              {onQuickSetup && (
                 <button
                   type="button"
                   role="menuitem"
                   className="strata-popover-item"
                   onClick={() => {
-                    onChangeUIMode(uiMode === 'overview' ? 'detailed' : 'overview');
                     setIsMoreOpen(false);
+                    onQuickSetup();
                   }}
-                  id="btn-more-toggle-mode"
+                  id="btn-more-quick-setup"
                 >
                   <span className="strata-popover-item-left">
-                    <SlidersHorizontal size={15} color="var(--accent-primary)" />
-                    <span>
-                      {uiMode === 'overview' ? t('ui_mode_switch_to_detailed') : t('ui_mode_switch_to_overview')}
-                    </span>
+                    <Sparkles size={15} />
+                    <span>{t('header_quick_setup')}</span>
                   </span>
-                  {uiMode === 'overview' && (
-                    <span className="strata-popover-badge">{t('ui_mode_badge_more_tools')}</span>
-                  )}
                 </button>
-                <div className="strata-popover-divider" />
-              </>
-            )}
+              )}
 
-            {onQuickSetup && (
-              <button
-                type="button"
-                role="menuitem"
-                className="strata-popover-item"
-                onClick={() => {
-                  setIsMoreOpen(false);
-                  onQuickSetup();
-                }}
-                id="btn-more-quick-setup"
-              >
-                <span className="strata-popover-item-left">
-                  <Sparkles size={15} />
-                  <span>{t('header_quick_setup')}</span>
-                </span>
-              </button>
-            )}
+              {onImportBackup && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="strata-popover-item"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onImportBackup();
+                  }}
+                  id="btn-more-import-json"
+                >
+                  <span className="strata-popover-item-left">
+                    <Upload size={15} />
+                    <span>{t('header_import_json')}</span>
+                  </span>
+                </button>
+              )}
 
-            {onImportBackup && (
-              <button
-                type="button"
-                role="menuitem"
-                className="strata-popover-item"
-                onClick={() => {
-                  setIsMoreOpen(false);
-                  onImportBackup();
-                }}
-                id="btn-more-import-json"
-              >
-                <span className="strata-popover-item-left">
-                  <Upload size={15} />
-                  <span>{t('header_import_json')}</span>
-                </span>
-              </button>
-            )}
+              {onOpenWiki && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="strata-popover-item"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenWiki();
+                  }}
+                  id="btn-more-wiki"
+                >
+                  <span className="strata-popover-item-left">
+                    <BookOpen size={15} />
+                    <span>{t('header_wiki_guide')}</span>
+                  </span>
+                </button>
+              )}
 
-            {onOpenWiki && (
-              <button
-                type="button"
-                role="menuitem"
-                className="strata-popover-item"
-                onClick={() => {
-                  setIsMoreOpen(false);
-                  onOpenWiki();
-                }}
-                id="btn-more-wiki"
-              >
-                <span className="strata-popover-item-left">
-                  <BookOpen size={15} />
-                  <span>{t('header_wiki_guide')}</span>
-                </span>
-              </button>
-            )}
-
-            {onOpenWhatsNew && (
-              <button
-                type="button"
-                role="menuitem"
-                className="strata-popover-item"
-                onClick={() => {
-                  setIsMoreOpen(false);
-                  onOpenWhatsNew();
-                }}
-                id="btn-more-whats-new"
-              >
-                <span className="strata-popover-item-left">
-                  <Sparkles size={15} />
-                  <span>{t('header_whats_new')}</span>
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <span className="strata-popover-badge">{APP_VERSION_LABEL}</span>
-                  {hasUpdateAvailable && (
-                    <span className="sidebar-update-dot" style={{ width: '6px', height: '6px', marginLeft: 0 }} />
-                  )}
-                </span>
-              </button>
-            )}
-          </div>
-        )}
-
-        <button
-          type="button"
-          className={`strata-nav-item ${isMoreOpen ? 'active' : ''}`}
-          onClick={() => setIsMoreOpen((prev) => !prev)}
-          aria-expanded={isMoreOpen}
-          aria-haspopup="menu"
-          id="btn-sidebar-more"
-        >
-          <MoreHorizontal size={17} style={isMoreOpen ? styles.iconActive : styles.iconInactive} />
-          <span style={{ flex: 1 }}>{t('sidebar_more')}</span>
-          {hasUpdateAvailable && (
-            <span className="sidebar-update-dot" title={t('sidebar_update_available')} />
+              {onOpenWhatsNew && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="strata-popover-item"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenWhatsNew();
+                  }}
+                  id="btn-more-whats-new"
+                >
+                  <span className="strata-popover-item-left">
+                    <Sparkles size={15} />
+                    <span>{t('header_whats_new')}</span>
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <span className="strata-popover-badge">{APP_VERSION_LABEL}</span>
+                    {hasUpdateAvailable && (
+                      <span className="sidebar-update-dot" style={{ width: '6px', height: '6px', marginLeft: 0 }} />
+                    )}
+                  </span>
+                </button>
+              )}
+            </div>
           )}
-        </button>
+
+          <button
+            type="button"
+            className={`strata-nav-item ${isMoreOpen ? 'active' : ''}`}
+            onClick={() => setIsMoreOpen((prev) => !prev)}
+            aria-expanded={isMoreOpen}
+            aria-haspopup="menu"
+            id="btn-sidebar-more"
+          >
+            <MoreHorizontal size={17} style={isMoreOpen ? styles.iconActive : styles.iconInactive} />
+            <span style={{ flex: 1 }}>{t('sidebar_more')}</span>
+            {hasUpdateAvailable && (
+              <span className="sidebar-update-dot" title={t('sidebar_update_available')} />
+            )}
+          </button>
+        </div>
 
         {/* Minimal Footer & Personal Signature */}
         <div style={styles.footerMeta}>
@@ -365,16 +367,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <div style={styles.signature}>
           <span style={styles.signatureLabel}>{t('sidebar_made_by')}</span>
-          <a
-            href="https://www.instagram.com/peppesthoughtss/"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={styles.signatureLink}
-            title="@peppesthoughtss"
-          >
-            <span>@peppesthoughtss</span>
-            <ExternalLink size={11} />
-          </a>
+          <CreatorSocialBadge align="right" triggerId="btn-sidebar-creator-social" />
         </div>
       </div>
     </aside>
@@ -473,19 +466,12 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '6px 4px 0',
+    gap: '8px',
+    padding: '8px 4px 0',
     borderTop: '1px solid var(--border-subtle)',
     fontSize: '11px',
   },
   signatureLabel: {
     color: 'var(--text-muted)',
-  },
-  signatureLink: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '4px',
-    color: 'var(--text-secondary)',
-    textDecoration: 'none',
-    transition: 'color var(--transition-fast)',
   },
 };

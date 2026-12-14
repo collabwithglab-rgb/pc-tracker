@@ -119,8 +119,8 @@ export const AppShell: React.FC = () => {
     if (!isLoading) {
       checkForAppUpdates()
         .then((res) => {
+          setUpdateInfo(res);
           if (res.available && res.newVersion) {
-            setUpdateInfo(res);
             try {
               const skippedVersion = localStorage.getItem('pctracker_skipped_update_version');
               if (skippedVersion !== res.newVersion) {
@@ -779,6 +779,7 @@ export const AppShell: React.FC = () => {
             hasUpdateAvailable={updateInfo.available}
             onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
             updateInfo={updateInfo}
+            onUpdateInfoChange={setUpdateInfo}
             onOpenWikiArticle={handleOpenWikiArticle}
             requestedTab={activeSubTab as SettingsTab | undefined}
             onTabChange={(tab) => setActiveSubTab(tab)}
@@ -996,7 +997,7 @@ const styles: Record<string, React.CSSProperties> = {
   layout: {
     display: 'flex',
     minHeight: '100vh',
-    backgroundColor: 'var(--bg-app)',
+    backgroundColor: 'transparent',
   },
   main: {
     flex: 1,

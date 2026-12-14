@@ -8,7 +8,6 @@ import {
   Trash2,
   RotateCcw,
   AlertCircle,
-  ExternalLink,
   Info,
 } from 'lucide-react';
 import {
@@ -20,6 +19,7 @@ import {
   CURRENCY_REGISTRY,
 } from '../locales';
 import { Modal } from '../components/common/Modal';
+import { CreatorSocialBadge } from '../components/common/CreatorSocialBadge';
 import { ImportBackupModal } from '../components/backup';
 import {
   SettingsOverviewView,
@@ -63,6 +63,7 @@ interface SettingsPageProps {
   hasUpdateAvailable?: boolean;
   onOpenWhatsNew?: () => void;
   updateInfo?: AppUpdateInfo | null;
+  onUpdateInfoChange?: (info: AppUpdateInfo) => void;
   onOpenWikiArticle?: (articleId: string) => void;
   requestedTab?: SettingsTab;
   onTabChange?: (tab: SettingsTab) => void;
@@ -73,6 +74,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   hasUpdateAvailable = false,
   onOpenWhatsNew,
   updateInfo,
+  onUpdateInfoChange,
   onOpenWikiArticle,
   requestedTab,
   onTabChange,
@@ -399,8 +401,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     try {
       const info = await checkForAppUpdates();
       setUpdateState({ checking: false, info, downloading: false, percent: 0, error: info.error });
+      onUpdateInfoChange?.(info);
+
+      if (info.error) {
+        showNotification('error', t('settings_updater_check_error_toast', { error: info.error }));
+      } else if (info.available && info.newVersion) {
+        showNotification(
+          'success',
+          t('settings_updater_check_found_toast', { version: String(info.newVersion) })
+        );
+      } else if (info.environment === 'web') {
+        showNotification('success', t('settings_updater_web_hint'));
+      } else if (info.checked) {
+        showNotification('success', t('settings_updater_check_uptodate_toast'));
+      }
     } catch (err) {
-      setUpdateState({ checking: false, info: null, downloading: false, percent: 0, error: (err as Error).message });
+      const errorMsg = (err as Error).message || t('appshell_update_download_error');
+      setUpdateState({ checking: false, info: null, downloading: false, percent: 0, error: errorMsg });
+      showNotification('error', t('settings_updater_check_error_toast', { error: errorMsg }));
     }
   };
 
@@ -412,9 +430,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       });
       if (!res.success) {
         setUpdateState((prev) => ({ ...prev, downloading: false, error: res.error }));
+        showNotification('error', t('appshell_update_error', { error: String(res.error || '') }));
       }
     } catch (err) {
-      setUpdateState((prev) => ({ ...prev, downloading: false, error: (err as Error).message }));
+      const errorMsg = (err as Error).message || t('appshell_update_download_error');
+      setUpdateState((prev) => ({ ...prev, downloading: false, error: errorMsg }));
+      showNotification('error', t('appshell_update_error', { error: errorMsg }));
     }
   };
 
@@ -598,8 +619,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             className="card"
             style={{
               padding: '12px 16px',
-              backgroundColor: 'var(--bg-surface-subtle)',
-              border: '1px solid var(--border-subtle)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -614,24 +633,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Made by Peppe —</span>
-              <a
-                href="https://www.instagram.com/peppesthoughtss/"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  color: 'var(--accent-primary)',
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  fontWeight: 500,
-                }}
-              >
-                <span>@peppesthoughtss</span>
-                <ExternalLink size={11} />
-              </a>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px' }}>
+              <span style={{ color: 'var(--text-muted)' }}>{t('sidebar_made_by')}</span>
+              <CreatorSocialBadge align="right" triggerId="btn-settings-creator-social" />
             </div>
           </div>
         </>
