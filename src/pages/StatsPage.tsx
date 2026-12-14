@@ -14,8 +14,8 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { usePCStore } from '../store';
-import { COMPONENT_CATEGORY_LABELS, ComponentCategory, ComponentStatus } from '../types';
-import { useTranslation, TranslationKey } from '../locales';
+import { ComponentStatus } from '../types';
+import { useTranslation, TranslationKey, getCategoryLabel } from '../locales';
 
 export function getLongevityStatusMeta(status: ComponentStatus): {
   badgeClass: string;
@@ -230,7 +230,7 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
               <div className="stats-category-header">
                 <div className="stats-category-left">
                   <span className="stats-category-name">
-                    {COMPONENT_CATEGORY_LABELS[cat.category] || cat.category}
+                    {getCategoryLabel(cat.category, t)}
                   </span>
                   <span className="stats-category-count-badge">
                     {cat.componentsCount === 1
@@ -441,9 +441,7 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
             <div className="stats-spotlight-meta">
               {longevity.mostUsedComponent
                 ? t('stats_spotlight_cat', {
-                    cat:
-                      COMPONENT_CATEGORY_LABELS[longevity.mostUsedComponent.category] ||
-                      longevity.mostUsedComponent.category,
+                    cat: getCategoryLabel(longevity.mostUsedComponent.category, t),
                   })
                 : t('stats_spotlight_none_mounted')}
             </div>
@@ -510,7 +508,7 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
                 >
                   <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.name}</td>
                   <td>
-                    {COMPONENT_CATEGORY_LABELS[item.category as ComponentCategory] || item.category}
+                    {getCategoryLabel(item.category, t)}
                   </td>
                   <td>
                     {(() => {
@@ -605,7 +603,7 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
                 <div className="stats-ranking-info">
                   <span className="stats-ranking-name">{item.name}</span>
                   <span className="stats-ranking-category">
-                    ({COMPONENT_CATEGORY_LABELS[item.category] || item.category})
+                    ({getCategoryLabel(item.category, t)})
                   </span>
                 </div>
                 <div className="stats-ranking-leader" />
@@ -676,7 +674,7 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
                   >
                     <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.name}</td>
                     <td>
-                      {COMPONENT_CATEGORY_LABELS[item.category] || item.category}
+                      {getCategoryLabel(item.category, t)}
                     </td>
                     <td style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
                       {formatCurrency(item.totalCost)}
@@ -760,7 +758,7 @@ export const StatsPage: React.FC<StatsPageProps> = ({ onSelectComponent, onOpenW
               }}
             >
               {t('stats_upgrades_most_updated_category', {
-                cat: COMPONENT_CATEGORY_LABELS[upgrades.mostUpgradedCategory] || upgrades.mostUpgradedCategory,
+                cat: getCategoryLabel(upgrades.mostUpgradedCategory, t),
                 count: upgrades.categoryCount[upgrades.mostUpgradedCategory] || 0,
               })}
             </span>

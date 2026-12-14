@@ -1447,7 +1447,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const getComponentWarranty = (componentId: string): WarrantyInfo => {
     const compEvents = data.events.filter((e) => e.componentId === componentId);
     const purchase = findPurchaseEvent(compEvents);
-    return computeWarrantyInfo(purchase);
+    return computeWarrantyInfo(purchase, undefined, lang);
   };
 
   /**

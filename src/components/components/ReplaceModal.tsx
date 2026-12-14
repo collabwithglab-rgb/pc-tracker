@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
-import { Component, COMPONENT_CATEGORY_LABELS, InstallEvent } from '../../types';
+import { Component, InstallEvent } from '../../types';
 import { usePCStore } from '../../store';
-import { useTranslation } from '../../locales';
+import { useTranslation, getCategoryLabel } from '../../locales';
 import { ArrowRightLeft, AlertCircle } from 'lucide-react';
 
 interface ReplaceModalProps {
@@ -112,7 +112,7 @@ export const ReplaceModal: React.FC<ReplaceModalProps> = ({
             {oldComponent.name}
           </span>
           <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-            {oldComponent.brand} {oldComponent.model && `• ${oldComponent.model}`} ({COMPONENT_CATEGORY_LABELS[oldComponent.category]})
+            {oldComponent.brand} {oldComponent.model && `• ${oldComponent.model}`} ({getCategoryLabel(oldComponent.category, t)})
           </span>
         </div>
 
@@ -132,7 +132,7 @@ export const ReplaceModal: React.FC<ReplaceModalProps> = ({
                 color: 'var(--text-secondary)',
               }}
             >
-              {t('modal_replace_empty', { category: COMPONENT_CATEGORY_LABELS[oldComponent.category] })}
+              {t('modal_replace_empty', { category: getCategoryLabel(oldComponent.category, t) })}
             </div>
           ) : (
             <select

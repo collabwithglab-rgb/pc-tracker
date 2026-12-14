@@ -1,17 +1,21 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePCStore } from '../store';
-import { useTranslation } from '../locales';
+import {
+  useTranslation,
+  getCategoryLabel,
+  getMaintenanceTypeLabel,
+  getTuningTypeLabel,
+  getTuningStabilityLabel,
+} from '../locales';
 import {
   MaintenanceEntry,
   MaintenanceEntryInput,
   MaintenanceType,
   MAINTENANCE_TYPE_LABELS,
   TuningProfile,
-  TUNING_TYPE_LABELS,
   TuningStability,
   TUNING_STABILITY_LABELS,
   ComponentCategory,
-  COMPONENT_CATEGORY_LABELS,
   WindowsToolResult,
   VolumeDriveInfo,
   RecycleBinInfo,
@@ -413,7 +417,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       await openDisplaySettings();
     } catch (err) {
-      showNotification('error', `Impossibile aprire impostazioni schermo: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_display', { error: (err as Error).message }));
     }
   };
 
@@ -421,7 +425,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       await openSoundSettings();
     } catch (err) {
-      showNotification('error', `Impossibile aprire impostazioni audio: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_sound', { error: (err as Error).message }));
     }
   };
 
@@ -461,7 +465,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       await openStartupSettings();
     } catch (err) {
-      showNotification('error', `Impossibile aprire impostazioni: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_startup', { error: (err as Error).message }));
     }
   };
 
@@ -478,7 +482,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       if (res.hibernate) setHibernate(res.hibernate);
       if (res.trimConfiguration) setTrimStatus(res.trimConfiguration);
     } catch (err) {
-      showNotification('error', `Errore durante la diagnostica: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_scan', { error: (err as Error).message }));
     } finally {
       setIsScanning(false);
     }
@@ -490,10 +494,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       const res = await runSsdTrim(selectedTrimDrive);
       setToolResult(res);
-      setToolResultTitle(`Ottimizzazione TRIM — Unità ${selectedTrimDrive}`);
+      setToolResultTitle(t('care_maint_tool_trim', { drive: selectedTrimDrive }));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore esecuzione TRIM: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_trim', { error: (err as Error).message }));
     } finally {
       setRunningTool(null);
     }
@@ -506,13 +510,13 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       const res = await emptyRecycleBin();
       setIsRecycleBinModalOpen(false);
       setToolResult(res);
-      setToolResultTitle('Svuotamento Cestino di Windows');
+      setToolResultTitle(t('care_maint_tool_bin'));
       setIsToolResultOpen(true);
       // Ricarica info Cestino
       const updated = await queryRecycleBin();
       if (updated.data) setRecycleBin(updated.data);
     } catch (err) {
-      showNotification('error', `Errore svuotamento Cestino: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_bin', { error: (err as Error).message }));
     } finally {
       setIsEmptyingBin(false);
     }
@@ -524,12 +528,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       const res = await setHibernateEnabled(enable);
       setToolResult(res);
-      setToolResultTitle(enable ? 'Abilitazione Ibernazione' : 'Disabilitazione Ibernazione');
+      setToolResultTitle(enable ? t('care_maint_tool_hiber_on') : t('care_maint_tool_hiber_off'));
       setIsToolResultOpen(true);
       const updated = await getHibernateStatus();
       if (updated.data) setHibernate(updated.data);
     } catch (err) {
-      showNotification('error', `Errore modifica ibernazione: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_hiber', { error: (err as Error).message }));
     } finally {
       setRunningTool(null);
     }
@@ -541,10 +545,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       const res = await openDiskCleanup();
       setToolResult(res);
-      setToolResultTitle('Pulizia Disco di Windows (cleanmgr.exe)');
+      setToolResultTitle(t('care_maint_tool_cleanmgr'));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore avvio pulizia disco: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_cleanmgr', { error: (err as Error).message }));
     } finally {
       setRunningTool(null);
     }
@@ -556,10 +560,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       const res = await verifySystemFiles();
       setToolResult(res);
-      setToolResultTitle('Verifica Integrità File di Sistema (SFC)');
+      setToolResultTitle(t('care_maint_tool_sfc'));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore esecuzione SFC: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_sfc', { error: (err as Error).message }));
     } finally {
       setRunningTool(null);
     }
@@ -571,10 +575,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       const res = await checkDiskReadonly(selectedChkdskDrive);
       setToolResult(res);
-      setToolResultTitle(`Scansione File System — Unità ${selectedChkdskDrive}`);
+      setToolResultTitle(t('care_maint_tool_chkdsk', { drive: selectedChkdskDrive }));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore esecuzione CHKDSK: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_chkdsk', { error: (err as Error).message }));
     } finally {
       setRunningTool(null);
     }
@@ -587,10 +591,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       const res = await createRestorePoint(restorePointDesc);
       setToolResult(res);
-      setToolResultTitle('Punto di Ripristino di Sistema');
+      setToolResultTitle(t('care_maint_tool_rp'));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore creazione punto di ripristino: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_rp', { error: (err as Error).message }));
     } finally {
       setRunningTool(null);
     }
@@ -603,10 +607,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       const res = await querySecurityAudit();
       if (res.data) setSecurityAudit(res.data);
       setToolResult(res);
-      setToolResultTitle('Audit Sicurezza & Integrità Kernel');
+      setToolResultTitle(t('care_maint_tool_sec'));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore audit sicurezza: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_sec', { error: (err as Error).message }));
     } finally {
       setIsLoadingSecurityAudit(false);
     }
@@ -622,12 +626,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       }
       if (res.data) setSmartHealthList(res.data);
       if (elevate) {
-        showNotification('success', 'Dati S.M.A.R.T. avanzati acquisiti con successo.');
+        showNotification('success', t('care_maint_smart_ok_uac'));
       } else {
-        showNotification('success', 'Dati S.M.A.R.T. aggiornati.');
+        showNotification('success', t('care_maint_smart_ok'));
       }
     } catch (err) {
-      showNotification('error', `Errore interrogazione S.M.A.R.T.: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_smart', { error: (err as Error).message }));
     } finally {
       setIsLoadingSmartHealth(false);
     }
@@ -639,10 +643,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       const res = await enableUltimatePerformance();
       setToolResult(res);
-      setToolResultTitle('Schema Prestazioni Eccellenti (Ultimate Performance)');
+      setToolResultTitle(t('care_maint_tool_power'));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore sblocco schema energetico: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_power', { error: (err as Error).message }));
     } finally {
       setRunningTool(null);
     }
@@ -654,10 +658,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       const res = await cleanGpuShaderCache();
       setToolResult(res);
-      setToolResultTitle('Pulizia Shader Cache GPU (DirectX)');
+      setToolResultTitle(t('care_maint_tool_shader'));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore pulizia cache shader: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_shader', { error: (err as Error).message }));
     } finally {
       setRunningTool(null);
     }
@@ -669,10 +673,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       const res = await cleanComponentStore();
       setToolResult(res);
-      setToolResultTitle('Pulizia Repository WinSxS Component Store (DISM)');
+      setToolResultTitle(t('care_maint_tool_dism'));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore pulizia WinSxS: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_dism', { error: (err as Error).message }));
     } finally {
       setRunningTool(null);
     }
@@ -685,10 +689,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     try {
       const res = await rebootToUefi();
       setToolResult(res);
-      setToolResultTitle('Riavvio nel BIOS / UEFI');
+      setToolResultTitle(t('care_maint_tool_uefi'));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore riavvio UEFI: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_uefi', { error: (err as Error).message }));
     } finally {
       setRunningTool(null);
     }
@@ -701,10 +705,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       const res = await checkWinGetUpdates();
       if (res.data) setWingetUpdates(res.data);
       setToolResult(res);
-      setToolResultTitle('Controllo Aggiornamenti Software (WinGet)');
+      setToolResultTitle(t('care_maint_tool_winget'));
       setIsToolResultOpen(true);
     } catch (err) {
-      showNotification('error', `Errore controllo WinGet: ${(err as Error).message}`);
+      showNotification('error', t('care_maint_err_winget', { error: (err as Error).message }));
     } finally {
       setIsLoadingWinGet(false);
     }
@@ -722,20 +726,20 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
   const handleRegisterFromToolResult = (res: WindowsToolResult) => {
     setIsToolResultOpen(false);
     let type: MaintenanceType = 'system_maintenance';
-    let title = toolResultTitle || 'Operazione Windows';
+    let title = toolResultTitle || t('care_maint_tool_default');
 
     if (toolResultTitle.toLowerCase().includes('trim')) {
       type = 'storage_maintenance';
-      title = `Ottimizzazione TRIM unità ${selectedTrimDrive}`;
+      title = t('care_maint_tool_trim', { drive: selectedTrimDrive });
     } else if (toolResultTitle.toLowerCase().includes('sfc')) {
       type = 'system_maintenance';
-      title = 'Verifica integrità file di sistema (SFC)';
+      title = t('care_maint_tool_sfc');
     } else if (toolResultTitle.toLowerCase().includes('chkdsk')) {
       type = 'system_maintenance';
-      title = `Scansione file system (CHKDSK) unità ${selectedChkdskDrive}`;
-    } else if (toolResultTitle.toLowerCase().includes('cestino')) {
+      title = t('care_maint_tool_chkdsk', { drive: selectedChkdskDrive });
+    } else if (toolResultTitle === t('care_maint_tool_bin')) {
       type = 'system_maintenance';
-      title = 'Svuotamento Cestino di Windows';
+      title = t('care_maint_tool_bin');
     }
 
     setEntryToEdit(null);
@@ -743,7 +747,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       date: getLocalDateISO(),
       type,
       title,
-      description: res.message + (res.details ? `\n\nDettagli:\n${res.details}` : ''),
+      description: res.message + (res.details ? `\n\n${res.details}` : ''),
       source: 'tool',
     });
     setIsEntryModalOpen(true);
@@ -785,9 +789,9 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
     const diff = Math.floor(
       (new Date().getTime() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24)
     );
-    if (diff === 0) return 'Oggi';
-    if (diff === 1) return 'Ieri';
-    return `${diff} giorni fa`;
+    if (diff === 0) return t('care_maint_days_today');
+    if (diff === 1) return t('care_maint_days_yesterday');
+    return t('care_maint_days_ago', { days: diff });
   };
 
   return (
@@ -925,7 +929,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
           <div>
             <div style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
               <Activity size={16} color="var(--accent-primary)" />
-              <span>Condizione Attuale Hardware & Manutenzione</span>
+              <span>{t('care_maint_cond_heading')}</span>
             </div>
 
             <div className="maintenance-condition-container">
@@ -934,7 +938,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                     <span className="stat-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                      Pulizia & Filtri Case
+                      {t('care_maint_tile_clean')}
                     </span>
                     <span className={`badge ${conditionSummary.lastCleaning.condition.badgeClass}`} style={{ fontSize: '0.7rem' }}>
                       {conditionSummary.lastCleaning.condition.label}
@@ -944,18 +948,18 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                   <div style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--text-primary)' }}>
                     {conditionSummary.lastCleaning.entry
                       ? formatWithSettings(conditionSummary.lastCleaning.entry.date, settings.dateFormat)
-                      : 'Nessuna registrata'}
+                      : t('care_maint_none_recorded')}
                   </div>
 
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
                     {conditionSummary.lastCleaning.entry
                       ? `${getDaysAgo(conditionSummary.lastCleaning.entry.date)} (${conditionSummary.lastCleaning.condition.description})`
-                      : 'Registra la prima pulizia dei filtri'}
+                      : t('care_maint_clean_cta')}
                   </div>
                 </div>
 
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                  Soglia: &lt;60 gg Fresca • &lt;120 gg Buona • &gt;120 gg Da verificare
+                  {t('care_maint_clean_thresh')}
                 </div>
               </div>
 
@@ -964,7 +968,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                     <span className="stat-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                      Pasta Termica
+                      {t('care_maint_tile_paste')}
                     </span>
                     <span className={`badge ${conditionSummary.lastThermalPaste.condition.badgeClass}`} style={{ fontSize: '0.7rem' }}>
                       {conditionSummary.lastThermalPaste.condition.label}
@@ -972,18 +976,18 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                   </div>
 
                   <div style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {conditionSummary.lastThermalPaste.productUsed || (conditionSummary.lastThermalPaste.entry ? 'Applicata' : 'Nessuna')}
+                    {conditionSummary.lastThermalPaste.productUsed || (conditionSummary.lastThermalPaste.entry ? t('care_maint_applied') : t('care_maint_none_short'))}
                   </div>
 
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
                     {conditionSummary.lastThermalPaste.entry
-                      ? `${formatWithSettings(conditionSummary.lastThermalPaste.entry.date, settings.dateFormat)} (${getDaysAgo(conditionSummary.lastThermalPaste.entry.date)})${conditionSummary.lastThermalPaste.componentName ? ` su ${conditionSummary.lastThermalPaste.componentName}` : ''}`
-                      : 'Nessun cambio pasta termica registrato'}
+                      ? `${formatWithSettings(conditionSummary.lastThermalPaste.entry.date, settings.dateFormat)} (${getDaysAgo(conditionSummary.lastThermalPaste.entry.date)})${conditionSummary.lastThermalPaste.componentName ? ` • ${conditionSummary.lastThermalPaste.componentName}` : ''}`
+                      : t('care_maint_paste_none')}
                   </div>
                 </div>
 
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                  Soglia: &lt;6 mesi Fresca • &lt;1 anno Buona • &gt;2 anni Sostituzione
+                  {t('care_maint_paste_thresh')}
                 </div>
               </div>
 
@@ -992,7 +996,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                     <span className="stat-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                      Prossima Scadenza
+                      {t('care_maint_tile_due')}
                     </span>
                     {conditionSummary.earliestUpcoming ? (
                       <span
@@ -1000,29 +1004,31 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                         style={{ fontSize: '0.7rem' }}
                       >
                         {conditionSummary.earliestUpcoming.isOverdue
-                          ? `Scaduta da ${Math.abs(conditionSummary.earliestUpcoming.daysRemaining)} gg`
-                          : `Tra ${conditionSummary.earliestUpcoming.daysRemaining} gg`}
+                          ? t('care_maint_overdue_short', { days: Math.abs(conditionSummary.earliestUpcoming.daysRemaining) })
+                          : t('care_maint_in_short', { days: conditionSummary.earliestUpcoming.daysRemaining })}
                       </span>
                     ) : (
-                      <span className="badge badge-gray" style={{ fontSize: '0.7rem' }}>Nessuna</span>
+                      <span className="badge badge-gray" style={{ fontSize: '0.7rem' }}>{t('care_maint_none_short')}</span>
                     )}
                   </div>
 
                   <div style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {conditionSummary.earliestUpcoming
                       ? conditionSummary.earliestUpcoming.entry.title
-                      : 'Nessun promemoria attivo'}
+                      : t('care_maint_no_rem')}
                   </div>
 
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
                     {conditionSummary.earliestUpcoming
-                      ? `Scadenza: ${formatWithSettings(conditionSummary.earliestUpcoming.entry.nextDueDate!, settings.dateFormat)}`
-                      : 'Aggiungi una data promemoria a un intervento'}
+                      ? t('care_ov_due_date', { date: formatWithSettings(conditionSummary.earliestUpcoming.entry.nextDueDate!, settings.dateFormat) })
+                      : t('care_maint_rem_cta')}
                   </div>
                 </div>
 
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                  {conditionSummary.upcomingCount} {conditionSummary.upcomingCount === 1 ? 'intervento pianificato' : 'interventi pianificati'}
+                  {conditionSummary.upcomingCount === 1
+                    ? t('care_maint_planned_1')
+                    : t('care_maint_planned_n', { count: conditionSummary.upcomingCount })}
                 </div>
               </div>
 
@@ -1031,7 +1037,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                     <span className="stat-label" style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-                      Spesa Cumulativa
+                      {t('care_maint_tile_spend')}
                     </span>
                     <span style={{ fontSize: '0.78rem', color: 'var(--accent-ruby)', display: 'inline-flex', alignItems: 'center' }}>
                       <DollarSign size={13} />
@@ -1043,12 +1049,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                   </div>
 
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                    Materiali, paste termiche, pad e detergenti
+                    {t('care_maint_spend_sub')}
                   </div>
                 </div>
 
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                  {conditionSummary.totalEntriesCount} {conditionSummary.totalEntriesCount === 1 ? 'intervento registrato' : 'interventi registrati'}
+                  {conditionSummary.totalEntriesCount === 1
+                    ? t('care_maint_logged_1')
+                    : t('care_maint_logged_n', { count: conditionSummary.totalEntriesCount })}
                 </div>
               </div>
             </div>
@@ -1084,7 +1092,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                   type="text"
                   className="input-field"
                   style={{ paddingLeft: '32px', height: '36px', fontSize: '0.85rem' }}
-                  placeholder="Cerca intervento, prodotto, componente..."
+                  placeholder={t('care_maint_search_ph')}
                   value={maintSearch}
                   onChange={(e) => setMaintSearch(e.target.value)}
                 />
@@ -1099,7 +1107,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 <option value="all">{t('maintenance_filter_all_types')}</option>
                 {(Object.keys(MAINTENANCE_TYPE_LABELS) as MaintenanceType[]).map((typeKey) => (
                   <option key={typeKey} value={typeKey}>
-                    {MAINTENANCE_TYPE_LABELS[typeKey]}
+                    {getMaintenanceTypeLabel(typeKey, t)}
                   </option>
                 ))}
               </select>
@@ -1174,11 +1182,11 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                           ({getDaysAgo(entry.date)})
                         </span>
                         <span className={`badge ${badgeClass}`} style={{ fontSize: '0.7rem' }}>
-                          {MAINTENANCE_TYPE_LABELS[entry.type]}
+                          {getMaintenanceTypeLabel(entry.type, t)}
                         </span>
                         {(entry.source === 'tool' || entry.source === 'diagnostic') && (
                           <span className="badge badge-purple" style={{ fontSize: '0.68rem' }}>
-                            Strumento Windows
+                            {t('care_maint_source_tool')}
                           </span>
                         )}
                         {entry.cost !== undefined && (
@@ -1189,7 +1197,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                         {entry.nextDueDate && (
                           <span className="badge badge-purple" style={{ fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                             <Clock size={10} />
-                            <span>Promemoria: {formatWithSettings(entry.nextDueDate, settings.dateFormat)}</span>
+                            <span>{t('care_maint_rem_prefix')} {formatWithSettings(entry.nextDueDate, settings.dateFormat)}</span>
                           </span>
                         )}
                       </div>
@@ -1244,19 +1252,19 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                         {entry.productUsed && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <Sparkles size={11} color="var(--accent-amber)" />
-                            <span>Prodotto: <strong style={{ color: 'var(--text-secondary)' }}>{entry.productUsed}</strong></span>
+                            <span>{t('care_maint_meta_product')} <strong style={{ color: 'var(--text-secondary)' }}>{entry.productUsed}</strong></span>
                           </div>
                         )}
                         {linkedComps.length > 0 && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <Cpu size={11} color="var(--accent-primary)" />
-                            <span>Componenti: <strong style={{ color: 'var(--text-secondary)' }}>{linkedComps.join(', ')}</strong></span>
+                            <span>{t('care_maint_meta_comps')} <strong style={{ color: 'var(--text-secondary)' }}>{linkedComps.join(', ')}</strong></span>
                           </div>
                         )}
                         {entry.notes && (
                           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                             <FileText size={11} color="var(--text-muted)" />
-                            <span>Note: <span style={{ color: 'var(--text-secondary)' }}>{entry.notes}</span></span>
+                            <span>{t('care_maint_meta_notes')} <span style={{ color: 'var(--text-secondary)' }}>{entry.notes}</span></span>
                           </div>
                         )}
                       </div>
@@ -1290,11 +1298,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
               <div>
                 <div style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Activity size={20} color="var(--accent-primary)" />
-                  Diagnostica di Sistema • Scan Now
+                  {t('care_maint_scan_title')}
                 </div>
                 <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '4px', maxWidth: '640px', lineHeight: 1.45 }}>
-                  Esegue un controllo diagnostico completo e <strong>100% non distruttivo</strong>. Non esegue
-                  alcuna cancellazione, riavvio, riparazione automatica né modifiche arbitrarie allo stato del sistema operativo.
+                  {t('care_maint_scan_desc')}
                 </div>
               </div>
 
@@ -1323,7 +1330,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: '180px', justifyContent: 'center' }}
                   >
                     <RefreshCw size={16} className={isScanning ? 'spin' : ''} />
-                    <span>{isScanning ? 'Diagnosi in corso...' : 'Avvia Diagnostica Completa'}</span>
+                    <span>{isScanning ? t('care_maint_scan_busy') : t('care_maint_scan_btn')}</span>
                   </button>
                 </div>
                 {lastWindowsScanAt && (
@@ -1367,12 +1374,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)' }}>
                     {scanResult.overallStatus === 'healthy'
-                      ? 'Tutti i controlli diagnostici hanno dato esito positivo'
-                      : 'Rilevate possibili aree di attenzione e manutenzione'}
+                      ? t('care_maint_scan_ok')
+                      : t('care_maint_scan_warn')}
                   </div>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                    Scansione eseguita il {new Date(scanResult.scannedAt).toLocaleDateString()} alle{' '}
-                    {new Date(scanResult.scannedAt).toLocaleTimeString()}
+                    {t('care_maint_scan_ts', {
+                      date: new Date(scanResult.scannedAt).toLocaleDateString(),
+                      time: new Date(scanResult.scannedAt).toLocaleTimeString(),
+                    })}
                   </div>
                 </div>
               </div>
@@ -1381,7 +1390,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
               {scanResult.recommendedActions && scanResult.recommendedActions.length > 0 && (
                 <div className="card" style={{ padding: '16px 20px' }}>
                   <div style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '12px' }}>
-                    Raccomandazioni Rilevate
+                    {t('care_maint_recs_title')}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {scanResult.recommendedActions.map((rec) => (
@@ -1418,7 +1427,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                           }}
                           style={{ whiteSpace: 'nowrap', fontSize: '0.75rem' }}
                         >
-                          Vai a Strumenti
+                          {t('care_maint_go_tools')}
                           <ChevronRight size={12} style={{ marginLeft: '4px' }} />
                         </button>
                       </div>
@@ -1431,7 +1440,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
               <div className="card" style={{ padding: '16px 20px' }}>
                 <div style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <HardDrive size={16} color="var(--accent-primary)" />
-                  Volumi di Archiviazione Rilevati ({scanResult.drives.length})
+                  {t('care_maint_vols_title', { count: scanResult.drives.length })}
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -1452,7 +1461,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span style={{ fontWeight: 600, fontSize: '1rem', color: 'var(--text-primary)' }}>
-                              Unità {drive.driveLetter}
+                              {t('care_maint_drive_unit', { letter: drive.driveLetter })}
                             </span>
                             {drive.label && (
                               <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
@@ -1460,7 +1469,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                               </span>
                             )}
                             <span className="badge badge-cyan" style={{ fontSize: '0.7rem' }}>
-                              {drive.busType || drive.mediaType || 'Disco'}
+                              {drive.busType || drive.mediaType || t('care_maint_disk_fallback')}
                             </span>
                             <span className="badge badge-emerald" style={{ fontSize: '0.7rem' }}>
                               {drive.healthStatus || 'Healthy'}
@@ -1468,7 +1477,10 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                           </div>
 
                           <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                            Libero: <strong style={{ color: 'var(--text-primary)' }}>{formatBytes(drive.freeBytes)}</strong> su {formatBytes(drive.totalBytes)}
+                            {t('care_maint_drive_free', {
+                              free: formatBytes(drive.freeBytes),
+                              total: formatBytes(drive.totalBytes),
+                            })}
                           </div>
                         </div>
 
@@ -1493,7 +1505,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                           />
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                          <span>Utilizzato: {usedPercent.toFixed(1)}%</span>
+                          <span>{t('care_maint_drive_used', { pct: usedPercent.toFixed(1) })}</span>
                           <span>File System: {drive.fileSystem}</span>
                         </div>
                       </div>
@@ -1507,12 +1519,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 {/* TRIM OS Status */}
                 <div className="card" style={{ padding: '16px' }}>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                    Configurazione TRIM Windows
+                    {t('care_maint_trim_cfg')}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
                     <CheckCircle size={18} color="var(--accent-emerald)" />
                     <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {scanResult.trimConfiguration.enabled ? 'Attivo nel Kernel' : 'Disattivato'}
+                      {scanResult.trimConfiguration.enabled ? t('care_maint_trim_on') : t('care_maint_trim_off')}
                     </span>
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
@@ -1523,7 +1535,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 {/* Cestino Windows */}
                 <div className="card" style={{ padding: '16px' }}>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                    Cestino di Windows
+                    {t('care_maint_bin_title')}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
                     <Trash2 size={18} color="var(--accent-primary)" />
@@ -1532,23 +1544,25 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     </span>
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
-                    {scanResult.recycleBin.itemCount} elementi presenti nel Cestino
+                    {t('care_maint_bin_items', { count: scanResult.recycleBin.itemCount })}
                   </div>
                 </div>
 
                 {/* Ibernazione */}
                 <div className="card" style={{ padding: '16px' }}>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                    Ibernazione Windows (hiberfil.sys)
+                    {t('care_maint_hiber_title')}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
                     <Moon size={18} color={scanResult.hibernate.enabled ? 'var(--accent-amber)' : 'var(--text-muted)'} />
                     <span style={{ fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {scanResult.hibernate.enabled ? 'Abilitata' : 'Disabilitata'}
+                      {scanResult.hibernate.enabled ? t('care_maint_enabled') : t('care_maint_disabled')}
                     </span>
                   </div>
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
-                    {scanResult.hibernate.fileSizeGb ? `Spazio occupato: ~${scanResult.hibernate.fileSizeGb} GB` : 'Nessun file hiberfil.sys su disco'}
+                    {scanResult.hibernate.fileSizeGb
+                      ? t('care_maint_hiber_size', { gb: scanResult.hibernate.fileSizeGb })
+                      : t('care_maint_hiber_none')}
                   </div>
                 </div>
               </div>
@@ -1564,25 +1578,24 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
             >
               <Activity size={36} style={{ opacity: 0.3, marginBottom: '10px' }} />
               <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-                Nessuna scansione diagnostica eseguita nella sessione corrente
+                {t('care_maint_scan_empty_title')}
               </div>
               <div style={{ fontSize: '0.82rem', marginTop: '4px' }}>
-                Fai clic su "Avvia Diagnostica Completa" per eseguire il controllo non distruttivo dello stato del sistema.
+                {t('care_maint_scan_empty_desc')}
               </div>
             </div>
           )}
 
-          {/* Sezione Strumenti Windows di Manutenzione Diretta */}
           {/* Sezione Strumenti Windows di Manutenzione Diretta, Tweak & Diagnostica */}
           <div id="windows-direct-tools" style={{ display: 'flex', flexDirection: 'column', gap: '28px', marginTop: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
               <div>
                 <div style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Terminal size={18} color="var(--accent-primary)" />
-                  <span>Strumenti Windows, Ottimizzazioni & Tweak</span>
+                  <span>{t('care_maint_suite_title')}</span>
                 </div>
                 <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '3px' }}>
-                  Suite di diagnostica hardware, sicurezza kernel, pulizia profonda e quality-of-life per Windows 10/11.
+                  {t('care_maint_suite_desc')}
                 </div>
               </div>
 
@@ -1595,7 +1608,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 style={{ borderColor: 'rgba(56, 189, 248, 0.3)', color: 'var(--accent-primary)', fontSize: '12.5px' }}
               >
                 <Shield size={14} />
-                <span>+ Crea Punto di Ripristino</span>
+                <span>{t('care_maint_rp_btn')}</span>
               </button>
             </div>
 
@@ -1605,7 +1618,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
                 <ShieldCheck size={16} color="var(--accent-emerald)" />
-                <span>1. Integrità Hardware, S.M.A.R.T. & Sicurezza Kernel</span>
+                <span>{t('care_maint_area1')}</span>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
@@ -1615,20 +1628,20 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <HardDrive size={18} color="var(--accent-primary)" />
-                        Salute S.M.A.R.T. Dischi Nativi
+                        {t('care_maint_smart_title')}
                       </div>
                       <span className="badge badge-emerald" style={{ fontSize: '0.68rem' }}>
                         Read-Only
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Interroga i contatori di affidabilità e i sensori hardware dei controller SSD NVMe e SATA (usura %, temperatura, errori I/O).
+                      {t('care_maint_smart_desc')}
                     </div>
 
                     <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       {smartHealthList.length === 0 ? (
                         <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', padding: '8px', background: 'var(--bg-input)', borderRadius: '6px' }}>
-                          Nessun dato S.M.A.R.T. caricato. Fai clic su Aggiorna per interrogare i dischi.
+                          {t('care_maint_smart_empty')}
                         </div>
                       ) : (
                         smartHealthList.map((d) => {
@@ -1657,13 +1670,13 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                               {d.smartStatus === 'permission_required' ? (
                                 <div style={{ fontSize: '0.72rem', color: 'var(--accent-amber)', backgroundColor: 'rgba(245, 158, 11, 0.08)', padding: '4px 8px', borderRadius: '4px', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
                                   <ShieldAlert size={12} />
-                                  <span>Contatori usura/temp non disponibili senza privilegi di amministratore.</span>
+                                  <span>{t('care_maint_smart_perm')}</span>
                                 </div>
                               ) : (
                                 <div style={{ display: 'flex', gap: '12px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                                   <span>Temp: <strong style={{ color: 'var(--text-secondary)' }}>{formatTemperatureCelsius(d.temperatureCelsius)}</strong></span>
-                                  <span>Usura: <strong style={{ color: 'var(--text-secondary)' }}>{formatWearPercentage(d.wearPercentage)}</strong></span>
-                                  <span>Errori: <strong style={{ color: (d.readErrorsTotal + d.writeErrorsTotal > 0) ? 'var(--accent-ruby)' : 'var(--text-secondary)' }}>{d.readErrorsTotal + d.writeErrorsTotal}</strong></span>
+                                  <span>{t('care_maint_smart_wear')} <strong style={{ color: 'var(--text-secondary)' }}>{formatWearPercentage(d.wearPercentage)}</strong></span>
+                                  <span>{t('care_maint_smart_errors')} <strong style={{ color: (d.readErrorsTotal + d.writeErrorsTotal > 0) ? 'var(--accent-ruby)' : 'var(--text-secondary)' }}>{d.readErrorsTotal + d.writeErrorsTotal}</strong></span>
                                 </div>
                               )}
                             </div>
@@ -1683,7 +1696,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                         style={{ width: '100%', justifyContent: 'center', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                       >
                         <ShieldCheck size={13} />
-                        <span>{isLoadingSmartHealth ? 'Lettura in corso...' : 'Leggi dati SMART (richiede UAC)'}</span>
+                        <span>{isLoadingSmartHealth ? t('care_maint_smart_reading') : t('care_maint_smart_read_uac')}</span>
                       </button>
                       <button
                         type="button"
@@ -1693,7 +1706,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                         style={{ width: '100%', justifyContent: 'center' }}
                       >
                         <RefreshCw size={11} className={isLoadingSmartHealth ? 'spin' : ''} style={{ marginRight: '4px' }} />
-                        Ricarica solo stato base
+                        {t('care_maint_smart_reload_basic')}
                       </button>
                     </div>
                   ) : (
@@ -1705,7 +1718,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                       style={{ width: '100%', justifyContent: 'center' }}
                     >
                       <RefreshCw size={13} className={isLoadingSmartHealth ? 'spin' : ''} style={{ marginRight: '6px' }} />
-                      {isLoadingSmartHealth ? 'Interrogazione in corso...' : 'Ricarica Dati S.M.A.R.T.'}
+                      {isLoadingSmartHealth ? t('care_maint_smart_querying') : t('care_maint_smart_reload')}
                     </button>
                   )}
                 </div>
@@ -1716,14 +1729,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <ShieldCheck size={18} color="var(--accent-emerald)" />
-                        Audit Sicurezza & Kernel Windows
+                        {t('care_maint_sec_title')}
                       </div>
                       <span className="badge badge-emerald" style={{ fontSize: '0.68rem' }}>
                         Read-Only
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Controlla lo stato di protezione hardware: Secure Boot UEFI, TPM 2.0, Virtualization-Based Security (VBS), HVCI e integrità file hosts.
+                      {t('care_maint_sec_desc')}
                     </div>
 
                     {securityAudit && (() => {
@@ -1731,33 +1744,40 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                       return (
                         <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.78rem' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                            <span style={{ color: 'var(--text-muted)' }}>Punteggio Sicurezza:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('care_maint_sec_score')}</span>
                             <span className={`badge ${evalAudit.isOptimal ? 'badge-emerald' : 'badge-amber'}`} style={{ fontSize: '0.68rem', padding: '1px 6px' }}>
-                              {evalAudit.score}/{evalAudit.maxScore} controlli superati
+                              {t('care_maint_sec_passed', { score: evalAudit.score, max: evalAudit.maxScore })}
                             </span>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <span style={{ color: 'var(--text-muted)' }}>Secure Boot UEFI:</span>
                             <strong style={{ color: securityAudit.secureBootEnabled ? 'var(--accent-emerald)' : 'var(--accent-amber)' }}>
-                              {securityAudit.secureBootEnabled ? '✓ Attivo' : '✗ Non attivo'}
+                              {securityAudit.secureBootEnabled ? `✓ ${t('care_maint_sec_on')}` : `✗ ${t('care_maint_sec_off')}`}
                             </strong>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span style={{ color: 'var(--text-muted)' }}>Modulo TPM 2.0:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('care_maint_sec_tpm_label')}</span>
                             <strong style={{ color: (securityAudit.tpmPresent && securityAudit.tpmReady) ? 'var(--accent-emerald)' : 'var(--accent-amber)' }}>
-                              {(securityAudit.tpmPresent && securityAudit.tpmReady) ? '✓ Pronto' : '✗ Assente/Non pronto'}
+                              {(securityAudit.tpmPresent && securityAudit.tpmReady) ? `✓ ${t('care_maint_sec_tpm_ready')}` : `✗ ${t('care_maint_sec_tpm_missing')}`}
                             </strong>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span style={{ color: 'var(--text-muted)' }}>Isolamento Core / VBS:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('care_maint_sec_vbs_label')}</span>
                             <strong style={{ color: securityAudit.vbsRunning ? 'var(--accent-emerald)' : 'var(--text-muted)' }}>
-                              {securityAudit.vbsRunning ? '✓ Attivo' : 'Non attivo'}
+                              {securityAudit.vbsRunning ? `✓ ${t('care_maint_sec_on')}` : t('care_maint_sec_off')}
                             </strong>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span style={{ color: 'var(--text-muted)' }}>Integrità File Hosts:</span>
+                            <span style={{ color: 'var(--text-muted)' }}>{t('care_maint_sec_hosts')}</span>
                             <strong style={{ color: securityAudit.hostsFileClean ? 'var(--accent-emerald)' : 'var(--accent-ruby)' }}>
-                              {securityAudit.hostsFileClean ? '✓ Pulito' : `⚠️ ${securityAudit.hostsCustomEntriesCount} regole custom`}
+                              {securityAudit.hostsFileClean ? (
+                                `✓ ${t('care_maint_sec_hosts_clean')}`
+                              ) : (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  <AlertTriangle size={12} />
+                                  {t('care_maint_sec_hosts_custom', { count: securityAudit.hostsCustomEntriesCount })}
+                                </span>
+                              )}
                             </strong>
                           </div>
                         </div>
@@ -1773,7 +1793,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
                     <RefreshCw size={13} className={isLoadingSecurityAudit ? 'spin' : ''} style={{ marginRight: '6px' }} />
-                    {isLoadingSecurityAudit ? 'Analisi sicurezza in corso...' : 'Esegui Audit Sicurezza Completo'}
+                    {isLoadingSecurityAudit ? t('care_maint_sec_busy') : t('care_maint_sec_btn')}
                   </button>
                 </div>
 
@@ -1783,15 +1803,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Shield size={18} color="var(--accent-cyan)" />
-                        Verifica File di Sistema (SFC)
+                        {t('care_maint_sfc_title')}
                       </div>
                       <span className="badge badge-amber" style={{ fontSize: '0.68rem' }}>
-                        Richiede UAC
+                        {t('care_maint_badge_uac')}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Esegue <code style={{ color: 'var(--accent-primary)' }}>sfc /verifyonly</code> in modalità sola lettura,
-                      verificando l'integrità dei binari di sistema protetti senza apportare modifiche o sovrascritture arbitrarie.
+                      {t('care_maint_sfc_desc')}
                     </div>
                   </div>
 
@@ -1802,7 +1821,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     onClick={handleRunSfc}
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    {runningTool === 'sfc' ? 'Verifica in corso (può richiedere 1-2 min)...' : 'Esegui sfc /verifyonly'}
+                    {runningTool === 'sfc' ? t('care_maint_sfc_busy') : t('care_maint_sfc_btn')}
                   </button>
                 </div>
 
@@ -1812,19 +1831,19 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <HardDrive size={18} color="var(--accent-amber)" />
-                        Scansione File System (CHKDSK)
+                        {t('care_maint_chkdsk_title')}
                       </div>
                       <span className="badge badge-amber" style={{ fontSize: '0.68rem' }}>
-                        Richiede UAC
+                        {t('care_maint_badge_uac')}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Esegue <code style={{ color: 'var(--accent-primary)' }}>chkdsk /scan</code> online non distruttivo per rilevare inconsistenze NTFS.
+                      {t('care_maint_chkdsk_desc')}
                     </div>
 
                     <div style={{ marginTop: '12px' }}>
                       <label className="form-label" style={{ fontSize: '0.75rem' }}>
-                        Seleziona Volume
+                        {t('care_maint_select_vol')}
                       </label>
                       <select
                         className="input-field select-field"
@@ -1847,7 +1866,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     onClick={handleRunChkdsk}
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    {runningTool === 'chkdsk' ? 'Scansione in corso...' : `Esegui chkdsk /scan su ${selectedChkdskDrive}`}
+                    {runningTool === 'chkdsk' ? t('care_maint_chkdsk_busy') : t('care_maint_chkdsk_btn', { drive: selectedChkdskDrive })}
                   </button>
                 </div>
 
@@ -1857,14 +1876,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <FileText size={18} color="var(--accent-primary)" />
-                        Registro Eventi Hardware (Event Log)
+                        {t('care_maint_evlog_title')}
                       </div>
                       <span className="badge badge-cyan" style={{ fontSize: '0.68rem' }}>
                         Read-Only Win32
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Interroga il registro eventi di sistema nativo (Wevtapi.dll) per WHEA, errori disco/NTFS, TDR scheda video e Kernel-Power 41, con deduplicazione intelligente.
+                      {t('care_maint_evlog_desc')}
                     </div>
                   </div>
 
@@ -1874,7 +1893,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     onClick={() => setIsEventLogModalOpen(true)}
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    Ispeziona Log di Sistema (WHEA/Disk/TDR)
+                    {t('care_maint_evlog_btn')}
                   </button>
                 </div>
 
@@ -1884,14 +1903,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Terminal size={18} color="var(--accent-emerald)" />
-                        Servizi di Sistema Critici (SCM)
+                        {t('care_maint_scm_title')}
                       </div>
                       <span className="badge badge-emerald" style={{ fontSize: '0.68rem' }}>
                         Read-Only SCM
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Verifica lo stato e il modello operativo dei 6 servizi critici di sistema (EventLog, WMI, Windows Update, TrustedInstaller, VSS, Windows Defender).
+                      {t('care_maint_scm_desc')}
                     </div>
                   </div>
 
@@ -1901,7 +1920,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     onClick={() => setIsServicesModalOpen(true)}
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    Verifica Servizi di Sistema (SCM)
+                    {t('care_maint_scm_btn')}
                   </button>
                 </div>
 
@@ -1986,7 +2005,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
                 <Sparkles size={16} color="var(--accent-cyan)" />
-                <span>2. Pulizia Profonda & Recupero Spazio Reale</span>
+                <span>{t('care_maint_area2')}</span>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
@@ -1996,15 +2015,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <HardDrive size={18} color="var(--accent-cyan)" />
-                        Pulizia WinSxS Component Store (DISM)
+                        {t('care_maint_dism_title')}
                       </div>
                       <span className="badge badge-amber" style={{ fontSize: '0.68rem' }}>
-                        Richiede UAC
+                        {t('care_maint_badge_uac')}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Esegue <code style={{ color: 'var(--accent-primary)' }}>dism /online /cleanup-image /startcomponentcleanup</code> per rimuovere
-                      versioni obsolete di aggiornamenti Windows archiviate nel repository WinSxS (spesso libera 4-15 GB).
+                      {t('care_maint_dism_desc')}
                     </div>
                   </div>
 
@@ -2015,7 +2033,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     onClick={handleCleanComponentStore}
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    {runningTool === 'component_store' ? 'Pulizia DISM in corso...' : 'Esegui Pulizia WinSxS Component Store'}
+                    {runningTool === 'component_store' ? t('care_maint_dism_busy') : t('care_maint_dism_btn')}
                   </button>
                 </div>
 
@@ -2025,14 +2043,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Cpu size={18} color="var(--accent-amber)" />
-                        Pulizia Shader Cache GPU (DirectX)
+                        {t('care_maint_shader_title')}
                       </div>
                       <span className="badge badge-emerald" style={{ fontSize: '0.68rem' }}>
                         Standard
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Pulisce in sicurezza le cache shader DirectX/GPU compresse in AppData. Elimina micro-stuttering e cali di framerate causati da vecchi shader dopo l'aggiornamento dei driver video.
+                      {t('care_maint_shader_desc')}
                     </div>
                   </div>
 
@@ -2043,7 +2061,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     onClick={handleCleanGpuShaderCache}
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    {runningTool === 'shader_cache' ? 'Pulizia cache in corso...' : 'Pulisci Shader Cache GPU'}
+                    {runningTool === 'shader_cache' ? t('care_maint_shader_busy') : t('care_maint_shader_btn')}
                   </button>
                 </div>
 
@@ -2053,14 +2071,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Moon size={18} color="var(--accent-purple, #a855f7)" />
-                        Ibernazione Windows (hiberfil.sys)
+                        {t('care_maint_hiber_title')}
                       </div>
                       <span className="badge badge-amber" style={{ fontSize: '0.68rem' }}>
-                        Richiede UAC
+                        {t('care_maint_badge_uac')}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Disabilitando l'ibernazione su PC desktop è possibile recuperare svariati gigabyte di spazio su disco C: (pari a una porzione della memoria RAM installata).
+                      {t('care_maint_hiber_desc')}
                     </div>
 
                     <div
@@ -2075,7 +2093,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                         alignItems: 'center',
                       }}
                     >
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Stato:</span>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('care_maint_status_label')}</span>
                       <span
                         style={{
                           fontSize: '0.85rem',
@@ -2083,7 +2101,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                           color: hibernate?.enabled ? 'var(--accent-amber)' : 'var(--accent-emerald)',
                         }}
                       >
-                        {hibernate?.enabled ? 'Attivo' : 'Disattivato (Spazio Liberato)'}
+                        {hibernate?.enabled ? t('care_maint_sec_on') : t('care_maint_hiber_off_freed')}
                       </span>
                     </div>
                   </div>
@@ -2096,7 +2114,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                       onClick={() => handleToggleHibernate(false)}
                       style={{ flex: 1, justifyContent: 'center' }}
                     >
-                      Disattiva
+                      {t('care_maint_btn_disable')}
                     </button>
                     <button
                       type="button"
@@ -2105,7 +2123,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                       onClick={() => handleToggleHibernate(true)}
                       style={{ flex: 1, justifyContent: 'center' }}
                     >
-                      Abilita
+                      {t('care_maint_btn_enable')}
                     </button>
                   </div>
                 </div>
@@ -2116,14 +2134,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Trash2 size={18} color="var(--accent-ruby)" />
-                        Cestino di Windows
+                        {t('care_maint_bin_title')}
                       </div>
                       <span className="badge badge-emerald" style={{ fontSize: '0.68rem' }}>
                         Standard
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Elimina definitivamente file e cartelle cestinate presenti su tutte le unità locali, liberando lo spazio occupato.
+                      {t('care_maint_bin_desc')}
                     </div>
 
                     <div
@@ -2138,9 +2156,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                         alignItems: 'center',
                       }}
                     >
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Stato attuale:</span>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('care_maint_current_status')}</span>
                       <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {recycleBin ? `${recycleBin.itemCount} elementi (${formatBytes(recycleBin.totalSizeBytes)})` : 'In caricamento...'}
+                        {recycleBin
+                          ? t('care_maint_bin_summary', {
+                              count: recycleBin.itemCount,
+                              size: formatBytes(recycleBin.totalSizeBytes),
+                            })
+                          : t('care_maint_loading')}
                       </span>
                     </div>
                   </div>
@@ -2153,7 +2176,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                         const b = await queryRecycleBin();
                         if (b.data) setRecycleBin(b.data);
                       }}
-                      title="Aggiorna conteggio"
+                      title={t('care_maint_bin_refresh_tip')}
                     >
                       <RefreshCw size={14} />
                     </button>
@@ -2164,7 +2187,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                       onClick={() => setIsRecycleBinModalOpen(true)}
                       style={{ flex: 1, justifyContent: 'center' }}
                     >
-                      Svuota Cestino...
+                      {t('care_maint_bin_empty_btn')}
                     </button>
                   </div>
                 </div>
@@ -2175,14 +2198,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Sparkles size={18} color="var(--accent-cyan)" />
-                        Pulizia Disco (cleanmgr.exe)
+                        {t('care_maint_cleanmgr_title')}
                       </div>
                       <span className="badge badge-emerald" style={{ fontSize: '0.68rem' }}>
                         Standard
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Avvia l'utility nativa ufficiale di Windows che consente di selezionare file temporanei, log di sistema e cache miniature.
+                      {t('care_maint_cleanmgr_desc')}
                     </div>
                   </div>
 
@@ -2194,7 +2217,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
                     <ExternalLink size={14} style={{ marginRight: '6px' }} />
-                    Apri Pulizia disco di Windows
+                    {t('care_maint_cleanmgr_btn')}
                   </button>
                 </div>
               </div>
@@ -2206,7 +2229,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
                 <Zap size={16} color="var(--accent-amber)" />
-                <span>3. Performance & Gaming Tweaks Reali</span>
+                <span>{t('care_maint_area3')}</span>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
@@ -2216,15 +2239,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Zap size={18} color="var(--accent-amber)" />
-                        Schema Prestazioni Eccellenti
+                        {t('care_maint_power_title')}
                       </div>
                       <span className="badge badge-amber" style={{ fontSize: '0.68rem' }}>
-                        Richiede UAC
+                        {t('care_maint_badge_uac')}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Sblocca e attiva lo schema energetico nativo per workstation (<code style={{ color: 'var(--accent-primary)' }}>Ultimate Performance</code>).
-                      Elimina le micro-latenze di transizione energetica dei core CPU su desktop gaming di fascia alta.
+                      {t('care_maint_power_desc')}
                     </div>
                   </div>
 
@@ -2235,7 +2257,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     onClick={handleEnableUltimatePerformance}
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    {runningTool === 'ultimate_perf' ? 'Attivazione in corso...' : 'Sblocca & Attiva Ultimate Performance'}
+                    {runningTool === 'ultimate_perf' ? t('care_maint_power_busy') : t('care_maint_power_btn')}
                   </button>
                 </div>
 
@@ -2245,29 +2267,28 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <HardDrive size={18} color="var(--accent-primary)" />
-                        Ottimizzazione TRIM (SSD)
+                        {t('care_maint_trim_title')}
                       </div>
                       <span className="badge badge-amber" style={{ fontSize: '0.68rem' }}>
-                        Richiede UAC
+                        {t('care_maint_badge_uac')}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Invia comandi ReTrim nativi al controller SSD per informarlo dei blocchi logici non più in uso,
-                      ottimizzando le prestazioni di scrittura nel tempo.
+                      {t('care_maint_trim_desc')}
                     </div>
 
                     {trimStatus && (
                       <div style={{ marginTop: '8px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                         TRIM Windows OS:{' '}
                         <strong style={{ color: trimStatus.enabled ? 'var(--accent-emerald)' : 'var(--accent-ruby)' }}>
-                          {trimStatus.enabled ? '✓ Attivo' : '✗ Disattivato'}
+                          {trimStatus.enabled ? `✓ ${t('care_maint_sec_on')}` : `✗ ${t('care_maint_trim_off')}`}
                         </strong>
                       </div>
                     )}
 
                     <div style={{ marginTop: '12px' }}>
                       <label className="form-label" style={{ fontSize: '0.75rem' }}>
-                        Seleziona Unità SSD
+                        {t('care_maint_select_ssd')}
                       </label>
                       <select
                         className="input-field select-field"
@@ -2276,7 +2297,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                       >
                         {volumes.map((v) => (
                           <option key={v.driveLetter} value={v.driveLetter}>
-                            {v.driveLetter} {v.label ? `(${v.label})` : ''} — {v.busType || v.mediaType || 'Disco'}
+                            {v.driveLetter} {v.label ? `(${v.label})` : ''} — {v.busType || v.mediaType || t('care_maint_disk_fallback')}
                           </option>
                         ))}
                       </select>
@@ -2290,7 +2311,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     onClick={handleExecuteTrim}
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    {runningTool === 'trim' ? 'Esecuzione TRIM in corso...' : `Esegui TRIM su ${selectedTrimDrive}`}
+                    {runningTool === 'trim' ? t('care_maint_trim_busy') : t('care_maint_trim_btn', { drive: selectedTrimDrive })}
                   </button>
                 </div>
 
@@ -2453,12 +2474,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                               className={`badge ${audioDiagnostics.audioServiceRunning ? 'badge-emerald' : 'badge-ruby'}`}
                               style={{ fontSize: '0.62rem' }}
                             >
-                              Audiosrv: {audioDiagnostics.audioServiceRunning ? 'Attivo' : 'Arrestato'}
+                              Audiosrv: {audioDiagnostics.audioServiceRunning ? t('care_maint_sec_on') : t('care_maint_audio_stopped')}
                             </span>
                           </div>
 
                           <div style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--text-primary)' }}>
-                            {audioDiagnostics.defaultDeviceName || 'Endpoint Audio Windows'}
+                            {audioDiagnostics.defaultDeviceName || t('care_maint_audio_default')}
                           </div>
 
                           {audioDiagnostics.devices && audioDiagnostics.devices.length > 0 && (
@@ -2673,7 +2694,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '8px' }}>
                 <Gauge size={16} color="var(--accent-primary)" />
-                <span>4. Quality of Life & Strumenti Rapidi</span>
+                <span>{t('care_maint_area4')}</span>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
@@ -2683,15 +2704,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <RotateCcw size={18} color="var(--accent-amber)" />
-                        Riavvio Diretto nel BIOS / UEFI
+                        {t('care_maint_uefi_title')}
                       </div>
                       <span className="badge badge-amber" style={{ fontSize: '0.68rem' }}>
-                        Richiede UAC
+                        {t('care_maint_badge_uac')}
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Riavvia istantaneamente il computer entrando direttamente nel setup BIOS/UEFI della scheda madre.
-                      Perfetto per chi effettua overclock o cambio profili RAM senza dover premere tasti durante il boot.
+                      {t('care_maint_uefi_desc')}
                     </div>
                   </div>
 
@@ -2703,7 +2723,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
                     <Power size={14} style={{ marginRight: '6px' }} />
-                    Riavvia nel BIOS / UEFI...
+                    {t('care_maint_uefi_btn')}
                   </button>
                 </div>
 
@@ -2713,20 +2733,21 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                       <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Download size={18} color="var(--accent-emerald)" />
-                        Aggiornamenti Software (WinGet)
+                        {t('care_maint_winget_title')}
                       </div>
                       <span className="badge badge-emerald" style={{ fontSize: '0.68rem' }}>
                         Standard
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '8px', lineHeight: 1.4 }}>
-                      Interroga il Windows Package Manager (<code style={{ color: 'var(--accent-primary)' }}>winget upgrade</code>) per verificare
-                      se ci sono nuove versioni disponibili per le applicazioni installate e i runtime di sistema.
+                      {t('care_maint_winget_desc')}
                     </div>
 
                     {wingetUpdates && (
                       <div style={{ marginTop: '10px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        Aggiornamenti rilevati: <strong style={{ color: wingetUpdates.length > 0 ? 'var(--accent-primary)' : 'var(--accent-emerald)' }}>{wingetUpdates.length} pacchetti</strong>
+                        <strong style={{ color: wingetUpdates.length > 0 ? 'var(--accent-primary)' : 'var(--accent-emerald)' }}>
+                          {t('care_maint_winget_found', { count: wingetUpdates.length })}
+                        </strong>
                       </div>
                     )}
                   </div>
@@ -2739,7 +2760,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
                     <RefreshCw size={13} className={isLoadingWinGet ? 'spin' : ''} style={{ marginRight: '6px' }} />
-                    {isLoadingWinGet ? 'Controllo in corso...' : 'Verifica Aggiornamenti WinGet'}
+                    {isLoadingWinGet ? t('care_maint_winget_busy') : t('care_maint_winget_btn')}
                   </button>
                 </div>
 
@@ -3004,7 +3025,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                   type="text"
                   className="input-field"
                   style={{ paddingLeft: '32px', height: '36px', fontSize: '0.85rem' }}
-                  placeholder="Cerca profilo, parametro, benchmark..."
+                  placeholder={t('care_maint_tuning_search_ph')}
                   value={tuningSearch}
                   onChange={(e) => setTuningSearch(e.target.value)}
                 />
@@ -3016,12 +3037,12 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 value={tuningCatFilter}
                 onChange={(e) => setTuningCatFilter(e.target.value)}
               >
-                <option value="all">Tutte le categorie</option>
-                <option value="cpu">CPU</option>
-                <option value="gpu">GPU</option>
-                <option value="ram">RAM</option>
-                <option value="cooling">Cooling</option>
-                <option value="motherboard">Motherboard</option>
+                <option value="all">{t('care_maint_tuning_all_cats')}</option>
+                <option value="cpu">{getCategoryLabel('cpu', t)}</option>
+                <option value="gpu">{getCategoryLabel('gpu', t)}</option>
+                <option value="ram">{getCategoryLabel('ram', t)}</option>
+                <option value="cooling">{getCategoryLabel('cooling', t)}</option>
+                <option value="motherboard">{getCategoryLabel('motherboard', t)}</option>
               </select>
 
               <select
@@ -3033,7 +3054,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                 <option value="all">{t('maintenance_tuning_filter_all_stability')}</option>
                 {(Object.keys(TUNING_STABILITY_LABELS) as TuningStability[]).map((s) => (
                   <option key={s} value={s}>
-                    {TUNING_STABILITY_LABELS[s]}
+                    {getTuningStabilityLabel(s, t)}
                   </option>
                 ))}
               </select>
@@ -3107,13 +3128,13 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' }}>
                             <span className="badge badge-cyan" style={{ fontSize: '0.7rem' }}>
-                              {COMPONENT_CATEGORY_LABELS[prof.category]}
+                              {getCategoryLabel(prof.category, t)}
                             </span>
                             <span className="badge badge-gray" style={{ fontSize: '0.7rem' }}>
-                              {TUNING_TYPE_LABELS[prof.type]}
+                              {getTuningTypeLabel(prof.type, t)}
                             </span>
                             <span className={`badge ${stabBadge}`} style={{ fontSize: '0.7rem' }}>
-                              {TUNING_STABILITY_LABELS[prof.stability]}
+                              {getTuningStabilityLabel(prof.stability, t)}
                             </span>
                             {prof.stability === 'daily' && (
                               <span
@@ -3126,7 +3147,8 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                                   gap: '4px',
                                 }}
                               >
-                                ⭐ DAILY DRIVER
+                                <Sparkles size={11} />
+                                DAILY DRIVER
                               </span>
                             )}
                             {prof.biosVersion && (
@@ -3136,7 +3158,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                                   fontSize: '0.68rem',
                                   fontFamily: 'var(--font-mono)',
                                 }}
-                                title={`Versione BIOS registrata: ${prof.biosVersion}`}
+                                title={t('care_maint_tuning_bios_tip', { ver: prof.biosVersion })}
                               >
                                 BIOS {prof.biosVersion}
                               </span>
@@ -3147,7 +3169,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                           </div>
                           {comp && (
                             <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                              Componente: <strong>{comp.name}</strong>
+                              {t('care_maint_tuning_comp_label')} <strong>{comp.name}</strong>
                             </div>
                           )}
                         </div>
@@ -3161,7 +3183,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                               setBiosCardProfile(prof);
                               setIsBiosCardModalOpen(true);
                             }}
-                            title="Esporta Scheda Parametri BIOS (Markdown / Stampa)"
+                            title={t('care_maint_tuning_export_tip')}
                           >
                             <FileText size={14} />
                           </button>
@@ -3173,7 +3195,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                               setProfileToEdit(prof);
                               setIsTuningModalOpen(true);
                             }}
-                            title="Modifica profilo"
+                            title={t('care_maint_tuning_edit_tip')}
                           >
                             <Edit2 size={14} />
                           </button>
@@ -3189,7 +3211,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                                 },
                               });
                             }}
-                            title="Elimina profilo"
+                            title={t('care_maint_tuning_del_tip')}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -3247,7 +3269,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                           )}
                           {prof.observedPowerWatts !== undefined && (
                             <div style={{ padding: '6px', background: 'var(--bg-input)', borderRadius: '4px', textAlign: 'center' }}>
-                              <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>POTENZA</div>
+                              <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{t('care_maint_tuning_power_lbl')}</div>
                               <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--accent-amber)' }}>
                                 {prof.observedPowerWatts} W
                               </div>
@@ -3274,7 +3296,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
                     </div>
 
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
-                      Registrato il {formatWithSettings(prof.date, settings.dateFormat)}
+                      {t('care_maint_tuning_recorded', { date: formatWithSettings(prof.date, settings.dateFormat) })}
                     </div>
                   </div>
                 );
@@ -3350,15 +3372,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       <Modal
         isOpen={isUefiConfirmModalOpen}
         onClose={() => setIsUefiConfirmModalOpen(false)}
-        title="Riavvio Diretto nel BIOS / UEFI"
+        title={t('care_maint_uefi_title')}
         maxWidth="480px"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
             <AlertTriangle size={24} color="var(--accent-amber)" style={{ flexShrink: 0, marginTop: '2px' }} />
             <div style={{ fontSize: '13.5px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              Il computer verrà riavviato immediatamente e istruirà il firmware della scheda madre ad accedere
-              direttamente alla schermata del <strong>BIOS/UEFI</strong> al boot successivo.
+              {t('care_maint_uefi_modal_body')}
             </div>
           </div>
           <div
@@ -3369,9 +3390,13 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
               border: '1px solid rgba(245, 158, 11, 0.25)',
               fontSize: '12px',
               color: 'var(--text-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
             }}
           >
-            ⚠️ <strong>Attenzione:</strong> salva tutti i file aperti e chiudi le applicazioni attive prima di procedere.
+            <AlertTriangle size={14} color="var(--accent-amber)" style={{ flexShrink: 0 }} />
+            <span>{t('care_maint_uefi_modal_warn')}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px' }}>
             <button
@@ -3379,7 +3404,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
               className="btn btn-secondary"
               onClick={() => setIsUefiConfirmModalOpen(false)}
             >
-              Annulla
+              {t('action_cancel')}
             </button>
             <button
               type="button"
@@ -3387,7 +3412,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
               onClick={handleConfirmRebootUefi}
               style={{ backgroundColor: 'var(--accent-amber)', color: '#000', fontWeight: 600 }}
             >
-              Riavvia Ora nel BIOS
+              {t('care_maint_uefi_modal_confirm')}
             </button>
           </div>
         </div>
@@ -3397,7 +3422,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
       <Modal
         isOpen={isRestorePointModalOpen}
         onClose={() => setIsRestorePointModalOpen(false)}
-        title="Crea Punto di Ripristino di Sistema"
+        title={t('care_maint_rp_modal_title')}
         maxWidth="480px"
       >
         <form
@@ -3408,19 +3433,18 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
           style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}
         >
           <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-            Crea uno snapshot istantaneo dello stato del registro di Windows e dei file di sistema.
-            Richiede privilegi amministrativi (UAC).
+            {t('care_maint_rp_modal_desc')}
           </div>
           <div>
             <label className="form-label" style={{ fontSize: '12px' }}>
-              Nome / Descrizione Punto di Ripristino
+              {t('care_maint_rp_modal_label')}
             </label>
             <input
               type="text"
               className="input-field"
               value={restorePointDesc}
               onChange={(e) => setRestorePointDesc(e.target.value)}
-              placeholder="es. PC Tracker Pre-Tweak Safety Point"
+              placeholder={t('care_maint_rp_modal_ph')}
               required
             />
           </div>
@@ -3430,14 +3454,14 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
               className="btn btn-secondary"
               onClick={() => setIsRestorePointModalOpen(false)}
             >
-              Annulla
+              {t('action_cancel')}
             </button>
             <button
               type="submit"
               className="btn btn-primary"
               disabled={runningTool !== null || !restorePointDesc.trim()}
             >
-              Crea Punto di Ripristino
+              {t('care_maint_rp_modal_submit')}
             </button>
           </div>
         </form>

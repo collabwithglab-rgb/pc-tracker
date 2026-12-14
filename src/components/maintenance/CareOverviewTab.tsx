@@ -64,6 +64,7 @@ import {
 } from '../../services/optimizationExecutionService';
 import { usePCStore } from '../../store';
 import { Modal } from '../common/Modal';
+import { ConfirmModal } from '../common/ConfirmModal';
 import { OptimizationHistoryModal } from './OptimizationHistoryModal';
 
 const DEMO_DIAGNOSTICS_SNAPSHOT: SystemDiagnosticsSnapshot = {
@@ -214,6 +215,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
   const [isEventLogModalOpen, setIsEventLogModalOpen] = useState(false);
   const [isServicesModalOpen, setIsServicesModalOpen] = useState(false);
   const [showDemoDiagnostics, setShowDemoDiagnostics] = useState(false);
+  const [isClearHistoryConfirmOpen, setIsClearHistoryConfirmOpen] = useState(false);
 
   // Snapshot diagnostico attivo (nativo Windows o anteprima web opzionale)
   const activeDiagnostics = useMemo(() => {
@@ -267,7 +269,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
       downloadCareHealthReport(healthReport, facts, optReport.recommendations, format, currentLocale);
       notify('success', t('care_export_report_success'));
     } catch (err) {
-      notify('error', `Errore durante l'esportazione: ${(err as Error).message}`);
+      notify('error', t('care_ov_export_err', { error: (err as Error).message }));
     }
   };
 
@@ -301,23 +303,23 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
 
   const getReminderActionLabel = (reminder: MaintenanceReminder): string | null => {
     if (reminder.type === 'VERIFICATION_REMINDER') {
-      return 'Verifica';
+      return t('care_ov_action_verify');
     }
     if (reminder.type === 'MAINTENANCE_REMINDER') {
-      return 'Apri Registro';
+      return t('care_ov_action_open_log');
     }
     if (reminder.recommendationId) {
       const targetRec = allRecommendations.find((r) => r.id === reminder.recommendationId);
       if (targetRec) {
         if (targetRec.actionAvailability === 'MANUAL' || targetRec.actionAvailability === 'MANUAL_GUIDED') {
-          return 'Apri Guida';
+          return t('care_ov_action_open_guide');
         }
         if (reminder.type === 'CONDITION_RECHECK') {
-          return 'Rivedi';
+          return t('care_ov_action_review');
         }
-        return 'Esegui ora';
+        return t('care_ov_action_run_now');
       }
-      return 'Esegui ora';
+      return t('care_ov_action_run_now');
     }
     return null;
   };
@@ -329,28 +331,28 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
       targetDate.setDate(targetDate.getDate() + days);
       const snoozedUntil = targetDate.toISOString().slice(0, 10);
       await setReminderSnooze(reminder.id, snoozedUntil);
-      notify('success', 'Promemoria posticipato di 7 giorni.');
+      notify('success', t('care_ov_snooze_ok'));
     } catch (err) {
       console.error('Errore durante lo snooze del promemoria:', err);
-      notify('error', 'Impossibile posticipare il promemoria.');
+      notify('error', t('care_ov_snooze_err'));
     }
   };
 
   const getReminderUrgencyBadge = (urgency: ReminderUrgency) => {
     switch (urgency) {
       case 'overdue':
-        return <span className="badge badge-ruby">Scaduto</span>;
+        return <span className="badge badge-ruby">{t('care_ov_urg_overdue')}</span>;
       case 'condition_active':
-        return <span className="badge badge-amber">Anomalia Attiva</span>;
+        return <span className="badge badge-amber">{t('care_ov_urg_condition')}</span>;
       case 'verification_pending':
-        return <span className="badge badge-cyan">Verifica in Sospeso</span>;
+        return <span className="badge badge-cyan">{t('care_ov_urg_verify')}</span>;
       case 'action_required':
-        return <span className="badge badge-cyan">Consigliato Ora</span>;
+        return <span className="badge badge-cyan">{t('care_ov_urg_action')}</span>;
       case 'due_soon':
-        return <span className="badge badge-subtle" style={{ color: 'var(--accent-amber)' }}>Imminente</span>;
+        return <span className="badge badge-subtle" style={{ color: 'var(--accent-amber)' }}>{t('care_ov_urg_soon')}</span>;
       case 'upcoming':
       default:
-        return <span className="badge badge-subtle">Programmato</span>;
+        return <span className="badge badge-subtle">{t('care_ov_urg_upcoming')}</span>;
     }
   };
 
@@ -391,23 +393,27 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
     if (reminder.daysRemaining !== undefined) {
       if (reminder.daysRemaining < 0) {
         const overdueDays = Math.abs(reminder.daysRemaining);
-        return `Scaduto da ${overdueDays} ${overdueDays === 1 ? 'giorno' : 'giorni'}`;
+        return overdueDays === 1
+          ? t('care_ov_overdue_1d')
+          : t('care_ov_overdue_days', { days: overdueDays });
       }
       if (reminder.daysRemaining === 0) {
-        return 'Scadenza oggi';
+        return t('care_ov_due_today');
       }
-      return `Tra ${reminder.daysRemaining} ${reminder.daysRemaining === 1 ? 'giorno' : 'giorni'}`;
+      return reminder.daysRemaining === 1
+        ? t('care_ov_in_1d')
+        : t('care_ov_in_days', { days: reminder.daysRemaining });
     }
     if (reminder.dueDate) {
-      return `Scadenza: ${formatDate(reminder.dueDate, settings.dateFormat)}`;
+      return t('care_ov_due_date', { date: formatDate(reminder.dueDate, settings.dateFormat) });
     }
     if (reminder.type === 'VERIFICATION_REMINDER') {
-      return 'Verifica in sospeso';
+      return t('care_ov_urg_verify');
     }
     if (reminder.type === 'CONDITION_RECHECK') {
-      return 'Persistente dopo intervento';
+      return t('care_ov_persistent_after');
     }
-    return 'In programma';
+    return t('care_ov_scheduled');
   };
 
   // Click su azione consigliata: se mutante (USER_CONFIRMED), richiede conferma esplicita
@@ -433,7 +439,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
       notify(res.notification.type, res.notification.message);
     } catch (err) {
       console.error('Errore durante l\'esecuzione dell\'azione:', err);
-      notify('error', 'Si è verificato un errore durante l\'operazione.');
+      notify('error', t('care_ov_exec_err'));
     } finally {
       setExecutingActionId(null);
       setConfirmingRec(null);
@@ -446,10 +452,10 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
       try {
         await recordCancelledOptimization(
           confirmingRec,
-          'Operazione annullata dall\'utente al prompt di conferma',
+          t('care_ov_cancel_reason'),
           recordOptimizationExecution
         );
-        notify('info', `Operazione annullata: ${confirmingRec.title}`);
+        notify('info', t('care_ov_cancel_notify', { title: confirmingRec.title }));
       } catch (err) {
         console.error('Errore durante la registrazione dell\'annullamento:', err);
       }
@@ -475,16 +481,16 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
   const getSeverityBadge = (severity: HealthSeverity) => {
     switch (severity) {
       case 'CRITICAL':
-        return <span className="badge badge-ruby"><AlertCircle size={12} /> Critico</span>;
+        return <span className="badge badge-ruby"><AlertCircle size={12} /> {t('care_ov_sev_critical')}</span>;
       case 'WARNING':
-        return <span className="badge badge-amber"><AlertTriangle size={12} /> Attenzione</span>;
+        return <span className="badge badge-amber"><AlertTriangle size={12} /> {t('care_ov_sev_warning')}</span>;
       case 'ATTENTION':
-        return <span className="badge badge-cyan"><Info size={12} /> Nota</span>;
+        return <span className="badge badge-cyan"><Info size={12} /> {t('care_ov_sev_attention')}</span>;
       case 'GOOD':
-        return <span className="badge badge-emerald"><CheckCircle2 size={12} /> Ottimale</span>;
+        return <span className="badge badge-emerald"><CheckCircle2 size={12} /> {t('care_ov_sev_good')}</span>;
       case 'INFO':
       default:
-        return <span className="badge badge-subtle"><Info size={12} /> Info</span>;
+        return <span className="badge badge-subtle"><Info size={12} /> {t('care_ov_sev_info')}</span>;
     }
   };
 
@@ -492,13 +498,13 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
   const getRiskBadge = (risk: OptimizationRisk) => {
     switch (risk) {
       case 'NONE':
-        return <span className="badge badge-emerald" title="Zero rischi: operazione di sola lettura o manutenzione ufficiale non distruttiva">Rischio: Nullo</span>;
+        return <span className="badge badge-emerald" title={t('care_ov_risk_none_tip')}>{t('care_ov_risk_none')}</span>;
       case 'LOW':
-        return <span className="badge badge-cyan" title="Basso rischio: file temporanei ricreabili o schemi Windows standard">Rischio: Basso</span>;
+        return <span className="badge badge-cyan" title={t('care_ov_risk_low_tip')}>{t('care_ov_risk_low')}</span>;
       case 'MODERATE':
-        return <span className="badge badge-amber" title="Rischio moderato: consigliato punto di ripristino">Rischio: Moderato</span>;
+        return <span className="badge badge-amber" title={t('care_ov_risk_mod_tip')}>{t('care_ov_risk_mod')}</span>;
       case 'HIGH':
-        return <span className="badge badge-ruby" title="Alto rischio: richiede attenzione o intervento manuale">Rischio: Elevato</span>;
+        return <span className="badge badge-ruby" title={t('care_ov_risk_high_tip')}>{t('care_ov_risk_high')}</span>;
     }
   };
 
@@ -509,27 +515,27 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         return (
           <span className="badge badge-amber" title={rec.historyExplanation} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.72rem' }}>
             <AlertTriangle size={11} />
-            <span>Condizione ancora attiva</span>
+            <span>{t('care_ov_elig_recurring')}</span>
           </span>
         );
       case 'PENDING_VERIFICATION':
         return (
           <span className="badge badge-cyan" title={rec.historyExplanation} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.72rem' }}>
             <Clock size={11} />
-            <span>Verifica in attesa</span>
+            <span>{t('care_ov_elig_pending')}</span>
           </span>
         );
       case 'COOLDOWN':
         return (
           <span className="badge badge-subtle" title={rec.historyExplanation} style={{ fontSize: '0.72rem' }}>
-            In riposo ({rec.cooldownRemainingDays ? `${rec.cooldownRemainingDays} gg` : 'cooldown'})
+            {t('care_ov_elig_cooldown', { period: rec.cooldownRemainingDays ? `${rec.cooldownRemainingDays}d` : 'cooldown' })}
           </span>
         );
       case 'ALREADY_RESOLVED':
         return (
           <span className="badge badge-emerald" title={rec.historyExplanation} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.72rem' }}>
             <CheckCircle2 size={11} />
-            <span>Risolta</span>
+            <span>{t('care_ov_elig_resolved')}</span>
           </span>
         );
       case 'ELIGIBLE':
@@ -537,13 +543,13 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         if (rec.executionCount && rec.executionCount > 0) {
           return (
             <span className="badge badge-subtle" title={rec.historyExplanation} style={{ fontSize: '0.72rem' }}>
-              Nuovamente eleggibile
+              {t('care_ov_elig_reeligible')}
             </span>
           );
         }
         return (
           <span className="badge badge-subtle" style={{ fontSize: '0.72rem' }}>
-            Nuova
+            {t('care_ov_elig_new')}
           </span>
         );
     }
@@ -561,10 +567,10 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         return <span className="care-avail-badge" style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)', color: 'var(--accent-amber)', border: '1px solid rgba(245, 158, 11, 0.3)' }}>User-confirmed</span>;
       case 'ASSISTED':
       case 'ASSISTED_UAC':
-        return <span className="care-avail-badge avail-uac">Assistito (UAC)</span>;
+        return <span className="care-avail-badge avail-uac">{t('care_ov_avail_uac')}</span>;
       case 'MANUAL':
       case 'MANUAL_GUIDED':
-        return <span className="care-avail-badge avail-manual">Manuale / Guidato</span>;
+        return <span className="care-avail-badge avail-manual">{t('care_ov_avail_manual')}</span>;
       default:
         return null;
     }
@@ -598,25 +604,25 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', marginBottom: 'var(--space-xs)' }}>
               <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 600 }}>
-                {healthReport.healthScore >= 90 ? 'Stato del Sistema Ottimale' :
-                 healthReport.healthScore >= 75 ? 'Sistema in Buono Stato' :
-                 healthReport.healthScore >= 50 ? 'Interventi Consigliati' : 'Attenzione Richiesta'}
+                {healthReport.healthScore >= 90 ? t('care_ov_hero_optimal') :
+                 healthReport.healthScore >= 75 ? t('care_ov_hero_good') :
+                 healthReport.healthScore >= 50 ? t('care_ov_hero_advised') : t('care_ov_hero_attention')}
               </h2>
-              {healthReport.overallStatus === 'healthy' && <span className="badge badge-emerald">Salute OK</span>}
-              {healthReport.overallStatus === 'attention' && <span className="badge badge-cyan">In Osservazione</span>}
-              {healthReport.overallStatus === 'warning' && <span className="badge badge-amber">Avviso</span>}
-              {healthReport.overallStatus === 'critical' && <span className="badge badge-ruby">Critico</span>}
+              {healthReport.overallStatus === 'healthy' && <span className="badge badge-emerald">{t('care_ov_status_healthy')}</span>}
+              {healthReport.overallStatus === 'attention' && <span className="badge badge-cyan">{t('care_ov_status_attention')}</span>}
+              {healthReport.overallStatus === 'warning' && <span className="badge badge-amber">{t('care_ov_status_warning')}</span>}
+              {healthReport.overallStatus === 'critical' && <span className="badge badge-ruby">{t('care_ov_sev_critical')}</span>}
             </div>
 
             <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9rem', maxWidth: '580px', lineHeight: 1.5 }}>
-              Valutazione obiettiva basata sulla telemetria nativa di Windows, stato S.M.A.R.T. dei dischi, profilo di raffreddamento e registro di manutenzione fisica.
+              {t('care_ov_hero_desc')}
             </p>
 
             {/* SEPARATED DIAGNOSTIC COVERAGE INDICATOR */}
             {healthReport.diagnosticCoverage && (
               <div style={{ marginTop: 'var(--space-xs)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Copertura Diagnostica:</span>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('care_ov_cov_label')}</span>
                   <span
                     className={`badge ${
                       healthReport.diagnosticCoverage.level === 'full'
@@ -627,7 +633,16 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     }`}
                     style={{ fontSize: '0.72rem' }}
                   >
-                    {healthReport.diagnosticCoverage.level === 'full' ? 'Completa' : healthReport.diagnosticCoverage.level === 'partial' ? 'Parziale' : 'Minima'} ({healthReport.diagnosticCoverage.availableChannels}/{healthReport.diagnosticCoverage.totalChannels} attivi)
+                    {t('care_ov_cov_active', {
+                      level:
+                        healthReport.diagnosticCoverage.level === 'full'
+                          ? t('care_ov_cov_full')
+                          : healthReport.diagnosticCoverage.level === 'partial'
+                          ? t('care_ov_cov_partial')
+                          : t('care_ov_cov_minimal'),
+                      avail: healthReport.diagnosticCoverage.availableChannels,
+                      total: healthReport.diagnosticCoverage.totalChannels,
+                    })}
                   </span>
                   <button
                     type="button"
@@ -637,19 +652,19 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   >
                     {showCoverageDetails ? (
                       <>
-                        <span>Nascondi canali</span>
+                        <span>{t('care_ov_cov_hide')}</span>
                         <ChevronUp size={12} />
                       </>
                     ) : (
                       <>
-                        <span>Dettaglio canali ({healthReport.diagnosticCoverage.availableChannels}/{healthReport.diagnosticCoverage.totalChannels})</span>
+                        <span>{t('care_ov_cov_show', { avail: healthReport.diagnosticCoverage.availableChannels, total: healthReport.diagnosticCoverage.totalChannels })}</span>
                         <ChevronDown size={12} />
                       </>
                     )}
                   </button>
                 </div>
                 <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.4, maxWidth: '640px' }}>
-                  <em>"Nessuna anomalia rilevata" non significa che tutti i sensori siano presenti o disponibili. Le metriche non supportate dall'OS senza driver dedicati non penalizzano lo Health Score.</em>
+                  <em>{t('care_ov_cov_disclaimer')}</em>
                 </div>
               </div>
             )}
@@ -670,7 +685,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
             className="btn btn-ghost btn-sm"
             onClick={() => handleExportReport('json')}
             style={{ padding: '4px 8px', fontSize: '0.72rem', color: 'var(--text-muted)' }}
-            title="Esporta JSON diagnostico grezzo"
+            title={t('care_ov_export_json_tip')}
           >
             JSON
           </button>
@@ -681,7 +696,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
             style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-xs)' }}
           >
             <RefreshCw size={14} />
-            <span>Riesamina Sistema</span>
+            <span>{t('care_ov_rescan_btn')}</span>
           </button>
         </div>
       </div>
@@ -690,7 +705,10 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
       {showCoverageDetails && healthReport.diagnosticCoverage && (
         <div className="card" style={{ padding: 'var(--space-md)', background: 'var(--bg-surface-elevated)', border: '1px solid var(--border-subtle)' }}>
           <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)', marginBottom: 'var(--space-xs)' }}>
-            Canali Diagnostici di Sistema ({healthReport.diagnosticCoverage.availableChannels}/{healthReport.diagnosticCoverage.totalChannels} disponibili)
+            {t('care_ov_cov_panel_title', {
+              avail: healthReport.diagnosticCoverage.availableChannels,
+              total: healthReport.diagnosticCoverage.totalChannels,
+            })}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 'var(--space-xs)' }}>
             {healthReport.diagnosticCoverage.channels.map((c) => (
@@ -731,14 +749,14 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   style={{ fontSize: '0.68rem', padding: '1px 6px', flexShrink: 0 }}
                 >
                   {c.status === 'available'
-                    ? 'Attivo'
+                    ? t('care_ov_ch_active')
                     : c.status === 'permission_required'
-                    ? 'Richiede UAC'
+                    ? t('care_ov_ch_uac')
                     : c.status === 'unsupported'
-                    ? 'Non supportato'
+                    ? t('care_ov_ch_unsupported')
                     : c.status === 'not_detected'
-                    ? 'Non presente'
-                    : 'Non disponibile'}
+                    ? t('care_ov_ch_not_detected')
+                    : t('care_ov_ch_unavailable')}
                 </span>
               </div>
             ))}
@@ -754,7 +772,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
           </div>
           <div>
             <div style={{ fontSize: '1.2rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{healthReport.summary.criticalCount}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Critici</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('care_ov_pill_critical')}</div>
           </div>
         </div>
 
@@ -764,7 +782,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
           </div>
           <div>
             <div style={{ fontSize: '1.2rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{healthReport.summary.warningCount}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Avvisi</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('care_ov_pill_warning')}</div>
           </div>
         </div>
 
@@ -774,7 +792,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
           </div>
           <div>
             <div style={{ fontSize: '1.2rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{healthReport.summary.attentionCount}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Note Attive</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('care_ov_pill_attention')}</div>
           </div>
         </div>
 
@@ -784,7 +802,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
           </div>
           <div>
             <div style={{ fontSize: '1.2rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{healthReport.summary.goodCount}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Ottimali</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('care_ov_pill_good')}</div>
           </div>
         </div>
       </div>
@@ -805,8 +823,9 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                 fontSize: '0.78rem',
               }}
             >
-              <span style={{ color: 'var(--accent-cyan)' }}>
-                ℹ️ Anteprima Dimostrativa Web: visualizzazione simulata dei fatti nativi catturati da Rust in ambiente Desktop.
+              <span style={{ color: 'var(--accent-cyan)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Info size={13} />
+                <span>{t('care_ov_demo_banner')}</span>
               </span>
               <button
                 type="button"
@@ -814,7 +833,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                 onClick={() => setShowDemoDiagnostics(false)}
                 style={{ fontSize: '0.72rem', padding: '1px 6px' }}
               >
-                Nascondi anteprima
+                {t('care_ov_demo_hide')}
               </button>
             </div>
           )}
@@ -827,7 +846,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Cpu size={16} color="var(--accent-primary)" />
                     <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      Periferiche & Driver
+                      {t('care_ov_card_devices')}
                     </span>
                   </div>
                   <span
@@ -837,22 +856,25 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     style={{ fontSize: '0.7rem' }}
                   >
                     {activeDiagnostics.deviceProblems.problemCount === 0
-                      ? '0 Problemi'
-                      : `${activeDiagnostics.deviceProblems.problemCount} Problemi`}
+                      ? t('care_ov_card_devices_ok')
+                      : t('care_ov_card_devices_err', { count: activeDiagnostics.deviceProblems.problemCount })}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                   {activeDiagnostics.deviceProblems.problemCount === 0 ? (
-                    <span>Tutti i {activeDiagnostics.deviceProblems.totalDevicesScanned} nodi hardware operano nominalmente senza codici errore Windows.</span>
+                    <span>{t('care_ov_card_devices_ok_desc', { total: activeDiagnostics.deviceProblems.totalDevicesScanned })}</span>
                   ) : (
                     <span>
-                      Rilevati codici di errore in {activeDiagnostics.deviceProblems.problemCount} periferiche su {activeDiagnostics.deviceProblems.totalDevicesScanned} scansionate.
+                      {t('care_ov_card_devices_err_desc', {
+                        count: activeDiagnostics.deviceProblems.problemCount,
+                        total: activeDiagnostics.deviceProblems.totalDevicesScanned,
+                      })}
                     </span>
                   )}
                 </div>
               </div>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                Fonte: CM_Get_DevNode_Status • Windows CfgMgr
+                CM_Get_DevNode_Status • Windows CfgMgr
               </div>
             </div>
 
@@ -863,7 +885,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Layers size={16} color="var(--accent-primary)" />
                     <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      Spazio di Commit
+                      {t('care_ov_card_commit')}
                     </span>
                   </div>
                   <span
@@ -874,7 +896,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     }`}
                     style={{ fontSize: '0.7rem' }}
                   >
-                    {activeDiagnostics.memoryCommit.commitUtilizationPercent}% Allocato
+                    {t('care_ov_card_commit_alloc', { pct: activeDiagnostics.memoryCommit.commitUtilizationPercent })}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
@@ -882,15 +904,18 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     <strong style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
                       {(activeDiagnostics.memoryCommit.commitTotalBytes / (1024 * 1024 * 1024)).toFixed(1)} GB
                     </strong>{' '}
-                    / {(activeDiagnostics.memoryCommit.commitLimitBytes / (1024 * 1024 * 1024)).toFixed(1)} GB limite
+                    {t('care_ov_card_commit_limit', { gb: (activeDiagnostics.memoryCommit.commitLimitBytes / (1024 * 1024 * 1024)).toFixed(1) })}
                   </div>
                   <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                    RAM libera: {(activeDiagnostics.memoryCommit.physicalAvailableBytes / (1024 * 1024 * 1024)).toFixed(1)} GB • Cache: {(activeDiagnostics.memoryCommit.systemCacheBytes / (1024 * 1024 * 1024)).toFixed(1)} GB
+                    {t('care_ov_card_commit_meta', {
+                      free: (activeDiagnostics.memoryCommit.physicalAvailableBytes / (1024 * 1024 * 1024)).toFixed(1),
+                      cache: (activeDiagnostics.memoryCommit.systemCacheBytes / (1024 * 1024 * 1024)).toFixed(1),
+                    })}
                   </div>
                 </div>
               </div>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                Fonte: GetPerformanceInfo • Memoria virtuale protetta
+                {t('care_ov_card_commit_src')}
               </div>
             </div>
 
@@ -905,7 +930,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                       <Zap size={16} color="var(--accent-primary)" />
                     )}
                     <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      Alimentazione
+                      {t('care_ov_card_power')}
                     </span>
                   </div>
                   <span
@@ -914,26 +939,26 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     }`}
                     style={{ fontSize: '0.7rem' }}
                   >
-                    {activeDiagnostics.powerStatus.isOnBattery ? 'Batteria' : 'Rete AC'}
+                    {activeDiagnostics.powerStatus.isOnBattery ? t('care_ov_card_power_batt') : t('care_ov_card_power_ac')}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                   <div>
                     {activeDiagnostics.powerStatus.powerArchitecture === 'desktop_like'
-                      ? 'Desktop Fisso (Rete Elettrica AC)'
+                      ? t('care_ov_card_power_desktop')
                       : activeDiagnostics.powerStatus.isOnBattery
-                      ? `Portatile su Batteria (${activeDiagnostics.powerStatus.batteryLifePercent ?? 'N/D'}%)`
-                      : 'Portatile Collegato ad Alimentazione AC'}
+                      ? t('care_ov_card_power_laptop_batt', { pct: activeDiagnostics.powerStatus.batteryLifePercent ?? 'N/D' })
+                      : t('care_ov_card_power_laptop_ac')}
                   </div>
                   <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                     {activeDiagnostics.powerStatus.batterySaverActive
-                      ? 'Risparmio batteria Windows: Attivo'
-                      : 'Profilo energetico standard Windows'}
+                      ? t('care_ov_card_power_saver_on')
+                      : t('care_ov_card_power_standard')}
                   </div>
                 </div>
               </div>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
-                Fonte: GetSystemPowerStatus • Architettura operativa
+                GetSystemPowerStatus • Win32
               </div>
             </div>
 
@@ -944,7 +969,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <FileText size={16} color="var(--accent-primary)" />
                     <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      Eventi Kernel & Driver
+                      {t('care_ov_card_events')}
                     </span>
                   </div>
                   <span
@@ -958,27 +983,27 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     style={{ fontSize: '0.7rem' }}
                   >
                     {!activeDiagnostics.eventLog || activeDiagnostics.eventLog.returnedEventCount === 0
-                      ? '0 Segnalazioni'
+                      ? t('care_ov_card_events_zero')
                       : activeDiagnostics.eventLog.truncated
-                      ? '50+ (Cap Raggiunto)'
-                      : `${activeDiagnostics.eventLog.returnedEventCount} Eventi`}
+                      ? t('care_ov_card_events_cap')
+                      : t('care_ov_card_events_count', { count: activeDiagnostics.eventLog.returnedEventCount })}
                   </span>
                 </div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
                   {activeDiagnostics.eventLog?.truncated ? (
                     <span style={{ color: 'var(--accent-amber)' }}>
-                      Almeno 50 eventi rilevati (campionamento limitato ai più recenti)
+                      {t('care_ov_card_events_trunc')}
                     </span>
                   ) : !activeDiagnostics.eventLog || activeDiagnostics.eventLog.returnedEventCount === 0 ? (
-                    <span>Nessun evento critico registrato nel canale System negli ultimi 7 giorni (WHEA, Kernel-Power, Disk, NTFS, Display TDR).</span>
+                    <span>{t('care_ov_card_events_clean')}</span>
                   ) : (
-                    <span>Rilevati {activeDiagnostics.eventLog.returnedEventCount} eventi diagnostici analizzati negli ultimi 7 giorni.</span>
+                    <span>{t('care_ov_card_events_found', { count: activeDiagnostics.eventLog.returnedEventCount })}</span>
                   )}
                 </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                  Fonte: Wevtapi_SystemLog • Canale System (168h)
+                  Wevtapi_SystemLog • System (168h)
                 </span>
                 {activeDiagnostics.eventLog && (
                   <button
@@ -987,7 +1012,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     onClick={() => setIsEventLogModalOpen(true)}
                     style={{ fontSize: '0.72rem', padding: '1px 6px', color: 'var(--accent-primary)' }}
                   >
-                    Ispeziona Log
+                    {t('care_ov_inspect_log_btn')}
                   </button>
                 )}
               </div>
@@ -1000,7 +1025,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Activity size={16} color="var(--accent-primary)" />
                     <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                      Servizi di Sistema (SCM)
+                      {t('care_ov_card_scm')}
                     </span>
                   </div>
                   {(() => {
@@ -1016,7 +1041,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                         className={`badge ${problematicCount === 0 ? 'badge-emerald' : 'badge-amber'}`}
                         style={{ fontSize: '0.7rem' }}
                       >
-                        {problematicCount === 0 ? '6/6 Regolari' : `${problematicCount} con Anomalie`}
+                        {problematicCount === 0 ? t('care_ov_card_scm_ok') : t('care_ov_card_scm_err', { count: problematicCount })}
                       </span>
                     );
                   })()}
@@ -1031,11 +1056,11 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     }) ?? [];
 
                     if (problematic.length === 0) {
-                      return <span>Modello a 3 classi: servizi essenziali attivi; servizi on-demand a riposo considerati fisiologici.</span>;
+                      return <span>{t('care_ov_card_scm_ok_desc')}</span>;
                     }
                     return (
                       <span>
-                        Rilevata anomalia in {problematic.map((p) => p.displayName).join(', ')}.
+                        {t('care_ov_card_scm_err_desc', { names: problematic.map((p) => p.displayName).join(', ') })}
                       </span>
                     );
                   })()}
@@ -1043,7 +1068,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '6px' }}>
                 <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                  Fonte: Advapi32_SCM • Catalogo 6 Servizi
+                  Advapi32_SCM • 6 Services
                 </span>
                 {activeDiagnostics.systemServices && (
                   <button
@@ -1052,7 +1077,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     onClick={() => setIsServicesModalOpen(true)}
                     style={{ fontSize: '0.72rem', padding: '1px 6px', color: 'var(--accent-primary)' }}
                   >
-                    Stato Servizi
+                    {t('care_ov_scm_btn')}
                   </button>
                 )}
               </div>
@@ -1077,10 +1102,10 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
             <Terminal size={18} color="var(--accent-primary)" />
             <div>
               <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                Diagnostica Nativa di Sistema (Hardware, Memoria, Event Log & Servizi SCM)
+                {t('care_ov_native_title')}
               </div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Rilevata con zero processi esterni nell'applicazione Desktop Windows nativa di PC Tracker.
+                {t('care_ov_native_desc')}
               </div>
             </div>
           </div>
@@ -1090,7 +1115,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
             onClick={() => setShowDemoDiagnostics(true)}
             style={{ fontSize: '0.75rem' }}
           >
-            Attiva Anteprima Diagnostica
+            {t('care_ov_native_demo_btn')}
           </button>
         </div>
       )}
@@ -1101,18 +1126,18 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
             <Calendar size={18} color="var(--accent-cyan)" />
             <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>
-              Prossimi Promemoria {maintenanceReminders.length > 0 && `(${maintenanceReminders.length})`}
+              {t('care_ov_rem_title')} {maintenanceReminders.length > 0 && `(${maintenanceReminders.length})`}
             </h3>
           </div>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            Scheduler intelligente attivo
+            {t('care_ov_rem_scheduler_on')}
           </span>
         </div>
 
         {maintenanceReminders.length === 0 ? (
           <div className="care-reminders-empty">
             <CheckCircle2 size={16} color="var(--accent-emerald)" />
-            <span>Nessun promemoria di manutenzione imminente</span>
+            <span>{t('care_ov_rem_empty')}</span>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
@@ -1186,7 +1211,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                       aria-expanded={isExpanded}
                       style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 6px' }}
                     >
-                      <span>{isExpanded ? 'Nascondi dettagli' : 'Dettagli'}</span>
+                      <span>{isExpanded ? t('care_ov_details_hide') : t('care_ov_details_show')}</span>
                       {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                     </button>
 
@@ -1195,10 +1220,10 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                         type="button"
                         className="btn btn-ghost btn-xs"
                         onClick={() => handleSnooze(reminder, 7)}
-                        title="Posticipa questo promemoria di 7 giorni"
+                        title={t('care_ov_snooze_tip')}
                         style={{ fontSize: '0.75rem', color: 'var(--text-muted)', padding: '2px 8px' }}
                       >
-                        Posticipa (7gg)
+                        {t('care_ov_snooze_btn')}
                       </button>
 
                       {actionLabel && (
@@ -1215,7 +1240,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                             color: 'var(--accent-primary)',
                           }}
                         >
-                          {isActionExecuting ? 'In esecuzione...' : actionLabel}
+                          {isActionExecuting ? t('care_ov_running_short') : actionLabel}
                         </button>
                       )}
                     </div>
@@ -1238,41 +1263,41 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                       }}
                     >
                       <div>
-                        <strong style={{ color: 'var(--text-primary)' }}>Perché: </strong>
+                        <strong style={{ color: 'var(--text-primary)' }}>{t('care_ov_why_label')} </strong>
                         <span>{reminder.explanation}</span>
                       </div>
                       {targetRec?.evidence && (
                         <div>
-                          <strong style={{ color: 'var(--text-primary)' }}>Evidenza rilevata: </strong>
+                          <strong style={{ color: 'var(--text-primary)' }}>{t('care_ov_evidence_detected')} </strong>
                           <span>{targetRec.evidence}</span>
                         </div>
                       )}
                       {reminder.dueDate && (
                         <div>
-                          <strong style={{ color: 'var(--text-primary)' }}>Scadenza: </strong>
+                          <strong style={{ color: 'var(--text-primary)' }}>{t('care_ov_due_label')} </strong>
                           <span style={{ fontFamily: 'var(--font-mono)' }}>{formatDate(reminder.dueDate, settings.dateFormat)}</span>
                         </div>
                       )}
                       {(targetRec?.lastExecution || histRecord) && (
                         <div>
-                          <strong style={{ color: 'var(--text-primary)' }}>Ultima esecuzione: </strong>
+                          <strong style={{ color: 'var(--text-primary)' }}>{t('care_ov_last_exec_label')} </strong>
                           <span>
                             {(targetRec?.lastExecution || histRecord)?.timestampCompleted
                               ? formatDate((targetRec?.lastExecution || histRecord)!.timestampCompleted!.slice(0, 10), settings.dateFormat)
-                              : 'Recente'}{' '}
-                            ({(targetRec?.lastExecution || histRecord)?.outcome === 'success' ? 'Completata con successo' : 'Esito registrato'})
+                              : t('care_ov_recent')}{' '}
+                            ({(targetRec?.lastExecution || histRecord)?.outcome === 'success' ? t('care_ov_outcome_ok') : t('care_ov_outcome_recorded')})
                           </span>
                         </div>
                       )}
                       {targetRec?.actionDescription && (
                         <div>
-                          <strong style={{ color: 'var(--accent-cyan)' }}>Azione di sistema: </strong>
+                          <strong style={{ color: 'var(--accent-cyan)' }}>{t('care_ov_sys_action_label')} </strong>
                           <span>{targetRec.actionDescription}</span>
                         </div>
                       )}
                       {(targetRec?.verificationMethod || histRecord?.verificationMethod) && (
                         <div>
-                          <strong style={{ color: 'var(--text-muted)' }}>Verifica di efficacia: </strong>
+                          <strong style={{ color: 'var(--text-muted)' }}>{t('care_ov_verify_eff_label')} </strong>
                           <span style={{ fontStyle: 'italic' }}>{targetRec?.verificationMethod || histRecord?.verificationMethod}</span>
                         </div>
                       )}
@@ -1297,7 +1322,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   padding: '4px 8px',
                 }}
               >
-                <span>{showAllReminders ? 'Mostra meno' : `Mostra tutti (${maintenanceReminders.length})`}</span>
+                <span>{showAllReminders ? t('care_ov_show_less') : t('care_ov_show_all', { count: maintenanceReminders.length })}</span>
                 {showAllReminders ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
               </button>
             )}
@@ -1311,7 +1336,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
             <Sparkles size={18} color="var(--accent-cyan)" />
             <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>
-              Ottimizzazioni Consigliate ({optReport.totalCount})
+              {t('care_ov_opt_title', { count: optReport.totalCount })}
             </h3>
           </div>
 
@@ -1331,7 +1356,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   }}
                   onClick={() => setRecViewFilter('actionable')}
                 >
-                  Da applicare ({optReport.totalCount})
+                  {t('care_ov_opt_tab_actionable', { count: optReport.totalCount })}
                 </button>
                 <button
                   type="button"
@@ -1345,12 +1370,12 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   }}
                   onClick={() => setRecViewFilter('resolved')}
                 >
-                  In Cooldown / Risolte ({optReport.resolvedOrCooldownRecommendations.length})
+                  {t('care_ov_opt_tab_resolved', { count: optReport.resolvedOrCooldownRecommendations.length })}
                 </button>
               </div>
             )}
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Memoria deterministica attiva
+              {t('care_ov_opt_memory')}
             </span>
           </div>
         </div>
@@ -1360,17 +1385,17 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
             <CheckCircle2 size={32} color="var(--accent-emerald)" style={{ margin: '0 auto var(--space-sm)' }} />
             <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
               {recViewFilter === 'actionable'
-                ? 'Nessuna Ottimizzazione Necessaria'
-                : 'Nessuna Ottimizzazione in Cooldown'}
+                ? t('care_ov_opt_empty_actionable')
+                : t('care_ov_opt_empty_cooldown')}
             </div>
             <div style={{ fontSize: '0.85rem', marginTop: 'var(--space-xs)', maxWidth: '520px', margin: 'var(--space-xs) auto 0' }}>
               {recViewFilter === 'actionable' ? (
                 <>
-                  Il tuo PC è aggiornato, le unità SSD sono ottimizzate e non risultano anomalie o file di sistema danneggiati.
+                  {t('care_ov_opt_empty_ok_desc')}
                   {optReport.resolvedOrCooldownRecommendations && optReport.resolvedOrCooldownRecommendations.length > 0 && (
                     <div style={{ marginTop: 'var(--space-sm)' }}>
                       <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                        {optReport.resolvedOrCooldownRecommendations.length} ottimizzazioni sono attualmente in periodo di riposo (cooldown) o già verificate con successo.{' '}
+                        {t('care_ov_opt_empty_cd_note', { count: optReport.resolvedOrCooldownRecommendations.length })}{' '}
                       </span>
                       <button
                         type="button"
@@ -1378,13 +1403,13 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                         onClick={() => setRecViewFilter('resolved')}
                         style={{ fontSize: '0.75rem', textDecoration: 'underline', color: 'var(--accent-cyan)', padding: 0 }}
                       >
-                        Visualizza interventi in cooldown
+                        {t('care_ov_opt_view_cd_btn')}
                       </button>
                     </div>
                   )}
                 </>
               ) : (
-                'Tutte le ottimizzazioni disponibili sono attualmente eleggibili o non risultano interventi recenti in pausa.'
+                t('care_ov_opt_empty_cd_desc')
               )}
             </div>
           </div>
@@ -1414,11 +1439,11 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
 
                 <div className="care-rec-details-box" style={{ background: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', padding: 'var(--space-sm) var(--space-md)', margin: 'var(--space-sm) 0', fontSize: '0.825rem' }}>
                   <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: 'var(--space-2xs)' }}>
-                    <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>Fatto Rilevato:</span>
+                    <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>{t('care_ov_fact_label')}</span>
                     <span style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{rec.evidence}</span>
                   </div>
                   <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: 'var(--space-2xs)' }}>
-                    <span style={{ color: 'var(--accent-emerald)', minWidth: '110px' }}>Beneficio:</span>
+                    <span style={{ color: 'var(--accent-emerald)', minWidth: '110px' }}>{t('care_ov_benefit_label')}</span>
                     <span style={{ color: 'var(--text-secondary)' }}>{rec.expectedBenefit}</span>
                   </div>
 
@@ -1434,7 +1459,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                         minWidth: '110px',
                         fontWeight: rec.eligibility === 'RECURRING_ACTIVE' ? 600 : 400
                       }}>
-                        Memoria Storica:
+                        {t('care_ov_history_mem_label')}
                       </span>
                       <span style={{
                         color: rec.eligibility === 'RECURRING_ACTIVE'
@@ -1449,22 +1474,22 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
 
                   {rec.lastExecution && (
                     <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: rec.actionDescription ? 'var(--space-2xs)' : '0' }}>
-                      <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>Ultima Azione:</span>
+                      <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>{t('care_ov_last_action_label')}</span>
                       <span style={{ color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>
-                        {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleDateString(bcp47, { day: '2-digit', month: '2-digit', year: 'numeric' })} ore {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleTimeString(bcp47, { hour: '2-digit', minute: '2-digit' })} ({getOutcomeLabel(rec.lastExecution.outcome)})
+                        {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleDateString(bcp47, { day: '2-digit', month: '2-digit', year: 'numeric' })} {new Date(rec.lastExecution.timestampCompleted || rec.lastExecution.timestampStarted).toLocaleTimeString(bcp47, { hour: '2-digit', minute: '2-digit' })} ({getOutcomeLabel(rec.lastExecution.outcome)})
                       </span>
                     </div>
                   )}
 
                   {rec.actionDescription && (
                     <div style={{ display: 'flex', gap: 'var(--space-xs)', marginBottom: rec.verificationMethod ? 'var(--space-2xs)' : '0' }}>
-                      <span style={{ color: 'var(--accent-cyan)', minWidth: '110px' }}>Azione:</span>
+                      <span style={{ color: 'var(--accent-cyan)', minWidth: '110px' }}>{t('care_ov_action_label')}</span>
                       <span style={{ color: 'var(--text-secondary)' }}>{rec.actionDescription}</span>
                     </div>
                   )}
                   {rec.verificationMethod && (
                     <div style={{ display: 'flex', gap: 'var(--space-xs)' }}>
-                      <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>Verifica:</span>
+                      <span style={{ color: 'var(--text-muted)', minWidth: '110px' }}>{t('care_ov_verify_label')}</span>
                       <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>{rec.verificationMethod}</span>
                     </div>
                   )}
@@ -1485,23 +1510,23 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                       {executingActionId === rec.id ? (
                         <>
                           <RefreshCw size={13} className="spin" />
-                          <span>Esecuzione in corso...</span>
+                          <span>{t('care_ov_btn_running')}</span>
                         </>
                       ) : (
                         <>
                           <ArrowRight size={13} />
                           <span>
                             {rec.eligibility === 'RECURRING_ACTIVE'
-                              ? 'Riprova Ottimizzazione'
+                              ? t('care_ov_btn_retry')
                               : rec.eligibility === 'PENDING_VERIFICATION'
-                              ? 'Verifica o Riesamina'
+                              ? t('care_ov_btn_verify')
                               : rec.eligibility === 'COOLDOWN'
-                              ? `In Pausa (${rec.cooldownRemainingDays ? `${rec.cooldownRemainingDays} gg` : 'cooldown'})`
+                              ? t('care_ov_btn_paused', { period: rec.cooldownRemainingDays ? `${rec.cooldownRemainingDays}d` : 'cooldown' })
                               : rec.actionAvailability === 'MANUAL' || rec.actionAvailability === 'MANUAL_GUIDED'
-                              ? 'Apri Sezione'
+                              ? t('care_ov_btn_open_section')
                               : rec.actionAvailability === 'USER_CONFIRMED'
-                              ? 'Richiedi Conferma'
-                              : 'Applica Ottimizzazione'}
+                              ? t('care_ov_btn_confirm_req')
+                              : t('care_ov_btn_apply')}
                           </span>
                         </>
                       )}
@@ -1521,7 +1546,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
             <History size={18} color="var(--accent-cyan)" />
             <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>
-              Storico Ottimizzazioni ({optimizationHistory.length})
+              {t('care_ov_hist_title', { count: optimizationHistory.length })}
             </h3>
           </div>
 
@@ -1540,7 +1565,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                 }}
                 onClick={() => setHistoryFilter('ALL')}
               >
-                Tutti ({historyCounts.all})
+                {t('care_ov_hist_all', { count: historyCounts.all })}
               </button>
               <button
                 type="button"
@@ -1554,7 +1579,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                 }}
                 onClick={() => setHistoryFilter('success')}
               >
-                Riuscite ({historyCounts.success})
+                {t('care_ov_hist_ok', { count: historyCounts.success })}
               </button>
               {historyCounts.cancelled > 0 && (
                 <button
@@ -1569,7 +1594,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   }}
                   onClick={() => setHistoryFilter('cancelled')}
                 >
-                  Annullate ({historyCounts.cancelled})
+                  {t('care_ov_hist_cancel', { count: historyCounts.cancelled })}
                 </button>
               )}
               {historyCounts.failed > 0 && (
@@ -1585,7 +1610,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   }}
                   onClick={() => setHistoryFilter('failed')}
                 >
-                  Fallite ({historyCounts.failed})
+                  {t('care_ov_hist_fail', { count: historyCounts.failed })}
                 </button>
               )}
             </div>
@@ -1595,14 +1620,10 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                 type="button"
                 className="btn btn-secondary btn-xs"
                 style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}
-                onClick={() => {
-                  if (window.confirm('Sei sicuro di voler azzerare lo storico delle ottimizzazioni registrate?')) {
-                    clearOptimizationHistory();
-                  }
-                }}
-                title="Azzera lo storico registrato"
+                onClick={() => setIsClearHistoryConfirmOpen(true)}
+                title={t('care_ov_hist_clear_tip')}
               >
-                <Trash2 size={12} style={{ marginRight: '4px' }} /> Azzera
+                <Trash2 size={12} style={{ marginRight: '4px' }} /> {t('care_ov_hist_clear_btn')}
               </button>
             )}
           </div>
@@ -1612,10 +1633,10 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
           <div className="card" style={{ padding: 'var(--space-md)', textAlign: 'center', color: 'var(--text-secondary)' }}>
             <History size={24} color="var(--text-muted)" style={{ margin: '0 auto var(--space-xs)' }} />
             <div style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--text-primary)' }}>
-              Nessuna ottimizzazione registrata
+              {t('care_ov_hist_empty_title')}
             </div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-              Le raccomandazioni eseguite o annullate verranno salvate qui con il confronto oggettivo prima/dopo e l'esito della verifica.
+              {t('care_ov_hist_empty_desc')}
             </div>
           </div>
         ) : (
@@ -1668,7 +1689,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                         {getOutcomeLabel(rec.outcome)}
                       </span>
                       <span className={`badge ${getVerificationStatusBadgeClass(rec.verificationStatus)}`} style={{ fontSize: '0.68rem', padding: '1px 6px' }}>
-                        Verifica: {getVerificationStatusLabel(rec.verificationStatus)}
+                        {t('care_ov_verify_label')} {getVerificationStatusLabel(rec.verificationStatus)}
                       </span>
                       <ArrowRight size={14} color="var(--text-muted)" />
                     </div>
@@ -1678,7 +1699,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {beforeSummary && afterSummary ? (
                         <>
-                          <span style={{ color: 'var(--text-muted)' }}>Prima:</span>
+                          <span style={{ color: 'var(--text-muted)' }}>{t('care_ov_hist_before')}</span>
                           <span style={{ fontFamily: 'var(--font-mono)' }}>{beforeSummary}</span>
                           <span style={{ color: 'var(--accent-cyan)' }}>→</span>
                           <span style={{ color: 'var(--accent-emerald)', fontFamily: 'var(--font-mono)', fontWeight: 500 }}>
@@ -1709,7 +1730,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
             <Layers size={18} color="var(--accent-amber)" />
             <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 600 }}>
-              Dettaglio Verifiche di Salute ({healthReport.findings.length})
+              {t('care_ov_findings_title', { count: healthReport.findings.length })}
             </h3>
           </div>
         </div>
@@ -1724,8 +1745,8 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     {f.metadata?.isTruncatedSample === true && (
-                      <span className="care-truncation-pill" title="Campionamento limitato ai più recenti">
-                        Campione limitato
+                      <span className="care-truncation-pill" title={t('care_ov_trunc_tip')}>
+                        {t('care_ov_trunc_pill')}
                       </span>
                     )}
                     {getSeverityBadge(f.severity)}
@@ -1759,11 +1780,11 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                         </div>
                         <div className="care-correlation-evidence-grid">
                           <div className="care-correlation-evidence-item">
-                            <span className="care-correlation-evidence-label">Evidenza Hardware</span>
+                            <span className="care-correlation-evidence-label">{t('care_ov_corr_hw')}</span>
                             <span className="care-correlation-evidence-val">{c.hardwareEvidence}</span>
                           </div>
                           <div className="care-correlation-evidence-item">
-                            <span className="care-correlation-evidence-label">Evidenza Event Log</span>
+                            <span className="care-correlation-evidence-label">{t('care_ov_corr_ev')}</span>
                             <span className="care-correlation-evidence-val">{c.eventEvidence}</span>
                           </div>
                         </div>
@@ -1772,7 +1793,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                         {c.absorbedFinding && (
                           <div className="care-absorbed-box">
                             <div className="care-absorbed-header">
-                              <span>Segnale Correlato Assorbito</span>
+                              <span>{t('care_ov_corr_absorbed')}</span>
                               {getSeverityBadge(c.absorbedFinding.originalSeverity)}
                             </div>
                             <div className="care-absorbed-title">{c.absorbedFinding.title}</div>
@@ -1780,7 +1801,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                               {c.absorbedFinding.explanation}
                             </div>
                             <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                              Evidenza: {c.absorbedFinding.evidence}
+                              {t('care_ov_evidence_short')} {c.absorbedFinding.evidence}
                             </div>
                           </div>
                         )}
@@ -1791,7 +1812,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
               </div>
 
               <div style={{ paddingTop: 'var(--space-xs)', borderTop: '1px solid var(--border-subtle)', fontSize: '0.775rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', marginTop: 'var(--space-xs)' }}>
-                <span>Evidenza:</span>
+                <span>{t('care_ov_evidence_short')}</span>
                 <span style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)', textAlign: 'right', marginLeft: 'var(--space-xs)' }}>{f.evidence}</span>
               </div>
             </div>
@@ -1804,8 +1825,8 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         <Modal
           isOpen={true}
           onClose={handleCancelConfirmation}
-          title="Conferma Operazione di Ottimizzazione"
-          subtitle="Azione mutante con richiesta di conferma esplicita"
+          title={t('care_ov_confirm_title')}
+          subtitle={t('care_ov_confirm_sub')}
           maxWidth="500px"
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
@@ -1819,22 +1840,22 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
 
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <div>
-                <strong style={{ color: 'var(--text-primary)' }}>Evidenza rilevata: </strong>
+                <strong style={{ color: 'var(--text-primary)' }}>{t('care_ov_evidence_detected')} </strong>
                 <span>{confirmingRec.evidence}</span>
               </div>
               <div>
-                <strong style={{ color: 'var(--accent-emerald)' }}>Beneficio atteso: </strong>
+                <strong style={{ color: 'var(--accent-emerald)' }}>{t('care_ov_confirm_benefit')} </strong>
                 <span>{confirmingRec.expectedBenefit}</span>
               </div>
               {confirmingRec.actionDescription && (
                 <div>
-                  <strong style={{ color: 'var(--accent-cyan)' }}>Cosa verrà fatto: </strong>
+                  <strong style={{ color: 'var(--accent-cyan)' }}>{t('care_ov_confirm_what')} </strong>
                   <span>{confirmingRec.actionDescription}</span>
                 </div>
               )}
               {confirmingRec.verificationMethod && (
                 <div>
-                  <strong style={{ color: 'var(--text-muted)' }}>Come verrà verificato: </strong>
+                  <strong style={{ color: 'var(--text-muted)' }}>{t('care_ov_confirm_verify')} </strong>
                   <span style={{ fontStyle: 'italic' }}>{confirmingRec.verificationMethod}</span>
                 </div>
               )}
@@ -1847,7 +1868,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                 onClick={handleCancelConfirmation}
                 disabled={executingActionId === confirmingRec.id}
               >
-                Annulla
+                {t('action_cancel')}
               </button>
               <button
                 type="button"
@@ -1856,7 +1877,7 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
                 disabled={executingActionId === confirmingRec.id}
                 style={{ backgroundColor: 'var(--accent-amber)', color: '#000', fontWeight: 600 }}
               >
-                {executingActionId === confirmingRec.id ? 'Esecuzione...' : 'Conferma ed Esegui'}
+                {executingActionId === confirmingRec.id ? t('care_ov_confirm_exec_busy') : t('care_ov_confirm_exec_btn')}
               </button>
             </div>
           </div>
@@ -1885,6 +1906,18 @@ export const CareOverviewTab: React.FC<CareOverviewTabProps> = ({
         isOpen={isServicesModalOpen}
         onClose={() => setIsServicesModalOpen(false)}
         servicesSnapshot={activeDiagnostics?.systemServices}
+      />
+
+      {/* 10. MODALE CONFERMA AZZERAMENTO STORICO (UX-06) */}
+      <ConfirmModal
+        isOpen={isClearHistoryConfirmOpen}
+        message={t('care_ov_hist_clear_confirm')}
+        variant="danger"
+        onCancel={() => setIsClearHistoryConfirmOpen(false)}
+        onConfirm={() => {
+          setIsClearHistoryConfirmOpen(false);
+          clearOptimizationHistory();
+        }}
       />
     </div>
   );

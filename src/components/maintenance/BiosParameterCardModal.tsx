@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
-import { TuningProfile, TUNING_TYPE_LABELS, TUNING_STABILITY_LABELS } from '../../types';
+import { TuningProfile } from '../../types';
+import { useTranslation, getTuningTypeLabel, getTuningStabilityLabel } from '../../locales';
 import {
   generateBiosParameterCardMarkdown,
   getTuningStabilityBadgeClass,
@@ -35,6 +36,7 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
   componentName,
   onShowNotification,
 }) => {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   if (!profile) return null;
@@ -174,10 +176,10 @@ export const BiosParameterCardModal: React.FC<BiosParameterCardModalProps> = ({
                   {profile.category.toUpperCase()}
                 </span>
                 <span className="badge badge-gray" style={{ fontSize: '0.72rem' }}>
-                  {TUNING_TYPE_LABELS[profile.type]}
+                  {getTuningTypeLabel(profile.type, t)}
                 </span>
                 <span className={`badge ${stabBadge}`} style={{ fontSize: '0.72rem' }}>
-                  {profile.stability === 'daily' ? '⭐ DAILY DRIVER' : TUNING_STABILITY_LABELS[profile.stability]}
+                  {getTuningStabilityLabel(profile.stability, t)}
                 </span>
               </div>
 

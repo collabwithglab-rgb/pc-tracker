@@ -3,9 +3,11 @@ import {
   ComponentEvent,
   WarrantyInfo,
   WarrantyPreset,
+  SupportedLocale,
 } from '../types';
 import { getLocalDateISO } from './lifecycleEngine';
 import { isValidISODateString } from './validators';
+import { translate } from '../locales/translator';
 
 /**
  * Preset temporali standard per la garanzia hardware.
@@ -66,7 +68,8 @@ export function findPurchaseEvent(events: ComponentEvent[]): PurchaseEvent | und
  */
 export function computeWarrantyInfo(
   purchaseEvent?: Partial<PurchaseEvent> | null,
-  referenceDate?: string
+  referenceDate?: string,
+  locale: SupportedLocale = 'it'
 ): WarrantyInfo {
   const rawDate = purchaseEvent?.warrantyExpiryDate?.trim();
 
@@ -75,7 +78,7 @@ export function computeWarrantyInfo(
       hasWarranty: false,
       status: 'none',
       daysRemaining: 0,
-      humanLabel: 'Nessuna garanzia impostata',
+      humanLabel: translate(locale, 'warranty_none'),
       isExpiringSoon: false,
       isExpired: false,
       isActive: false,
@@ -96,15 +99,21 @@ export function computeWarrantyInfo(
     let pastLabel: string;
 
     if (pastDays === 1) {
-      pastLabel = 'Scaduta da 1 giorno';
+      pastLabel = translate(locale, 'warranty_expired_1d');
     } else if (pastDays <= 30) {
-      pastLabel = `Scaduta da ${pastDays} giorni`;
+      pastLabel = translate(locale, 'warranty_expired_days', { count: pastDays });
     } else if (pastDays < 365) {
       const months = Math.floor(pastDays / 30.4375);
-      pastLabel = months <= 1 ? 'Scaduta da 1 mese' : `Scaduta da ${months} mesi`;
+      pastLabel =
+        months <= 1
+          ? translate(locale, 'warranty_expired_1m')
+          : translate(locale, 'warranty_expired_months', { count: months });
     } else {
       const years = Math.floor(pastDays / 365.25);
-      pastLabel = years <= 1 ? 'Scaduta da oltre 1 anno' : `Scaduta da oltre ${years} anni`;
+      pastLabel =
+        years <= 1
+          ? translate(locale, 'warranty_expired_1y')
+          : translate(locale, 'warranty_expired_years', { count: years });
     }
 
     return {
@@ -126,7 +135,7 @@ export function computeWarrantyInfo(
       status: 'expiring',
       expiryDate: rawDate,
       daysRemaining: 0,
-      humanLabel: 'Scade oggi',
+      humanLabel: translate(locale, 'warranty_expires_today'),
       isExpiringSoon: true,
       isExpired: false,
       isActive: true,
@@ -140,7 +149,7 @@ export function computeWarrantyInfo(
       status: 'expiring',
       expiryDate: rawDate,
       daysRemaining: 1,
-      humanLabel: 'Scade domani',
+      humanLabel: translate(locale, 'warranty_expires_tomorrow'),
       isExpiringSoon: true,
       isExpired: false,
       isActive: true,
@@ -154,7 +163,7 @@ export function computeWarrantyInfo(
       status: 'expiring',
       expiryDate: rawDate,
       daysRemaining: diffDays,
-      humanLabel: `Scade tra ${diffDays} giorni`,
+      humanLabel: translate(locale, 'warranty_expires_in_days', { count: diffDays }),
       isExpiringSoon: true,
       isExpired: false,
       isActive: true,
@@ -166,14 +175,28 @@ export function computeWarrantyInfo(
   let activeLabel: string;
 
   if (totalMonths < 12) {
-    activeLabel = totalMonths <= 1 ? 'Ancora 1 mese' : `Ancora ${totalMonths} mesi`;
+    activeLabel =
+      totalMonths <= 1
+        ? translate(locale, 'warranty_active_1m')
+        : translate(locale, 'warranty_active_months', { count: totalMonths });
   } else {
     const years = Math.floor(totalMonths / 12);
     const remMonths = totalMonths % 12;
     if (remMonths > 0) {
-      activeLabel = `Ancora ${years} ${years === 1 ? 'anno' : 'anni'} e ${remMonths} ${remMonths === 1 ? 'mese' : 'mesi'}`;
+      if (years === 1 && remMonths === 1) {
+        activeLabel = translate(locale, 'warranty_active_1y_1m');
+      } else if (years === 1) {
+        activeLabel = translate(locale, 'warranty_active_1y_months', { months: remMonths });
+      } else if (remMonths === 1) {
+        activeLabel = translate(locale, 'warranty_active_years_1m', { years });
+      } else {
+        activeLabel = translate(locale, 'warranty_active_years_months', { years, months: remMonths });
+      }
     } else {
-      activeLabel = `Ancora ${years} ${years === 1 ? 'anno' : 'anni'}`;
+      activeLabel =
+        years === 1
+          ? translate(locale, 'warranty_active_1y')
+          : translate(locale, 'warranty_active_years', { years });
     }
   }
 

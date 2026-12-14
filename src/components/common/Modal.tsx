@@ -171,11 +171,11 @@ export const Modal: React.FC<ModalProps> = ({
                 type="button"
                 onClick={onBack}
                 className="modal-back-btn"
-                title={backTitle || 'Torna indietro'}
-                aria-label={backTitle || 'Torna indietro'}
+                title={backTitle || t('action_back')}
+                aria-label={backTitle || t('action_back')}
               >
                 <ArrowLeft size={14} />
-                <span>Indietro</span>
+                <span>{t('action_back')}</span>
               </button>
             )}
             <div>

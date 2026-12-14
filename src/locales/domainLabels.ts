@@ -1,0 +1,115 @@
+import {
+  ComponentCategory,
+  ComponentStatus,
+  ComponentEvent,
+  MaintenanceType,
+  TuningType,
+  TuningStability,
+} from '../types';
+import { TranslationKey, TranslationParams } from './types';
+
+type TranslateFn = (key: TranslationKey, params?: TranslationParams) => string;
+
+const CATEGORY_KEY_MAP: Record<ComponentCategory, TranslationKey> = {
+  cpu: 'category_cpu',
+  gpu: 'category_gpu',
+  motherboard: 'category_motherboard',
+  ram: 'category_ram',
+  storage: 'category_storage',
+  psu: 'category_psu',
+  case: 'category_case',
+  cooling: 'category_cooling',
+  monitor: 'category_monitor',
+  peripherals: 'category_peripherals',
+  accessories: 'category_accessories',
+  other: 'category_other',
+};
+
+const STATUS_KEY_MAP: Record<ComponentStatus, TranslationKey> = {
+  IN_USE: 'status_in_use',
+  IN_STORAGE: 'status_in_storage',
+  SOLD: 'status_sold',
+  GIFTED: 'status_gifted',
+  DISPOSED: 'status_disposed',
+};
+
+const EVENT_TYPE_KEY_MAP: Record<ComponentEvent['type'], TranslationKey> = {
+  PURCHASE: 'event_type_purchase',
+  INSTALL: 'event_type_install',
+  UNINSTALL: 'event_type_uninstall',
+  SALE: 'event_type_sale',
+  EXTRA_EXPENSE: 'event_type_extra_expense',
+  GIFT: 'event_type_gift',
+  DISPOSAL: 'event_type_disposal',
+};
+
+const MAINTENANCE_TYPE_KEY_MAP: Record<MaintenanceType, TranslationKey> = {
+  cleaning: 'maint_type_cleaning',
+  filter_cleaning: 'maint_type_filter_cleaning',
+  fan_cleaning: 'maint_type_fan_cleaning',
+  thermal_paste: 'maint_type_thermal_paste',
+  thermal_pad: 'maint_type_thermal_pad',
+  storage_maintenance: 'maint_type_storage_maintenance',
+  inspection: 'maint_type_inspection',
+  system_maintenance: 'maint_type_system_maintenance',
+  other: 'maint_type_other',
+};
+
+const TUNING_TYPE_KEY_MAP: Record<TuningType, TranslationKey> = {
+  cpu_undervolt: 'tuning_type_cpu_undervolt',
+  curve_optimizer: 'tuning_type_curve_optimizer',
+  gpu_undervolt: 'tuning_type_gpu_undervolt',
+  power_limit: 'tuning_type_power_limit',
+  memory_xmp_expo: 'tuning_type_memory_xmp_expo',
+  fan_profile: 'tuning_type_fan_profile',
+  custom: 'tuning_type_custom',
+};
+
+const TUNING_STABILITY_KEY_MAP: Record<TuningStability, TranslationKey> = {
+  daily: 'tuning_stability_daily',
+  stable: 'tuning_stability_stable',
+  testing: 'tuning_stability_testing',
+  unstable: 'tuning_stability_unstable',
+};
+
+const WARRANTY_PRESET_KEY_MAP: Record<number, TranslationKey> = {
+  24: 'warranty_preset_24',
+  36: 'warranty_preset_36',
+  60: 'warranty_preset_60',
+  120: 'warranty_preset_120',
+};
+
+export function getCategoryLabel(category: ComponentCategory, t: TranslateFn): string {
+  const key = CATEGORY_KEY_MAP[category];
+  return key ? t(key) : category;
+}
+
+export function getComponentStatusLabel(status: ComponentStatus, t: TranslateFn): string {
+  const key = STATUS_KEY_MAP[status];
+  return key ? t(key) : status;
+}
+
+export function getEventTypeLabel(type: ComponentEvent['type'], t: TranslateFn): string {
+  const key = EVENT_TYPE_KEY_MAP[type];
+  return key ? t(key) : type;
+}
+
+export function getMaintenanceTypeLabel(type: MaintenanceType, t: TranslateFn): string {
+  const key = MAINTENANCE_TYPE_KEY_MAP[type];
+  return key ? t(key) : type;
+}
+
+export function getTuningTypeLabel(type: TuningType, t: TranslateFn): string {
+  const key = TUNING_TYPE_KEY_MAP[type];
+  return key ? t(key) : type;
+}
+
+export function getTuningStabilityLabel(stability: TuningStability, t: TranslateFn): string {
+  const key = TUNING_STABILITY_KEY_MAP[stability];
+  return key ? t(key) : stability;
+}
+
+export function getWarrantyPresetLabel(months: number, t: TranslateFn): string {
+  const key = WARRANTY_PRESET_KEY_MAP[months];
+  return key ? t(key) : `${months}m`;
+}

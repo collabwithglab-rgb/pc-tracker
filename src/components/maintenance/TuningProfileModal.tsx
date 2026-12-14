@@ -10,6 +10,7 @@ import {
   ComponentCategory,
 } from '../../types';
 import { getLocalDateISO, TUNING_TEMPLATES } from '../../domain';
+import { useTranslation, getTuningTypeLabel } from '../../locales';
 import { Sliders, Cpu, Gauge, Zap, Thermometer, FileText, Plus, Trash2, Sparkles, Layers } from 'lucide-react';
 
 interface TuningProfileModalProps {
@@ -35,6 +36,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
   initialValues,
 }) => {
   const { components, addTuningProfile, updateTuningProfile } = usePCStore();
+  const { t } = useTranslation();
 
   const [name, setName] = useState<string>('');
   const [componentId, setComponentId] = useState<string>('');
@@ -419,9 +421,9 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
               value={type}
               onChange={(e) => setType(e.target.value as TuningType)}
             >
-              {(Object.keys(TUNING_TYPE_LABELS) as TuningType[]).map((t) => (
-                <option key={t} value={t}>
-                  {TUNING_TYPE_LABELS[t]}
+              {(Object.keys(TUNING_TYPE_LABELS) as TuningType[]).map((typeKey) => (
+                <option key={typeKey} value={typeKey}>
+                  {getTuningTypeLabel(typeKey, t)}
                 </option>
               ))}
             </select>

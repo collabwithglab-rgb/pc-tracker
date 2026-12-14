@@ -33,14 +33,13 @@ import {
   getLocalDateISO,
 } from '../domain';
 import {
-  COMPONENT_CATEGORY_LABELS,
   EVENT_TYPE_LABELS,
   UNINSTALL_REASON_LABELS,
   ComponentCategory,
   ComponentEvent,
   PurchaseEvent,
 } from '../types';
-import { useTranslation, TranslationKey } from '../locales';
+import { useTranslation, TranslationKey, getCategoryLabel } from '../locales';
 
 interface DashboardPageProps {
   onNavigate?: (section: NavSection) => void;
@@ -637,8 +636,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   ) : (
                     <div className="strata-row-list">
                       {coreOverviewItems.map(({ component, computed }) => {
-                        const catKey = `category_${component.category}` as TranslationKey;
-                        const categoryLabel = t(catKey) || COMPONENT_CATEGORY_LABELS[component.category] || component.category;
+                        const categoryLabel = getCategoryLabel(component.category, t);
                         return (
                           <div
                             key={component.id}
@@ -1126,8 +1124,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           ) : (
             <div className="rig-synthesis-grid">
               {filteredInstalled.map(({ component, computed }) => {
-                const catKey = `category_${component.category}` as TranslationKey;
-                const categoryLabel = t(catKey) || COMPONENT_CATEGORY_LABELS[component.category] || component.category;
+                const categoryLabel = getCategoryLabel(component.category, t);
                 return (
                   <div
                     key={component.id}
@@ -1137,8 +1134,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => e.key === 'Enter' && onSelectComponent && onSelectComponent(component.id)}
-                    title={`Visualizza dettaglio di ${component.name}`}
-                    aria-label={`Componente ${component.name}, categoria ${categoryLabel}, ${computed.daysInUse} giorni d'uso`}
+                    title={t('dashboard_view_detail_title', { name: component.name })}
+                    aria-label={t('dashboard_component_aria', {
+                      name: component.name,
+                      category: categoryLabel,
+                      days: computed.daysInUse,
+                    })}
                   >
                     <div className="rig-synthesis-icon" data-category={component.category}>
                       <ComponentIcon category={component.category} name={component.name} size={17} />

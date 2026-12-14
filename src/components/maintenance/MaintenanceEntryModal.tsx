@@ -9,7 +9,7 @@ import {
 } from '../../types';
 import { getLocalDateISO } from '../../domain';
 import { Wrench, Calendar, Tag, DollarSign, Sparkles, Cpu, Clock, FileText } from 'lucide-react';
-import { useTranslation } from '../../locales';
+import { useTranslation, getMaintenanceTypeLabel } from '../../locales';
 
 interface MaintenanceEntryModalProps {
   isOpen: boolean;
@@ -36,7 +36,7 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
   initialValues,
 }) => {
   const { components, addMaintenanceEntry, updateMaintenanceEntry } = usePCStore();
-  const { currentCurrencySymbol } = useTranslation();
+  const { t, currentCurrencySymbol } = useTranslation();
 
   const [date, setDate] = useState<string>(getLocalDateISO());
   const [type, setType] = useState<MaintenanceType>('cleaning');
@@ -179,9 +179,9 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
               value={type}
               onChange={(e) => setType(e.target.value as MaintenanceType)}
             >
-              {(Object.keys(MAINTENANCE_TYPE_LABELS) as MaintenanceType[]).map((t) => (
-                <option key={t} value={t}>
-                  {MAINTENANCE_TYPE_LABELS[t]}
+              {(Object.keys(MAINTENANCE_TYPE_LABELS) as MaintenanceType[]).map((typeKey) => (
+                <option key={typeKey} value={typeKey}>
+                  {getMaintenanceTypeLabel(typeKey, t)}
                 </option>
               ))}
             </select>

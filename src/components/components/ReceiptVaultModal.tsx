@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Modal } from '../common/Modal';
+import { ConfirmModal } from '../common/ConfirmModal';
 import { ComponentReceipt } from '../../types';
 import { formatDate } from '../../utils';
 import { usePCStore } from '../../store';
@@ -21,10 +22,11 @@ export const ReceiptVaultModal: React.FC<ReceiptVaultModalProps> = ({
   componentName,
   onDelete,
 }) => {
-  const { settings } = usePCStore();
+  const { settings, showNotification } = usePCStore();
   const { t } = useI18n();
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
   if (!receipt) return null;
 
@@ -46,18 +48,22 @@ export const ReceiptVaultModal: React.FC<ReceiptVaultModalProps> = ({
     document.body.removeChild(link);
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!onDelete) return;
-    if (window.confirm(t('modal_vault_delete_confirm', { fileName: receipt.fileName }))) {
-      try {
-        setIsDeleting(true);
-        await onDelete(receipt.id);
-        onClose();
-      } catch (err) {
-        alert((err as Error).message || t('modal_vault_delete_error'));
-      } finally {
-        setIsDeleting(false);
-      }
+    setIsDeleteConfirmOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!onDelete || !receipt) return;
+    setIsDeleteConfirmOpen(false);
+    try {
+      setIsDeleting(true);
+      await onDelete(receipt.id);
+      onClose();
+    } catch (err) {
+      showNotification('error', (err as Error).message || t('modal_vault_delete_error'));
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -180,6 +186,15 @@ export const ReceiptVaultModal: React.FC<ReceiptVaultModalProps> = ({
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={isDeleteConfirmOpen}
+        message={t('modal_vault_delete_confirm', { fileName: receipt.fileName })}
+        variant="danger"
+        isLoading={isDeleting}
+        onCancel={() => setIsDeleteConfirmOpen(false)}
+        onConfirm={handleConfirmDelete}
+      />
     </Modal>
   );
 };

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
-import { Component, ComponentCategory, COMPONENT_CATEGORY_LABELS } from '../../types';
+import { Component, ComponentCategory } from '../../types';
 import { usePCStore } from '../../store';
-import { useTranslation } from '../../locales';
+import { useTranslation, getCategoryLabel } from '../../locales';
 import { Wrench, AlertCircle } from 'lucide-react';
 
 interface InstallModalProps {
@@ -80,17 +80,17 @@ export const InstallModal: React.FC<InstallModalProps> = ({
   const getSlotPlaceholder = (cat?: ComponentCategory) => {
     switch (cat) {
       case 'gpu':
-        return 'es. PCIe x16 Slot 1';
+        return t('modal_install_slot_gpu');
       case 'storage':
-        return 'es. Slot M.2_1, SATA 1';
+        return t('modal_install_slot_storage');
       case 'ram':
-        return 'es. DIMM A2 / B2 (Dual Channel)';
+        return t('modal_install_slot_ram');
       case 'cooling':
-        return 'es. Socket CPU / Frontale 360mm';
+        return t('modal_install_slot_cooling');
       case 'case':
-        return 'es. Chassis primario';
+        return t('modal_install_slot_case');
       default:
-        return 'es. Posizione o slot dedicato (opzionale)';
+        return t('modal_install_slot_default');
     }
   };
 
@@ -129,7 +129,7 @@ export const InstallModal: React.FC<InstallModalProps> = ({
                   color: 'var(--text-secondary)',
                 }}
               >
-                {t('modal_install_empty', { category: targetCategory ? COMPONENT_CATEGORY_LABELS[targetCategory] : 'questa categoria' })}
+                {t('modal_install_empty', { category: targetCategory ? getCategoryLabel(targetCategory, t) : t('modal_install_this_category') })}
               </div>
             ) : (
               <select
@@ -139,7 +139,7 @@ export const InstallModal: React.FC<InstallModalProps> = ({
               >
                 {availableComponents.map((comp) => (
                   <option key={comp.id} value={comp.id}>
-                    {comp.name} ({comp.brand} {comp.model}) — {COMPONENT_CATEGORY_LABELS[comp.category]}
+                    {comp.name} ({comp.brand} {comp.model}) — {getCategoryLabel(comp.category, t)}
                   </option>
                 ))}
               </select>
@@ -164,7 +164,7 @@ export const InstallModal: React.FC<InstallModalProps> = ({
               </span>
             </div>
             <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-              {preSelectedComponent.brand} {preSelectedComponent.model && `• ${preSelectedComponent.model}`} ({COMPONENT_CATEGORY_LABELS[preSelectedComponent.category]})
+              {preSelectedComponent.brand} {preSelectedComponent.model && `• ${preSelectedComponent.model}`} ({getCategoryLabel(preSelectedComponent.category, t)})
             </span>
           </div>
         )}

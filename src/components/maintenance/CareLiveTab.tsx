@@ -18,6 +18,7 @@ import {
   formatMetricValue,
 } from '../../services/monitoringService';
 import { MonitoringSnapshot } from '../../types/monitoring';
+import { useTranslation } from '../../locales';
 
 const DEMO_MONITORING_SNAPSHOT: MonitoringSnapshot = {
   timestamp: new Date().toISOString(),
@@ -142,6 +143,7 @@ const DEMO_MONITORING_SNAPSHOT: MonitoringSnapshot = {
 };
 
 export const CareLiveTab: React.FC = () => {
+  const { t } = useTranslation();
   const [showDemoLive, setShowDemoLive] = useState(false);
   const {
     currentSnapshot: liveSnapshot,
@@ -187,10 +189,10 @@ export const CareLiveTab: React.FC = () => {
       <div className="card" style={{ padding: 'var(--space-xl)', textAlign: 'center' }}>
         <ShieldAlert size={36} color="var(--accent-amber)" style={{ margin: '0 auto var(--space-sm)' }} />
         <h3 style={{ margin: '0 0 var(--space-xs)', fontSize: '1.2rem', fontWeight: 600 }}>
-          Monitoraggio Live Disponibile in Ambiente Desktop Windows
+          {t('care_live_desktop_only_title')}
         </h3>
         <p style={{ margin: '0 auto var(--space-md)', maxWidth: '580px', color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>
-          La telemetria hardware in tempo reale (Win32 API, contatori di performance del kernel ed NVML GPU) opera nativamente nell'eseguibile desktop Windows di PC Tracker con zero overhead e zero daemon esterni.
+          {t('care_live_desktop_only_desc')}
         </p>
         <button
           type="button"
@@ -199,7 +201,7 @@ export const CareLiveTab: React.FC = () => {
           style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-xs)' }}
         >
           <Sparkles size={14} />
-          <span>Attiva Anteprima Live (Dati Dimostrativi)</span>
+          <span>{t('care_live_demo_btn')}</span>
         </button>
       </div>
     );
@@ -226,23 +228,23 @@ export const CareLiveTab: React.FC = () => {
             <span className={`live-pulse-dot ${isPolling ? 'pulse-active' : isSmartPaused ? 'pulse-smart-paused' : 'pulse-paused'}`} />
             <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>
               {isSmartPaused
-                ? 'Smart Pause Attiva'
+                ? t('care_live_smart_pause')
                 : isPolling
-                ? 'Telemetria Live (Intervallo: 2s)'
-                : 'Telemetria in Pausa'}
+                ? t('care_live_polling_active')
+                : t('care_live_polling_paused')}
             </span>
           </div>
 
           {isSmartPaused && (
             <span className="badge badge-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Info size={11} /> Polling sospeso: finestra inattiva
+              <Info size={11} /> {t('care_live_smart_pause_badge')}
             </span>
           )}
 
           {showDemoLive && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span className="badge badge-amber" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <Sparkles size={11} /> Anteprima Browser
+                <Sparkles size={11} /> {t('care_live_demo_badge')}
               </span>
               <button
                 type="button"
@@ -250,7 +252,7 @@ export const CareLiveTab: React.FC = () => {
                 onClick={() => setShowDemoLive(false)}
                 style={{ fontSize: '0.72rem', padding: '2px 8px' }}
               >
-                Ripristina
+                {t('care_live_restore_btn')}
               </button>
             </div>
           )}
@@ -262,20 +264,20 @@ export const CareLiveTab: React.FC = () => {
               className="btn btn-secondary btn-sm"
               onClick={pause}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-xs)' }}
-              title="Metti in pausa il campionamento continuo"
+              title={t('care_live_pause_title')}
             >
               <Pause size={13} />
-              <span>Pausa</span>
+              <span>{t('care_live_pause_btn')}</span>
             </button>
           ) : (
             <button
               className="btn btn-primary btn-sm"
               onClick={resume}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-xs)' }}
-              title="Riprendi il monitoraggio continuo"
+              title={t('care_live_resume_title')}
             >
               <Play size={13} />
-              <span>Riprendi</span>
+              <span>{t('care_live_resume_btn')}</span>
             </button>
           )}
 
@@ -283,10 +285,10 @@ export const CareLiveTab: React.FC = () => {
             className="btn btn-secondary btn-sm"
             onClick={() => refreshNow()}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-xs)' }}
-            title="Campiona subito lo stato istantaneo"
+            title={t('care_live_refresh_title')}
           >
             <RefreshCw size={13} />
-            <span>Aggiorna</span>
+            <span>{t('care_live_refresh_btn')}</span>
           </button>
         </div>
       </div>
@@ -298,14 +300,14 @@ export const CareLiveTab: React.FC = () => {
           <div className="care-telemetry-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
               <Cpu size={18} color="var(--accent-cyan)" />
-              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Processore (CPU)</h3>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>{t('care_live_cpu_title')}</h3>
             </div>
-            <span className="badge badge-subtle">{cpu?.logicalProcessorCount || 0} Core Logici</span>
+            <span className="badge badge-subtle">{t('care_live_logical_cores', { count: cpu?.logicalProcessorCount || 0 })}</span>
           </div>
 
           <div style={{ margin: 'var(--space-md) 0' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 'var(--space-xs)' }}>
-              <span style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>Carico Totale</span>
+              <span style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>{t('care_live_total_load')}</span>
               <span style={{ fontSize: '1.6rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
                 {cpuUsage.toFixed(1)}%
               </span>
@@ -317,15 +319,15 @@ export const CareLiveTab: React.FC = () => {
 
           <div className="care-telemetry-meta-grid">
             <div>
-              <span className="care-meta-label">Frequenza Base</span>
+              <span className="care-meta-label">{t('care_live_base_freq')}</span>
               <span className="care-meta-val">
                 {isMetricAvailable(cpu?.baseFrequencyMhz) ? `${cpu.baseFrequencyMhz.value} MHz` : 'N/D'}
               </span>
             </div>
             <div>
-              <span className="care-meta-label">Temp Package</span>
+              <span className="care-meta-label">{t('care_live_pkg_temp')}</span>
               <span className="care-meta-val" title={cpu?.packageTemperatureCelsius.reason || ''}>
-                {isMetricAvailable(cpu?.packageTemperatureCelsius) ? `${cpu.packageTemperatureCelsius.value}°C` : 'Non disp.'}
+                {isMetricAvailable(cpu?.packageTemperatureCelsius) ? `${cpu.packageTemperatureCelsius.value}°C` : t('care_live_na_short')}
               </span>
             </div>
           </div>
@@ -336,14 +338,14 @@ export const CareLiveTab: React.FC = () => {
           <div className="care-telemetry-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
               <Zap size={18} color="var(--accent-purple, #818cf8)" />
-              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Memoria RAM</h3>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>{t('care_live_ram_title')}</h3>
             </div>
-            <span className="badge badge-subtle">{memTotalGb} GB Totali</span>
+            <span className="badge badge-subtle">{t('care_live_ram_total', { gb: memTotalGb })}</span>
           </div>
 
           <div style={{ margin: 'var(--space-md) 0' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 'var(--space-xs)' }}>
-              <span style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>Utilizzo Memoria</span>
+              <span style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>{t('care_live_ram_usage')}</span>
               <span style={{ fontSize: '1.6rem', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
                 {memUsage.toFixed(1)}%
               </span>
@@ -355,11 +357,11 @@ export const CareLiveTab: React.FC = () => {
 
           <div className="care-telemetry-meta-grid">
             <div>
-              <span className="care-meta-label">Memoria Utilizzata</span>
+              <span className="care-meta-label">{t('care_live_ram_used')}</span>
               <span className="care-meta-val">{memUsedGb} GB</span>
             </div>
             <div>
-              <span className="care-meta-label">Disponibile / Cache</span>
+              <span className="care-meta-label">{t('care_live_ram_avail')}</span>
               <span className="care-meta-val">{memAvailGb} GB</span>
             </div>
           </div>
@@ -371,13 +373,13 @@ export const CareLiveTab: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
           <Flame size={18} color="var(--accent-ruby)" />
           <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600 }}>
-            Schede Video & Acceleratori GPU ({gpus.length})
+            {t('care_live_gpu_section', { count: gpus.length })}
           </h3>
         </div>
 
         {gpus.length === 0 ? (
           <div className="card" style={{ padding: 'var(--space-md)', color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
-            Nessuna GPU dedicata o sensore telemetrico rilevato.
+            {t('care_live_gpu_empty')}
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 'var(--space-md)' }}>
@@ -397,10 +399,10 @@ export const CareLiveTab: React.FC = () => {
                     </div>
                     {gpu.isDiscrete ? (
                       <span className="badge badge-emerald">
-                        Dedicata ({gpu.coreTemperatureCelsius.source || (gpu.vendor === 'AMD' ? 'ADL' : 'NVML')})
+                        {t('care_live_gpu_discrete', { source: gpu.coreTemperatureCelsius.source || (gpu.vendor === 'AMD' ? 'ADL' : 'NVML') })}
                       </span>
                     ) : (
-                      <span className="badge badge-subtle">Integrata (iGPU)</span>
+                      <span className="badge badge-subtle">{t('care_live_gpu_integrated')}</span>
                     )}
                   </div>
 
@@ -416,7 +418,7 @@ export const CareLiveTab: React.FC = () => {
                     }}
                   >
                     <div className="care-metric-box">
-                      <span className="care-meta-label">Temperatura Core</span>
+                      <span className="care-meta-label">{t('care_live_gpu_core_temp')}</span>
                       <div className={`care-metric-val ${getThermalClass(coreTemp)}`}>
                         {coreTemp !== null ? `${coreTemp.toFixed(0)}°C` : 'N/D'}
                       </div>
@@ -424,7 +426,7 @@ export const CareLiveTab: React.FC = () => {
 
                     {isMetricAvailable(gpu.hotspotTemperatureCelsius) && (
                       <div className="care-metric-box">
-                        <span className="care-meta-label">Hotspot Giunzione</span>
+                        <span className="care-meta-label">{t('care_live_gpu_hotspot')}</span>
                         <div
                           className={`care-metric-val ${getHotspotThermalClass(
                             gpu.hotspotTemperatureCelsius.value
@@ -436,7 +438,7 @@ export const CareLiveTab: React.FC = () => {
                     )}
 
                     <div className="care-metric-box">
-                      <span className="care-meta-label">Carico Core GPU</span>
+                      <span className="care-meta-label">{t('care_live_gpu_load')}</span>
                       <div className="care-metric-val">
                         {isMetricAvailable(gpu.utilizationPercent) ? `${gpuLoad.toFixed(0)}%` : 'N/D'}
                       </div>
@@ -447,7 +449,7 @@ export const CareLiveTab: React.FC = () => {
                   {vramTotalGb && (
                     <div style={{ marginBottom: 'var(--space-md)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: 'var(--space-2xs)' }}>
-                        <span style={{ color: 'var(--text-secondary)' }}>Memoria VRAM</span>
+                        <span style={{ color: 'var(--text-secondary)' }}>{t('care_live_gpu_vram')}</span>
                         <span style={{ fontFamily: 'var(--font-mono)' }}>{vramUsedGb} / {vramTotalGb} GB ({vramPct.toFixed(0)}%)</span>
                       </div>
                       <div className="care-progress-track">
@@ -459,25 +461,25 @@ export const CareLiveTab: React.FC = () => {
                   {/* Dettagli NVML secondari */}
                   <div className="care-telemetry-meta-grid">
                     <div>
-                      <span className="care-meta-label">Giri Ventole</span>
+                      <span className="care-meta-label">{t('care_live_gpu_fans')}</span>
                       <span className="care-meta-val">
                         {formatMetricValue(gpu.fanSpeedPercent)}
                       </span>
                     </div>
                     <div>
-                      <span className="care-meta-label">Potenza Assorbita</span>
+                      <span className="care-meta-label">{t('care_live_gpu_power')}</span>
                       <span className="care-meta-val">
                         {formatMetricValue(gpu.powerWatts)}
                       </span>
                     </div>
                     <div>
-                      <span className="care-meta-label">Clock Core</span>
+                      <span className="care-meta-label">{t('care_live_gpu_core_clock')}</span>
                       <span className="care-meta-val">
                         {formatMetricValue(gpu.coreClockMhz)}
                       </span>
                     </div>
                     <div>
-                      <span className="care-meta-label">Clock Memoria</span>
+                      <span className="care-meta-label">{t('care_live_gpu_mem_clock')}</span>
                       <span className="care-meta-val">
                         {formatMetricValue(gpu.memoryClockMhz)}
                       </span>
@@ -497,9 +499,9 @@ export const CareLiveTab: React.FC = () => {
           <div className="care-telemetry-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
               <HardDrive size={18} color="var(--accent-emerald)" />
-              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Unità Disco & Partizioni</h3>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>{t('care_live_storage_title')}</h3>
             </div>
-            <span className="badge badge-subtle">{storage.length} Unità</span>
+            <span className="badge badge-subtle">{t('care_live_storage_count', { count: storage.length })}</span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)', marginTop: 'var(--space-sm)' }}>
@@ -516,7 +518,7 @@ export const CareLiveTab: React.FC = () => {
                       <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>({d.label || 'Volume'} • {d.fileSystem})</span>
                     </div>
                     <span style={{ fontSize: '0.8rem', fontFamily: 'var(--font-mono)' }}>
-                      {freeGb} GB liberi su {totalGb} GB
+                      {t('care_live_storage_free_of', { free: freeGb, total: totalGb })}
                     </span>
                   </div>
                   <div className="care-progress-track">
@@ -539,23 +541,23 @@ export const CareLiveTab: React.FC = () => {
           <div className="care-telemetry-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
               <Clock size={18} color="var(--accent-cyan)" />
-              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Stato Sistema Operativo</h3>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>{t('care_live_os_title')}</h3>
             </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)', marginTop: 'var(--space-sm)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: 'var(--space-xs) 0', borderBottom: '1px solid var(--border-subtle)', fontSize: '0.85rem' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Sistema Operativo</span>
+              <span style={{ color: 'var(--text-muted)' }}>{t('care_live_os_label')}</span>
               <strong style={{ color: 'var(--text-primary)' }}>{system?.osVersion || 'Windows'}</strong>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: 'var(--space-xs) 0', borderBottom: '1px solid var(--border-subtle)', fontSize: '0.85rem' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Build Windows</span>
+              <span style={{ color: 'var(--text-muted)' }}>{t('care_live_os_build')}</span>
               <span style={{ fontFamily: 'var(--font-mono)' }}>{system?.osBuild || 'N/D'}</span>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: 'var(--space-xs) 0', fontSize: '0.85rem' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Tempo di Attività (Uptime)</span>
+              <span style={{ color: 'var(--text-muted)' }}>{t('care_live_os_uptime')}</span>
               <strong style={{ color: 'var(--accent-cyan)', fontFamily: 'var(--font-mono)' }}>
                 {formatUptime(system?.uptimeSeconds || 0)}
               </strong>

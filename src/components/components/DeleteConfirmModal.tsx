@@ -18,7 +18,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
   component,
   onDeleted,
 }) => {
-  const { deleteComponent, getComponentEvents } = usePCStore();
+  const { deleteComponent, getComponentEvents, showNotification } = usePCStore();
   const { t } = useI18n();
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -33,7 +33,7 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
       onClose();
       onDeleted?.();
     } catch (err) {
-      alert(`Errore: ${(err as Error).message}`);
+      showNotification('error', (err as Error).message);
     } finally {
       setIsDeleting(false);
     }

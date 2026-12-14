@@ -6,7 +6,6 @@ import {
   Checkpoint,
   TemporalPosition,
   TemporalBoundary,
-  COMPONENT_CATEGORY_LABELS,
 } from '../types';
 import {
   getTimelineBounds,
@@ -18,7 +17,7 @@ import {
   sortCheckpointsChronologically,
 } from '../domain';
 import { formatDate } from '../utils';
-import { useTranslation } from '../locales';
+import { useTranslation, getCategoryLabel, getEventTypeLabel } from '../locales';
 import { CheckpointModal, CheckpointEditModal } from '../components/checkpoint';
 import { ComponentIcon } from '../components/common/ComponentIcon';
 import { ConfirmModal } from '../components/common/ConfirmModal';
@@ -245,26 +244,9 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
     return <ComponentIcon category={category} name={name} size={15} />;
   };
 
-  // Helper etichetta tipo evento
+  // Helper etichetta tipo evento localizzato
   const getEventLabel = (type: ComponentEvent['type']) => {
-    switch (type) {
-      case 'PURCHASE':
-        return 'ACQUISTO';
-      case 'INSTALL':
-        return 'MONTAGGIO';
-      case 'UNINSTALL':
-        return 'SMONTAGGIO';
-      case 'SALE':
-        return 'VENDITA';
-      case 'EXTRA_EXPENSE':
-        return 'SPESA EXTRA';
-      case 'GIFT':
-        return 'DONAZIONE';
-      case 'DISPOSAL':
-        return 'SMALTIMENTO';
-      default:
-        return type;
-    }
+    return getEventTypeLabel(type, t).toUpperCase();
   };
 
   // Descrizione posizione temporale
@@ -490,7 +472,7 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
                       gap: '4px',
                       borderColor: isThisActive ? 'var(--accent-amber)' : undefined,
                     }}
-                    title={`Apri ${cp.name} (${cp.summary.componentCount} componenti)`}
+                    title={t('timetravel_checkpoint_open_title', { name: cp.name, count: cp.summary.componentCount })}
                   >
                     <span style={{ color: 'var(--accent-amber)' }}>★</span>
                     <span>{cp.name}</span>
@@ -555,7 +537,7 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
                       {getEventLabel(ev.type)}
                     </span>
                     <span style={{ fontSize: '13.5px', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {comp ? comp.name : 'Componente'}
+                      {comp ? comp.name : t('timetravel_component_fallback')}
                     </span>
                     {'price' in ev && ev.price !== undefined && (
                       <span className="font-mono" style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -684,7 +666,7 @@ export const TimeTravelPage: React.FC<TimeTravelPageProps> = ({ onOpenWikiArticl
                 <div style={styles.compCardTop}>
                   <div style={styles.compCategoryBadge} data-category={comp.category}>
                     {getCategoryIcon(comp.category, comp.name)}
-                    <span>{COMPONENT_CATEGORY_LABELS[comp.category] || comp.category}</span>
+                    <span>{getCategoryLabel(comp.category, t)}</span>
                   </div>
                   <span style={styles.statusInstalledBadge}>{t('status_installed')}</span>
                 </div>

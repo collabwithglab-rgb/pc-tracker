@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Modal } from '../common/Modal';
-import { Component, COMPONENT_STATUS_LABELS, COMPONENT_CATEGORY_LABELS } from '../../types';
+import { Component, COMPONENT_STATUS_LABELS } from '../../types';
 import { usePCStore } from '../../store';
-import { useI18n } from '../../locales';
+import { useI18n, getCategoryLabel } from '../../locales';
 import { DollarSign, AlertCircle, Info, TrendingUp } from 'lucide-react';
 
 export interface SaleFormProps {
@@ -155,7 +155,7 @@ export const SaleForm: React.FC<SaleFormProps> = ({
                 fontWeight: 600,
               }}
             >
-              {COMPONENT_CATEGORY_LABELS[preSelectedComponent.category]}
+              {getCategoryLabel(preSelectedComponent.category, t)}
             </span>
           </div>
         ) : sellableComponents.length === 0 ? (

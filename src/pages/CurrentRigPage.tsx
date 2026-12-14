@@ -4,7 +4,6 @@ import { formatDate } from '../utils';
 import {
   Component,
   ComponentCategory,
-  COMPONENT_CATEGORY_LABELS,
   InstallEvent,
 } from '../types';
 import {
@@ -24,7 +23,7 @@ import { CheckpointModal } from '../components/checkpoint';
 import { PowerBudgetCard } from '../components/power';
 import { ComponentIcon } from '../components/common/ComponentIcon';
 import { computeRigPowerBudgetFromInstalled } from '../domain';
-import { useTranslation, TranslationKey } from '../locales';
+import { useTranslation, TranslationKey, getCategoryLabel } from '../locales';
 
 interface CurrentRigPageProps {
   onSelectComponent: (componentId: string) => void;
@@ -39,34 +38,34 @@ interface CurrentRigPageProps {
 
 interface CategoryGroup {
   id: string;
-  title: string;
-  description: string;
+  titleKey: TranslationKey;
+  descKey: TranslationKey;
   categories: ComponentCategory[];
 }
 
 const CATEGORY_GROUPS: CategoryGroup[] = [
   {
     id: 'core',
-    title: 'Piattaforma Core',
-    description: 'Processore, scheda madre, memoria RAM e scheda video',
+    titleKey: 'current_rig_group_core_title',
+    descKey: 'current_rig_group_core_desc',
     categories: ['cpu', 'motherboard', 'ram', 'gpu'],
   },
   {
     id: 'storage_cooling',
-    title: 'Storage & Raffreddamento',
-    description: 'SSD NVMe, unità secondarie e dissipazione termica',
+    titleKey: 'current_rig_group_storage_cooling_title',
+    descKey: 'current_rig_group_storage_cooling_desc',
     categories: ['storage', 'cooling'],
   },
   {
     id: 'power_chassis',
-    title: 'Alimentazione & Chassis',
-    description: 'Alimentatore con certificazione energetica e case',
+    titleKey: 'current_rig_group_power_chassis_title',
+    descKey: 'current_rig_group_power_chassis_desc',
     categories: ['psu', 'case'],
   },
   {
     id: 'peripherals',
-    title: 'Postazione & Periferiche',
-    description: 'Monitor, periferiche di input e accessori',
+    titleKey: 'current_rig_group_peripherals_title',
+    descKey: 'current_rig_group_peripherals_desc',
     categories: ['monitor', 'peripherals', 'accessories', 'other'],
   },
 ];
@@ -335,8 +334,8 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
           return null;
         }
 
-        const groupTitle = t(`current_rig_group_${group.id}_title` as TranslationKey) || group.title;
-        const groupDesc = t(`current_rig_group_${group.id}_desc` as TranslationKey) || group.description;
+        const groupTitle = t(group.titleKey);
+        const groupDesc = t(group.descKey);
 
         return (
           <section
@@ -381,9 +380,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
               <div style={styles.categoriesGrid}>
                 {/* 1. Componenti Montati */}
                 {groupInstalled.map((item) => {
-                  const catKey = `category_${item.component.category}` as TranslationKey;
-                  const categoryLabel =
-                    t(catKey) || COMPONENT_CATEGORY_LABELS[item.component.category] || item.component.category;
+                  const categoryLabel = getCategoryLabel(item.component.category, t);
 
                   return (
                     <div
@@ -396,7 +393,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') onSelectComponent(item.component.id);
                       }}
-                      title={`Visualizza dettaglio di ${item.component.name}`}
+                      title={t('dashboard_view_detail_title', { name: item.component.name })}
                       aria-label={`${item.component.name}, ${categoryLabel}, ${t('status_in_use')}`}
                     >
                       <div style={styles.cardTop}>
@@ -478,8 +475,7 @@ export const CurrentRigPage: React.FC<CurrentRigPageProps> = ({
 
                 {/* 2. Slot Essenziali Non Occupati (Strip compatto e ordinato, zero card giganti) */}
                 {visibleMissingCategories.map((category) => {
-                  const catKey = `category_${category}` as TranslationKey;
-                  const categoryLabel = t(catKey) || COMPONENT_CATEGORY_LABELS[category];
+                  const categoryLabel = getCategoryLabel(category, t);
                   return (
                     <div key={`empty-${category}`} className="compact-empty-slot" style={styles.compactEmptySlot}>
                       <div style={styles.compactEmptyLeft}>

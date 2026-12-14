@@ -538,7 +538,7 @@ export const AppShell: React.FC = () => {
     setIsUpdatePromptOpen(false);
     showNotification(
       'success',
-      `Versione v${version} saltata per l'avvio automatico. Potrai comunque aggiornare in ogni momento da Impostazioni.`
+      t('appshell_update_skipped', { version })
     );
   };
 
@@ -985,7 +985,7 @@ export const AppShell: React.FC = () => {
         onConfirmSave={() => {
           setIsPostUpgradeCheckpointModalOpen(true);
         }}
-        upgradeTitle="Nuova Generazione Hardware"
+        upgradeTitle={t('appshell_checkpoint_default_upgrade_generic')}
       />
 
       {/* Modale Checkpoint Post-Upgrade */}
@@ -995,7 +995,11 @@ export const AppShell: React.FC = () => {
           setIsPostUpgradeCheckpointModalOpen(false);
           setCompletedUpgrade(null);
         }}
-        initialName={completedUpgrade ? `Upgrade generazionale (${completedUpgrade.date})` : 'Nuova Generazione Hardware'}
+        initialName={
+          completedUpgrade
+            ? t('appshell_checkpoint_default_upgrade_dated', { date: completedUpgrade.date })
+            : t('appshell_checkpoint_default_upgrade_generic')
+        }
         position={completedUpgrade ? { date: completedUpgrade.date, boundary: 'end_of_day' } : undefined}
         relatedUpgradeId={completedUpgrade?.id}
         trigger="suggested_upgrade"
@@ -1102,7 +1106,7 @@ export const AppShell: React.FC = () => {
       <CheckpointModal
         isOpen={isManualCheckpointOpen}
         onClose={() => setIsManualCheckpointOpen(false)}
-        initialName="Checkpoint Manuale"
+        initialName={t('appshell_checkpoint_default_manual')}
         trigger="manual"
       />
 

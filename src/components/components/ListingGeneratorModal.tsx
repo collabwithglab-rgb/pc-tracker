@@ -4,7 +4,6 @@ import {
   Component,
   ComponentComputedState,
   ComponentEvent,
-  COMPONENT_CATEGORY_LABELS,
   WarrantyInfo,
   ListingOptions,
   MarketplacePlatform,
@@ -24,7 +23,7 @@ import {
   RotateCcw,
   Sliders,
 } from 'lucide-react';
-import { useTranslation } from '../../locales';
+import { useTranslation, getCategoryLabel } from '../../locales';
 
 export interface ListingGeneratorModalProps {
   isOpen: boolean;
@@ -181,7 +180,7 @@ export const ListingGeneratorModal: React.FC<ListingGeneratorModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={`🏷️ ${t('listing_gen_title')}`}
-      subtitle={`${component.name} • ${COMPONENT_CATEGORY_LABELS[component.category]}`}
+      subtitle={`${component.name} • ${getCategoryLabel(component.category, t)}`}
       maxWidth="900px"
     >
       <div className="listing-modal-container">

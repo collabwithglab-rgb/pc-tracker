@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePCStore } from '../store';
 import {
-  COMPONENT_CATEGORY_LABELS,
   COMPONENT_STATUS_LABELS,
   UNINSTALL_REASON_LABELS,
   EVENT_TYPE_LABELS,
@@ -12,9 +11,6 @@ import {
   NavSection,
   MaintenanceEntry,
   TuningProfile,
-  MAINTENANCE_TYPE_LABELS,
-  TUNING_TYPE_LABELS,
-  TUNING_STABILITY_LABELS,
 } from '../types';
 import {
   canDeleteEvent,
@@ -31,7 +27,14 @@ import { EventEditModal, ReceiptVaultModal, ListingGeneratorModal } from '../com
 import { MaintenanceEntryModal, TuningProfileModal, BiosParameterCardModal } from '../components/maintenance';
 import { HardwareIconBadge } from '../components/common/ComponentIcon';
 import { ConfirmModal } from '../components/common/ConfirmModal';
-import { useI18n, TranslationKey } from '../locales';
+import {
+  useI18n,
+  TranslationKey,
+  getCategoryLabel as resolveCategoryLabel,
+  getMaintenanceTypeLabel,
+  getTuningTypeLabel,
+  getTuningStabilityLabel,
+} from '../locales';
 import {
   ArrowLeft,
   Edit2,
@@ -68,21 +71,6 @@ const COMPONENT_STATUS_KEYS: Record<string, TranslationKey> = {
   SOLD: 'status_sold',
   GIFTED: 'status_gifted',
   DISPOSED: 'status_disposed',
-};
-
-const COMPONENT_CATEGORY_KEYS: Record<ComponentCategory, TranslationKey> = {
-  cpu: 'category_cpu',
-  gpu: 'category_gpu',
-  motherboard: 'category_motherboard',
-  ram: 'category_ram',
-  storage: 'category_storage',
-  psu: 'category_psu',
-  case: 'category_case',
-  cooling: 'category_cooling',
-  monitor: 'category_monitor',
-  peripherals: 'category_peripherals',
-  accessories: 'category_accessories',
-  other: 'category_other',
 };
 
 const UNINSTALL_REASON_KEYS: Record<string, TranslationKey> = {
@@ -238,8 +226,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
   };
 
   const getCategoryLabel = (category: ComponentCategory) => {
-    const key = COMPONENT_CATEGORY_KEYS[category];
-    return key ? t(key) : COMPONENT_CATEGORY_LABELS[category] || category;
+    return resolveCategoryLabel(category, t);
   };
 
   const componentMaintenance = React.useMemo(() => {
@@ -1411,7 +1398,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '340px', overflowY: 'auto' }}>
               {componentMaintenance.map((m) => {
                 const typeBadgeClass = getMaintenanceTypeBadgeClass(m.type);
-                const typeLabel = MAINTENANCE_TYPE_LABELS[m.type] || m.type;
+                const typeLabel = getMaintenanceTypeLabel(m.type, t);
 
                 return (
                   <div
@@ -1515,8 +1502,8 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '340px', overflowY: 'auto' }}>
               {componentTuning.map((p) => {
                 const stabBadge = getTuningStabilityBadgeClass(p.stability);
-                const typeLabel = TUNING_TYPE_LABELS[p.type] || p.type;
-                const stabLabel = TUNING_STABILITY_LABELS[p.stability] || p.stability;
+                const typeLabel = getTuningTypeLabel(p.type, t);
+                const stabLabel = getTuningStabilityLabel(p.stability, t);
                 const paramEntries = Object.entries(p.parameters || {});
 
                 return (

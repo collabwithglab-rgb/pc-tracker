@@ -3,14 +3,13 @@ import { Modal } from '../common/Modal';
 import {
   Component,
   ComponentCategory,
-  COMPONENT_CATEGORY_LABELS,
   ALLOWED_RECEIPT_MIME_TYPES,
   MAX_RECEIPT_FILE_SIZE_BYTES,
 } from '../../types';
 import { VALID_CATEGORIES } from '../../domain/validators';
 import { WARRANTY_PRESETS, calculateExpiryDateFromPreset } from '../../domain/warrantyEngine';
 import { usePCStore, InitialPurchaseInput } from '../../store';
-import { useI18n } from '../../locales';
+import { useI18n, getCategoryLabel } from '../../locales';
 import { AlertCircle, Plus, Check, ShieldCheck, Upload, FileText, X } from 'lucide-react';
 
 export interface ComponentFormProps {
@@ -26,7 +25,7 @@ export const ComponentForm: React.FC<ComponentFormProps> = ({
   onSuccess,
   onBack,
 }) => {
-  const { createComponentWithOptionalPurchase, updateComponent } = usePCStore();
+  const { createComponentWithOptionalPurchase, updateComponent, showNotification } = usePCStore();
   const { t, currentCurrencySymbol } = useI18n();
   const isEditing = Boolean(componentToEdit);
 
@@ -196,7 +195,7 @@ export const ComponentForm: React.FC<ComponentFormProps> = ({
           >
             {VALID_CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
-                {COMPONENT_CATEGORY_LABELS[cat]}
+                {getCategoryLabel(cat, t)}
               </option>
             ))}
           </select>
@@ -427,11 +426,11 @@ export const ComponentForm: React.FC<ComponentFormProps> = ({
                         const file = e.target.files?.[0];
                         if (!file) return;
                         if (file.size > MAX_RECEIPT_FILE_SIZE_BYTES) {
-                          alert(t('modal_comp_receipt_err_size'));
+                          showNotification('error', t('modal_comp_receipt_err_size'));
                           return;
                         }
                         if (!ALLOWED_RECEIPT_MIME_TYPES.includes(file.type as any)) {
-                          alert(t('modal_comp_receipt_err_format'));
+                          showNotification('error', t('modal_comp_receipt_err_format'));
                           return;
                         }
                         const reader = new FileReader();

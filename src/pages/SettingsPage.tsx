@@ -79,48 +79,17 @@ interface AccentPaletteConfig {
   id: AccentColorPreference;
   name: string;
   color: string;
-  tagline: string;
+  taglineKey: TranslationKey;
   isDefault?: boolean;
 }
 
 const ACCENT_PALETTES: AccentPaletteConfig[] = [
-  {
-    id: 'cyan',
-    name: 'Electric Cyan',
-    color: '#38bdf8',
-    tagline: 'Freddo, tecnico e luminoso. Il look distintivo originale di PC Tracker.',
-    isDefault: true,
-  },
-  {
-    id: 'arctic',
-    name: 'Arctic Blue',
-    color: '#60a5fa',
-    tagline: 'Blu glaciale profondo, sobrio ed equilibrato.',
-  },
-  {
-    id: 'violet',
-    name: 'Nebula Violet',
-    color: '#c084fc',
-    tagline: 'Viola cosmico raffinato ad alta visibilità, estetica cyberpunk elegante.',
-  },
-  {
-    id: 'emerald',
-    name: 'Emerald Matrix',
-    color: '#10b981',
-    tagline: 'Verde ottico pulito, ispirato all’hardware industriale.',
-  },
-  {
-    id: 'amber',
-    name: 'Cyber Amber',
-    color: '#f59e0b',
-    tagline: 'Ambra caldo, display analogici e retro-tech ad alto contrasto.',
-  },
-  {
-    id: 'crimson',
-    name: 'Crimson Red',
-    color: '#fb7185',
-    tagline: 'Rosso corsaro ad alta energia, enthusiast setup reattivo.',
-  },
+  { id: 'cyan', name: 'Electric Cyan', color: '#38bdf8', taglineKey: 'settings_accent_cyan_tagline', isDefault: true },
+  { id: 'arctic', name: 'Arctic Blue', color: '#60a5fa', taglineKey: 'settings_accent_arctic_tagline' },
+  { id: 'violet', name: 'Nebula Violet', color: '#c084fc', taglineKey: 'settings_accent_violet_tagline' },
+  { id: 'emerald', name: 'Emerald Matrix', color: '#10b981', taglineKey: 'settings_accent_emerald_tagline' },
+  { id: 'amber', name: 'Cyber Amber', color: '#f59e0b', taglineKey: 'settings_accent_amber_tagline' },
+  { id: 'crimson', name: 'Crimson Red', color: '#fb7185', taglineKey: 'settings_accent_crimson_tagline' },
 ];
 
 interface EnvironmentThemeConfig {
@@ -128,55 +97,24 @@ interface EnvironmentThemeConfig {
   name: string;
   bgApp: string;
   bgSurface: string;
-  tagline: string;
+  taglineKey: TranslationKey;
   isDefault?: boolean;
 }
 
 const ENVIRONMENT_PRESETS: EnvironmentThemeConfig[] = [
-  {
-    id: 'obsidian',
-    name: 'Obsidian',
-    bgApp: '#080c14',
-    bgSurface: '#0f1626',
-    tagline: 'Nero titanio profondo. L’ambiente originale e distintivo di PC Tracker.',
-    isDefault: true,
-  },
-  {
-    id: 'graphite',
-    name: 'Graphite',
-    bgApp: '#0c0d10',
-    bgSurface: '#14161d',
-    tagline: 'Antracite neutro opaco. Sobrio ed essenziale, senza dominanti cromatiche.',
-  },
-  {
-    id: 'slate',
-    name: 'Slate',
-    bgApp: '#090d13',
-    bgSurface: '#101721',
-    tagline: 'Ardesia industriale fredda. Bilanciamento tra contrasto e comfort visivo.',
-  },
-  {
-    id: 'midnight',
-    name: 'Midnight',
-    bgApp: '#050811',
-    bgSurface: '#0c1222',
-    tagline: 'Blu notte abissale. Toni scuri rilassanti ad alto contrasto per lunghe sessioni.',
-  },
-  {
-    id: 'carbon',
-    name: 'Carbon',
-    bgApp: '#070707',
-    bgSurface: '#111111',
-    tagline: 'Carbone OLED pitch black ad altissimo contrasto per display scuri assoluti.',
-  },
+  { id: 'obsidian', name: 'Obsidian', bgApp: '#080c14', bgSurface: '#0f1626', taglineKey: 'settings_env_obsidian_tagline', isDefault: true },
+  { id: 'graphite', name: 'Graphite', bgApp: '#0c0d10', bgSurface: '#14161d', taglineKey: 'settings_env_graphite_tagline' },
+  { id: 'slate', name: 'Slate', bgApp: '#090d13', bgSurface: '#101721', taglineKey: 'settings_env_slate_tagline' },
+  { id: 'midnight', name: 'Midnight', bgApp: '#050811', bgSurface: '#0c1222', taglineKey: 'settings_env_midnight_tagline' },
+  { id: 'carbon', name: 'Carbon', bgApp: '#070707', bgSurface: '#111111', taglineKey: 'settings_env_carbon_tagline' },
 ];
 
 interface TypographyPresetConfig {
   id: TypographyPresetPreference;
   title: string;
   subtitle: string;
-  fontStack: string;
-  description: string;
+  fontStackKey: TranslationKey;
+  descriptionKey: TranslationKey;
   sampleText: string;
   isDefault?: boolean;
 }
@@ -186,26 +124,26 @@ const TYPOGRAPHY_PRESETS: TypographyPresetConfig[] = [
     id: 'default',
     title: 'Enthusiast Hybrid',
     subtitle: 'Outfit + Inter + JetBrains Mono',
-    fontStack: 'Outfit (Titoli) • Inter (Testo) • JetBrains Mono (Dati)',
-    description: 'Titoli geometrici ad alto impatto con corpo ad elevata leggibilità. L’identità visiva originale di PC Tracker.',
-    sampleText: 'PC Tracker • RTX 4090 • €1.890,00',
+    fontStackKey: 'settings_typo_default_fontstack',
+    descriptionKey: 'settings_typo_default_desc',
+    sampleText: 'PC Tracker • RTX 4090 • 1.890,00',
     isDefault: true,
   },
   {
     id: 'minimal',
     title: 'Minimal Clean',
     subtitle: 'Inter + Inter + JetBrains Mono',
-    fontStack: 'Inter (Titoli & Testo) • JetBrains Mono (Dati)',
-    description: 'Titoli e testo unificati in un solo font neo-grotesco neutro. Massima sobrietà, pulizia e compattezza visiva.',
-    sampleText: 'PC Tracker • RTX 4090 • €1.890,00',
+    fontStackKey: 'settings_typo_minimal_fontstack',
+    descriptionKey: 'settings_typo_minimal_desc',
+    sampleText: 'PC Tracker • RTX 4090 • 1.890,00',
   },
   {
     id: 'system',
     title: 'System Native',
     subtitle: 'System UI + System Monospace',
-    fontStack: 'Segoe UI / Apple SF / Roboto • System Mono',
-    description: '100% font nativi del sistema operativo. Zero latenza, zero overhead, compatibilità desktop ottimale.',
-    sampleText: 'PC Tracker • RTX 4090 • €1.890,00',
+    fontStackKey: 'settings_typo_system_fontstack',
+    descriptionKey: 'settings_typo_system_desc',
+    sampleText: 'PC Tracker • RTX 4090 • 1.890,00',
   },
 ];
 
@@ -2164,7 +2102,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                         <span style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>{t('settings_badge_default')}</span>
                       )}
                     </div>
-                    <p className="settings-option-desc">{t(`settings_accent_${preset.id}_tagline` as any) || preset.tagline}</p>
+                    <p className="settings-option-desc">{t(preset.taglineKey)}</p>
                   </button>
                 );
               })}
@@ -2208,7 +2146,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                         <span style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>{t('settings_badge_default')}</span>
                       )}
                     </div>
-                    <p className="settings-option-desc">{t(`settings_env_${preset.id}_tagline` as any) || preset.tagline}</p>
+                    <p className="settings-option-desc">{t(preset.taglineKey)}</p>
                   </button>
                 );
               })}
@@ -2247,9 +2185,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       )}
                     </div>
                     <div style={{ fontSize: '11.5px', color: 'var(--accent-primary)', fontWeight: 500 }}>
-                      {t(`settings_typo_${preset.id}_fontstack` as any) || preset.fontStack}
+                      {t(preset.fontStackKey)}
                     </div>
-                    <p className="settings-option-desc">{t(`settings_typo_${preset.id}_desc` as any) || preset.description}</p>
+                    <p className="settings-option-desc">{t(preset.descriptionKey)}</p>
                     <div
                       style={{
                         padding: '6px 10px',

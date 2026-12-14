@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { usePCStore } from '../../store';
 import {
-  COMPONENT_CATEGORY_LABELS,
   ComponentDiffStatus,
 } from '../../types';
 import {
@@ -21,7 +20,7 @@ import {
   Package,
   X,
 } from 'lucide-react';
-import { useTranslation } from '../../locales';
+import { useTranslation, getCategoryLabel } from '../../locales';
 
 interface RigComparisonModalProps {
   isOpen: boolean;
@@ -439,7 +438,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
           ) : (
             <div style={styles.diffTable}>
               {filteredEntries.map((entry, idx) => {
-                const catLabel = COMPONENT_CATEGORY_LABELS[entry.category] || entry.category;
+                const catLabel = getCategoryLabel(entry.category, t);
 
                 return (
                   <div key={`entry-${idx}`} className="card" style={styles.diffRow}>

@@ -284,7 +284,7 @@ export const MovementSelectorModal: React.FC<MovementSelectorModalProps> = ({
               }}
             >
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                Dubbi su quale movimento registrare?
+                {t('movement_wiki_prompt')}
               </span>
               <button
                 type="button"
@@ -307,7 +307,7 @@ export const MovementSelectorModal: React.FC<MovementSelectorModalProps> = ({
                 }}
               >
                 <BookOpen size={13} />
-                <span>Guida Movimenti & Ciclo di Vita</span>
+                <span>{t('movement_wiki_link')}</span>
               </button>
             </div>
           )}

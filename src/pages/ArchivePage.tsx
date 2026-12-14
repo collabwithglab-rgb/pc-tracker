@@ -4,8 +4,6 @@ import {
   Component,
   ComponentStatus,
   ComponentCategory,
-  COMPONENT_CATEGORY_LABELS,
-  COMPONENT_STATUS_LABELS,
   ArchiveViewPreference,
   ArchiveSortPreference,
 } from '../types';
@@ -15,7 +13,7 @@ import {
   sortComponentsForArchive,
 } from '../domain/archiveEngine';
 import { ComponentIcon } from '../components/common/ComponentIcon';
-import { useI18n, TranslationKey } from '../locales';
+import { useI18n, getCategoryLabel as resolveCategoryLabel, getComponentStatusLabel as resolveStatusLabel } from '../locales';
 import {
   Plus,
   Search,
@@ -35,28 +33,6 @@ import {
   BookOpen,
 } from 'lucide-react';
 
-const COMPONENT_STATUS_KEYS: Record<ComponentStatus, TranslationKey> = {
-  IN_USE: 'status_in_use',
-  IN_STORAGE: 'status_in_storage',
-  SOLD: 'status_sold',
-  GIFTED: 'status_gifted',
-  DISPOSED: 'status_disposed',
-};
-
-const COMPONENT_CATEGORY_KEYS: Record<ComponentCategory, TranslationKey> = {
-  cpu: 'category_cpu',
-  gpu: 'category_gpu',
-  motherboard: 'category_motherboard',
-  ram: 'category_ram',
-  storage: 'category_storage',
-  psu: 'category_psu',
-  case: 'category_case',
-  cooling: 'category_cooling',
-  monitor: 'category_monitor',
-  peripherals: 'category_peripherals',
-  accessories: 'category_accessories',
-  other: 'category_other',
-};
 
 interface ArchivePageProps {
   onSelectComponent: (componentId: string) => void;
@@ -186,15 +162,9 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({
     setSelectedWarranty('all');
   };
 
-  const getStatusLabel = (status: ComponentStatus) => {
-    const key = COMPONENT_STATUS_KEYS[status];
-    return key ? t(key) : COMPONENT_STATUS_LABELS[status] || status;
-  };
+  const getStatusLabel = (status: ComponentStatus) => resolveStatusLabel(status, t);
 
-  const getCategoryLabel = (category: ComponentCategory) => {
-    const key = COMPONENT_CATEGORY_KEYS[category];
-    return key ? t(key) : COMPONENT_CATEGORY_LABELS[category] || category;
-  };
+  const getCategoryLabel = (category: ComponentCategory) => resolveCategoryLabel(category, t);
 
   if (isLoading) {
     return <div style={{ padding: '32px', color: 'var(--text-secondary)' }}>{t('archive_loading')}</div>;

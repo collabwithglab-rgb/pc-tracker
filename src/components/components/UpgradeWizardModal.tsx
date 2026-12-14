@@ -3,12 +3,11 @@ import { Modal } from '../common/Modal';
 import {
   Component,
   ComponentCategory,
-  COMPONENT_CATEGORY_LABELS,
   COMPONENT_STATUS_LABELS,
   Upgrade,
 } from '../../types';
 import { usePCStore } from '../../store';
-import { useTranslation } from '../../locales';
+import { useTranslation, getCategoryLabel } from '../../locales';
 import { formatDate as formatWithSettings } from '../../utils';
 import { VALID_CATEGORIES } from '../../domain/validators';
 import {
@@ -428,7 +427,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span className="category-chip">
-                    {COMPONENT_CATEGORY_LABELS[selectedOldComp.category]}
+                    {getCategoryLabel(selectedOldComp.category, t)}
                   </span>
                   {oldCompComputed && (
                     <span
@@ -566,7 +565,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                     <option value="">-- {t('upgrade_step_2_select_stored')} --</option>
                     {availableStoredComponents.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name} ({c.brand}) — [{COMPONENT_CATEGORY_LABELS[c.category]}]
+                        {c.name} ({c.brand}) — [{getCategoryLabel(c.category, t)}]
                       </option>
                     ))}
                   </select>
@@ -599,7 +598,7 @@ export const UpgradeWizardModal: React.FC<UpgradeWizardModalProps> = ({
                     >
                       {VALID_CATEGORIES.map((cat) => (
                         <option key={cat} value={cat}>
-                          {COMPONENT_CATEGORY_LABELS[cat]}
+                          {getCategoryLabel(cat, t)}
                         </option>
                       ))}
                     </select>

@@ -3,13 +3,12 @@ import { usePCStore } from '../store';
 import { formatDate } from '../utils';
 import {
   Component,
-  COMPONENT_CATEGORY_LABELS,
   SaleEvent,
   MarketplaceTab,
   VALID_MARKETPLACE_TABS,
 } from '../types';
 import { formatUsageDuration } from '../domain';
-import { useTranslation } from '../locales';
+import { useTranslation, getCategoryLabel } from '../locales';
 import {
   DollarSign,
   Package,
@@ -223,7 +222,7 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                     <div style={styles.itemTop}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span className="category-chip">
-                          {COMPONENT_CATEGORY_LABELS[comp.category]}
+                          {getCategoryLabel(comp.category, t)}
                         </span>
                         <span className="badge badge-in-storage">{t('stats_status_storage')}</span>
                       </div>
@@ -359,7 +358,7 @@ export const MarketplacePage: React.FC<MarketplacePageProps> = ({
                     <div style={styles.itemTop}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span className="category-chip">
-                          {COMPONENT_CATEGORY_LABELS[comp.category]}
+                          {getCategoryLabel(comp.category, t)}
                         </span>
                         <span className="badge badge-sold">{t('stats_status_sold')}</span>
                       </div>

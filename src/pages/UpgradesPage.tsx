@@ -1,12 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { usePCStore } from '../store';
-import {
-  COMPONENT_CATEGORY_LABELS,
-  COMPONENT_STATUS_LABELS,
-  ComponentCategory,
-} from '../types';
+import { ComponentCategory, ComponentStatus } from '../types';
 import { computeUpgradeSummary } from '../domain/upgradeEngine';
-import { useI18n, TranslationKey } from '../locales';
+import { useI18n, getCategoryLabel as resolveCategoryLabel, getComponentStatusLabel as resolveStatusLabel } from '../locales';
 import {
   ArrowRight,
   Calendar,
@@ -21,28 +17,6 @@ import {
   BookOpen,
 } from 'lucide-react';
 
-const COMPONENT_CATEGORY_KEYS: Record<ComponentCategory, TranslationKey> = {
-  cpu: 'category_cpu',
-  gpu: 'category_gpu',
-  motherboard: 'category_motherboard',
-  ram: 'category_ram',
-  storage: 'category_storage',
-  psu: 'category_psu',
-  case: 'category_case',
-  cooling: 'category_cooling',
-  monitor: 'category_monitor',
-  peripherals: 'category_peripherals',
-  accessories: 'category_accessories',
-  other: 'category_other',
-};
-
-const COMPONENT_STATUS_KEYS: Record<string, TranslationKey> = {
-  IN_USE: 'status_in_use',
-  IN_STORAGE: 'status_in_storage',
-  SOLD: 'status_sold',
-  GIFTED: 'status_gifted',
-  DISPOSED: 'status_disposed',
-};
 
 interface UpgradesPageProps {
   onSelectComponent?: (id: string) => void;
@@ -116,15 +90,9 @@ export const UpgradesPage: React.FC<UpgradesPageProps> = ({
     });
   }, [computedUpgrades, searchQuery, selectedCategory]);
 
-  const getCategoryLabel = (cat: ComponentCategory) => {
-    const key = COMPONENT_CATEGORY_KEYS[cat];
-    return key ? t(key) : COMPONENT_CATEGORY_LABELS[cat] || cat;
-  };
+  const getCategoryLabel = (cat: ComponentCategory) => resolveCategoryLabel(cat, t);
 
-  const getStatusLabel = (status: string) => {
-    const key = COMPONENT_STATUS_KEYS[status];
-    return key ? t(key) : COMPONENT_STATUS_LABELS[status as keyof typeof COMPONENT_STATUS_LABELS] || status;
-  };
+  const getStatusLabel = (status: ComponentStatus) => resolveStatusLabel(status, t);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>

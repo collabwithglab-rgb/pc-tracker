@@ -646,8 +646,9 @@ export const WikiPage: React.FC<WikiPageProps> = ({
                           <span>{t('wiki_pro_tip')}</span>
                         </div>
                         {article.tips.map((tip, idx) => (
-                          <p key={idx} className="wiki-tip-item">
-                            💡 {renderHighlighted(tip)}
+                          <p key={idx} className="wiki-tip-item" style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                            <Lightbulb size={14} style={{ color: 'var(--accent-amber)', flexShrink: 0, marginTop: '3px' }} />
+                            <span>{renderHighlighted(tip)}</span>
                           </p>
                         ))}
                       </div>
@@ -663,7 +664,7 @@ export const WikiPage: React.FC<WikiPageProps> = ({
                             type="button"
                             className="wiki-action-btn micro-press"
                             onClick={() => handleActionClick(link)}
-                            title={`Vai a ${link.label}`}
+                            title={t('wiki_go_to', { label: link.label })}
                           >
                             {renderActionIcon(link.iconName)}
                             <span>{link.label}</span>
