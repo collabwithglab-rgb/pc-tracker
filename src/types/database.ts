@@ -66,8 +66,9 @@ export interface AppSettings {
   reminderInteractions?: Record<string, ReminderInteraction>;
   maintenanceRoutines?: MaintenanceRoutine[];
 
-  // Local AI Workspace folder path (Coding Agent Bridge)
+  // Local AI Workspace folder path & Live MCP Bridge (Coding Agent Bridge)
   aiWorkspacePath?: string;
+  mcpBridgeEnabled?: boolean; // default: true
 
   // Retrocompatibilità
   customCategories?: string[];

@@ -7870,6 +7870,98 @@ html[data-ui-mode="overview"] .app-main-content {
   color: var(--text-secondary);
 }
 
+@media (max-width: 640px) {
+  .ai-hub-tabs {
+    flex-wrap: wrap;
+  }
+}
+
+.ai-mcp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-app);
+  color: var(--text-secondary);
+}
+
+.ai-mcp-status-pill.is-online {
+  color: var(--accent-emerald);
+  border-color: rgba(16, 185, 129, 0.32);
+  background-color: rgba(16, 185, 129, 0.08);
+}
+
+.ai-mcp-status-pill.is-offline {
+  color: var(--accent-amber);
+  border-color: rgba(245, 158, 11, 0.32);
+  background-color: rgba(245, 158, 11, 0.08);
+}
+
+.ai-mcp-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.ai-mcp-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.ai-mcp-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .ai-mcp-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ai-mcp-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ai-mcp-queue-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background-color: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.ai-mcp-queue-row.is-action {
+  align-items: flex-start;
+}
+
+.ai-mcp-action-reason {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
 /* ==========================================================================
    DASHBOARD CHARTS & STORYTELLING VISUALIZATIONS (PURE SVG, ANTI AI-SLOP)
    ========================================================================== */

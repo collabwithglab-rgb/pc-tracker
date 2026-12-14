@@ -257,3 +257,108 @@ export interface AiInboxPatchFile {
   filePath: string;
   content: string;
 }
+
+export type McpWindowsActionId =
+  | 'run_ssd_trim'
+  | 'clean_gpu_shader_cache'
+  | 'verify_system_files'
+  | 'check_disk_readonly'
+  | 'create_restore_point'
+  | 'clean_component_store'
+  | 'enable_ultimate_performance'
+  | 'empty_recycle_bin'
+  | 'set_hibernate_enabled'
+  | 'open_disk_cleanup'
+  | 'open_display_settings'
+  | 'open_sound_settings'
+  | 'open_startup_settings'
+  | 'reboot_to_uefi';
+
+export interface McpBridgeStatus {
+  supported: boolean;
+  enabled: boolean;
+  listening: boolean;
+  pipeName: string;
+  executablePath: string;
+  serverName: string;
+  serverVersion: string;
+  pendingProposalsCount: number;
+  pendingActionsCount: number;
+  totalRequestsServed: number;
+  lastRequestAt?: string | null;
+  lastError?: string | null;
+  rigStateSynced: boolean;
+}
+
+export interface McpPendingPatchProposal {
+  proposalId: string;
+  receivedAt: string;
+  agentName?: string | null;
+  summary?: string | null;
+  patchJson: string;
+}
+
+export interface McpPendingWindowsAction {
+  actionProposalId: string;
+  receivedAt: string;
+  agentName?: string | null;
+  action: McpWindowsActionId | string;
+  reason: string;
+  driveLetter?: string | null;
+  description?: string | null;
+  enabled?: boolean | null;
+  requiresElevation: boolean;
+}
+
+export interface McpPendingProposalsBundle {
+  patches: McpPendingPatchProposal[];
+  windowsActions: McpPendingWindowsAction[];
+}
+
+export interface McpSyncedComponent {
+  id: string;
+  category: string;
+  brand: string;
+  name: string;
+  model: string;
+  status: string;
+  slotOrLocation?: string;
+  purchaseDate?: string;
+  purchasePrice?: number;
+  powerRating?: number;
+  notes?: string;
+  events?: Array<{
+    id: string;
+    type: string;
+    date: string;
+    price?: number;
+    amount?: number;
+    slotOrLocation?: string;
+    reason?: string;
+    store?: string;
+    platform?: string;
+    warrantyExpiryDate?: string;
+  }>;
+}
+
+export interface McpSyncedRigState {
+  exportedAt: string;
+  rig: Record<string, unknown>;
+  financialSummary?: Record<string, unknown>;
+  components: McpSyncedComponent[];
+  upgradesCount: number;
+  recentMaintenance: Array<Record<string, unknown>>;
+  maintenanceRoutines: Array<Record<string, unknown>>;
+  tuningProfiles: Array<Record<string, unknown>>;
+  healthSummary?: Record<string, unknown> | null;
+}
+
+export interface McpClientConfigBundle {
+  agent: CodingAgentTarget;
+  displayName: string;
+  configPathHint: string;
+  format: 'json' | 'toml';
+  snippet: string;
+  standardJsonSnippet: string;
+  cliCommand?: string;
+}

@@ -13,6 +13,7 @@ import {
 import { APP_VERSION } from '../../services/updaterService';
 import { isDesktopApp } from '../../services/desktopService';
 import { useI18n, getBcp47 } from '../../locales';
+import type { AiAssistantTab } from '../ai';
 import { SettingsUpdateState } from './SettingsOverviewView';
 
 interface SettingsDetailedBackupTabProps {
@@ -27,7 +28,9 @@ interface SettingsDetailedBackupTabProps {
   onInstallUpdate: () => Promise<void>;
   onOpenWikiArticle?: (articleId: string) => void;
   onOpenWhatsNew?: () => void;
-  onOpenAiAssistant?: () => void;
+  onOpenAiAssistant?: (tab?: AiAssistantTab) => void;
+  mcpBridgeEnabled?: boolean;
+  onToggleMcpBridge?: (enabled: boolean) => Promise<void>;
 }
 
 export const SettingsDetailedBackupTab: React.FC<SettingsDetailedBackupTabProps> = ({
@@ -43,6 +46,8 @@ export const SettingsDetailedBackupTab: React.FC<SettingsDetailedBackupTabProps>
   onOpenWikiArticle,
   onOpenWhatsNew,
   onOpenAiAssistant,
+  mcpBridgeEnabled = true,
+  onToggleMcpBridge,
 }) => {
   const { t, currentLocale } = useI18n();
 
@@ -143,16 +148,48 @@ export const SettingsDetailedBackupTab: React.FC<SettingsDetailedBackupTabProps>
               </h2>
               <p className="settings-group-desc">{t('ai_settings_desc')}</p>
             </div>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '14px' }}>
-              <button
-                type="button"
-                onClick={onOpenAiAssistant}
-                className="btn btn-primary micro-press"
-                id="btn-settings-open-ai-hub-detailed"
-              >
-                <Sparkles size={15} />
-                <span>{t('ai_settings_open_btn')}</span>
-              </button>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginTop: '14px' }}>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => onOpenAiAssistant('ask')}
+                  className="btn btn-primary micro-press"
+                  id="btn-settings-open-ai-hub-detailed"
+                >
+                  <Sparkles size={15} />
+                  <span>{t('ai_settings_open_btn')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAiAssistant('mcp')}
+                  className="btn btn-secondary micro-press"
+                  id="btn-settings-open-mcp-detailed"
+                >
+                  <span>{t('ai_settings_mcp_open_btn')}</span>
+                </button>
+              </div>
+
+              {onToggleMcpBridge && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                    {t('ai_settings_mcp_title')}
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={mcpBridgeEnabled}
+                    aria-label={t('ai_settings_mcp_title')}
+                    className="settings-switch-btn"
+                    onClick={() => onToggleMcpBridge(!mcpBridgeEnabled)}
+                    id="switch-settings-detailed-mcp"
+                  >
+                    <span className="settings-switch-track" aria-hidden="true">
+                      <span className="settings-switch-thumb" />
+                    </span>
+                    <span>{mcpBridgeEnabled ? 'ON' : 'OFF'}</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}

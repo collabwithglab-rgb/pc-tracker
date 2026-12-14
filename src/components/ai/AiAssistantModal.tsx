@@ -13,12 +13,16 @@ import {
   ArrowUpRight,
   Trash2,
   FileUp,
+  Plug,
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import {
   AiInboxPatchFile,
   AiPatchPlanResult,
   AiPromptScenario,
+  McpBridgeStatus,
+  McpPendingPatchProposal,
+  McpPendingWindowsAction,
   SystemFactsInput,
 } from '../../types';
 import { usePCStore } from '../../store';
@@ -39,15 +43,26 @@ import {
 } from '../../services';
 import { AiPatchPreviewView } from './AiPatchPreviewView';
 import { CodingAgentConnectTab } from './CodingAgentConnectTab';
+import { LiveMcpBridgeTab } from './LiveMcpBridgeTab';
 
-export type AiAssistantTab = 'ask' | 'import' | 'agents';
+export type AiAssistantTab = 'ask' | 'import' | 'agents' | 'mcp';
 
 export interface AiAssistantModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialTab?: AiAssistantTab;
   initialScenario?: AiPromptScenario;
-  initialImportPayload?: { text: string; fileName?: string } | null;
+  initialImportPayload?: { text: string; fileName?: string; mcpProposalId?: string } | null;
+  mcpBridgeStatus?: McpBridgeStatus | null;
+  mcpPendingProposals?: McpPendingPatchProposal[];
+  mcpPendingActions?: McpPendingWindowsAction[];
+  onToggleMcpBridge?: (enabled: boolean) => Promise<void>;
+  onRefreshMcpBridge?: () => Promise<void>;
+  onDismissMcpPatch?: (proposalId: string) => Promise<void>;
+  onResolveMcpPatch?: (proposalId: string) => Promise<void>;
+  onExecuteMcpWindowsAction?: (action: McpPendingWindowsAction) => Promise<void>;
+  onDismissMcpWindowsAction?: (actionProposalId: string) => Promise<void>;
+  onOpenWindowsToolsTab?: () => void;
 }
 
 export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
@@ -56,6 +71,16 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   initialTab = 'ask',
   initialScenario = 'setup_rig',
   initialImportPayload = null,
+  mcpBridgeStatus = null,
+  mcpPendingProposals = [],
+  mcpPendingActions = [],
+  onToggleMcpBridge = async () => {},
+  onRefreshMcpBridge = async () => {},
+  onDismissMcpPatch = async () => {},
+  onResolveMcpPatch = async () => {},
+  onExecuteMcpWindowsAction = async () => {},
+  onDismissMcpWindowsAction = async () => {},
+  onOpenWindowsToolsTab = () => {},
 }) => {
   const {
     components,
@@ -85,6 +110,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   // Import & Preview State
   const [rawImportText, setRawImportText] = useState<string>('');
   const [activeInboxFileName, setActiveInboxFileName] = useState<string | null>(null);
+  const [activeMcpProposalId, setActiveMcpProposalId] = useState<string | null>(null);
   const [planResult, setPlanResult] = useState<AiPatchPlanResult | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [isApplying, setIsApplying] = useState<boolean>(false);
@@ -109,6 +135,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
     setScenario(initialScenario);
     setPlanResult(null);
     setActiveInboxFileName(null);
+    setActiveMcpProposalId(initialImportPayload?.mcpProposalId || null);
     setHasCopiedPrompt(false);
     setHasCopiedRepair(false);
 
@@ -191,9 +218,14 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
     }
   };
 
-  const runValidationOnText = (text: string, inboxFileName: string | null = null) => {
+  const runValidationOnText = (
+    text: string,
+    inboxFileName: string | null = null,
+    mcpProposalId: string | null = null
+  ) => {
     setRawImportText(text);
     setActiveInboxFileName(inboxFileName);
+    setActiveMcpProposalId(mcpProposalId);
     const res = planAiPatch(text, patchContextState, { locale: currentLocale });
     setPlanResult(res);
     if (res.isValid) {
@@ -202,7 +234,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   };
 
   const handleValidateClick = () => {
-    runValidationOnText(rawImportText, activeInboxFileName);
+    runValidationOnText(rawImportText, activeInboxFileName, activeMcpProposalId);
   };
 
   const handleLoadPatchFile = async () => {
@@ -271,10 +303,14 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
       if (activeInboxFileName && settings.aiWorkspacePath) {
         await archiveAppliedInboxPatch(settings.aiWorkspacePath, activeInboxFileName);
       }
+      if (activeMcpProposalId) {
+        await onResolveMcpPatch(activeMcpProposalId);
+      }
 
       setPlanResult(null);
       setRawImportText('');
       setActiveInboxFileName(null);
+      setActiveMcpProposalId(null);
       onClose();
     } finally {
       setIsApplying(false);
@@ -283,8 +319,15 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
 
   const handleSelectInboxPatch = (file: AiInboxPatchFile) => {
     setActiveTab('import');
-    runValidationOnText(file.content, file.fileName);
+    runValidationOnText(file.content, file.fileName, null);
   };
+
+  const handleReviewMcpPatch = (proposal: McpPendingPatchProposal) => {
+    setActiveTab('import');
+    runValidationOnText(proposal.patchJson, null, proposal.proposalId);
+  };
+
+  const mcpPendingTotal = mcpPendingProposals.length + mcpPendingActions.length;
 
   if (!isOpen) return null;
 
@@ -333,6 +376,21 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
           >
             <Terminal size={15} />
             <span>{t('ai_tab_agents')}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'mcp'}
+            className={`ai-hub-tab ${activeTab === 'mcp' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('mcp')}
+            id="tab-ai-mcp"
+          >
+            <Plug size={15} />
+            <span>{t('ai_tab_mcp')}</span>
+            {mcpPendingTotal > 0 && (
+              <span className="ai-pill-badge">{mcpPendingTotal}</span>
+            )}
           </button>
         </div>
 
@@ -532,6 +590,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
                           setRawImportText('');
                           setPlanResult(null);
                           setActiveInboxFileName(null);
+                          setActiveMcpProposalId(null);
                         }}
                       >
                         <Trash2 size={14} />
@@ -569,6 +628,23 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
             scenario={scenario}
             includePrices={includePrices}
             onSelectInboxPatch={handleSelectInboxPatch}
+          />
+        )}
+
+        {/* TAB 4: LIVE MCP BRIDGE (STDIO + NAMED PIPE) */}
+        {activeTab === 'mcp' && (
+          <LiveMcpBridgeTab
+            scenario={scenario}
+            bridgeStatus={mcpBridgeStatus}
+            pendingPatches={mcpPendingProposals}
+            pendingActions={mcpPendingActions}
+            onToggleBridge={onToggleMcpBridge}
+            onRefreshBridge={onRefreshMcpBridge}
+            onReviewPatch={handleReviewMcpPatch}
+            onDismissPatch={onDismissMcpPatch}
+            onExecuteWindowsAction={onExecuteMcpWindowsAction}
+            onDismissWindowsAction={onDismissMcpWindowsAction}
+            onOpenWindowsToolsTab={onOpenWindowsToolsTab}
           />
         )}
       </div>

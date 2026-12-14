@@ -26,5 +26,6 @@ export * from './careReportExportEngine';
 export * from './aiContextEngine';
 export * from './aiPatchEngine';
 export * from './aiWorkspaceEngine';
+export * from './mcpBridgeEngine';
 export * from './diagnosticsHelpers';
 

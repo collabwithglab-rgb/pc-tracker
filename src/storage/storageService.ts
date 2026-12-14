@@ -72,6 +72,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoCloseMovementModal: true,
   scheduler: DEFAULT_SCHEDULER_SETTINGS,
   reminderInteractions: {},
+  mcpBridgeEnabled: true,
 };
 
 /**
@@ -178,6 +179,7 @@ export function normalizeSettings(rawSettings: unknown): AppSettings {
     ...(typeof s.aiWorkspacePath === 'string' && s.aiWorkspacePath.trim()
       ? { aiWorkspacePath: s.aiWorkspacePath.trim() }
       : {}),
+    mcpBridgeEnabled: typeof s.mcpBridgeEnabled === 'boolean' ? s.mcpBridgeEnabled : true,
     customCategories: Array.isArray(s.customCategories) ? s.customCategories : undefined,
   };
 }

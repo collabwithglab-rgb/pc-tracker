@@ -56,11 +56,13 @@ import {
   DEFAULT_SCHEDULER_SETTINGS,
 } from '../types';
 
+import type { AiAssistantTab } from '../components/ai';
+
 export type { SettingsTab };
 
 interface SettingsPageProps {
   onOpenQuickSetup?: () => void;
-  onOpenAiAssistant?: () => void;
+  onOpenAiAssistant?: (tab?: AiAssistantTab) => void;
   hasUpdateAvailable?: boolean;
   onOpenWhatsNew?: () => void;
   updateInfo?: AppUpdateInfo | null;
@@ -482,6 +484,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           onSelectCurrency={handleSelectCurrency}
           onOpenQuickSetup={onOpenQuickSetup}
           onOpenAiAssistant={onOpenAiAssistant}
+          onToggleMcpBridge={async (enabled) => {
+            await updateSettings({ mcpBridgeEnabled: enabled });
+            showNotification(
+              'success',
+              enabled ? t('ai_mcp_toast_toggle_on') : t('ai_mcp_toast_toggle_off')
+            );
+          }}
           onOpenWhatsNew={onOpenWhatsNew}
           hasUpdateAvailable={hasUpdateAvailable}
           updateState={updateState}
@@ -604,6 +613,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               onOpenWikiArticle={onOpenWikiArticle}
               onOpenWhatsNew={onOpenWhatsNew}
               onOpenAiAssistant={onOpenAiAssistant}
+              mcpBridgeEnabled={settings.mcpBridgeEnabled !== false}
+              onToggleMcpBridge={async (enabled) => {
+                await updateSettings({ mcpBridgeEnabled: enabled });
+                showNotification(
+                  'success',
+                  enabled ? t('ai_mcp_toast_toggle_on') : t('ai_mcp_toast_toggle_off')
+                );
+              }}
             />
           )}
 

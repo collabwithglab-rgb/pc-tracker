@@ -35,6 +35,9 @@ import {
   ComponentEvent,
   ImportPreview,
   InstallEvent,
+  McpBridgeStatus,
+  McpPendingPatchProposal,
+  McpPendingWindowsAction,
   NavSection,
   Upgrade,
   WarrantyInfo,
@@ -170,9 +173,19 @@ export interface GlobalModalsHostProps {
   isAiAssistantOpen: boolean;
   aiAssistantTab: AiAssistantTab;
   aiAssistantScenario: AiPromptScenario;
-  aiPendingImport: { text: string; fileName?: string } | null;
+  aiPendingImport: { text: string; fileName?: string; mcpProposalId?: string } | null;
   onCloseAiAssistant: () => void;
   onOpenAiAssistant: (tab?: AiAssistantTab, scenario?: AiPromptScenario) => void;
+  mcpBridgeStatus: McpBridgeStatus | null;
+  mcpPendingProposals: McpPendingPatchProposal[];
+  mcpPendingActions: McpPendingWindowsAction[];
+  onToggleMcpBridge: (enabled: boolean) => Promise<void>;
+  onRefreshMcpBridge: () => Promise<void>;
+  onDismissMcpPatch: (proposalId: string) => Promise<void>;
+  onResolveMcpPatch: (proposalId: string) => Promise<void>;
+  onExecuteMcpWindowsAction: (action: McpPendingWindowsAction) => Promise<void>;
+  onDismissMcpWindowsAction: (actionProposalId: string) => Promise<void>;
+  onOpenWindowsToolsTab: () => void;
 }
 
 export const GlobalModalsHost: React.FC<GlobalModalsHostProps> = ({
@@ -277,6 +290,16 @@ export const GlobalModalsHost: React.FC<GlobalModalsHostProps> = ({
   aiPendingImport,
   onCloseAiAssistant,
   onOpenAiAssistant,
+  mcpBridgeStatus,
+  mcpPendingProposals,
+  mcpPendingActions,
+  onToggleMcpBridge,
+  onRefreshMcpBridge,
+  onDismissMcpPatch,
+  onResolveMcpPatch,
+  onExecuteMcpWindowsAction,
+  onDismissMcpWindowsAction,
+  onOpenWindowsToolsTab,
 }) => {
   const { t } = useTranslation();
 
@@ -504,6 +527,16 @@ export const GlobalModalsHost: React.FC<GlobalModalsHostProps> = ({
         initialTab={aiAssistantTab}
         initialScenario={aiAssistantScenario}
         initialImportPayload={aiPendingImport}
+        mcpBridgeStatus={mcpBridgeStatus}
+        mcpPendingProposals={mcpPendingProposals}
+        mcpPendingActions={mcpPendingActions}
+        onToggleMcpBridge={onToggleMcpBridge}
+        onRefreshMcpBridge={onRefreshMcpBridge}
+        onDismissMcpPatch={onDismissMcpPatch}
+        onResolveMcpPatch={onResolveMcpPatch}
+        onExecuteMcpWindowsAction={onExecuteMcpWindowsAction}
+        onDismissMcpWindowsAction={onDismissMcpWindowsAction}
+        onOpenWindowsToolsTab={onOpenWindowsToolsTab}
       />
 
       <Toast />

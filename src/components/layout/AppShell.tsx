@@ -46,10 +46,29 @@ import {
   MarketplaceTab,
   CommandItem,
   UIModePreference,
+  McpBridgeStatus,
+  McpPendingPatchProposal,
+  McpPendingWindowsAction,
   isSectionVisibleInMode,
   resolveSectionForMode,
 } from '../../types';
-import { isDesktopApp, checkForAppUpdates, downloadAndInstallUpdate, pickAndReadBackupFileWithDialog, saveBackupFileWithDialog, AppUpdateInfo } from '../../services';
+import {
+  isDesktopApp,
+  checkForAppUpdates,
+  downloadAndInstallUpdate,
+  pickAndReadBackupFileWithDialog,
+  saveBackupFileWithDialog,
+  AppUpdateInfo,
+  syncRigStateToMcpBridge,
+  getMcpBridgeStatus,
+  setMcpBridgeEnabled,
+  listMcpPendingProposals,
+  resolveMcpPatchProposal,
+  resolveMcpWindowsAction,
+  listenToMcpBridgeEvents,
+  executeApprovedMcpWindowsAction,
+} from '../../services';
+import { buildMcpSyncedRigState } from '../../domain';
 import { APP_VERSION } from '../../constants/version';
 import { validateImportJSON, executeImport, exportDatabaseToJSON } from '../../storage';
 
@@ -60,6 +79,8 @@ export const AppShell: React.FC = () => {
     events,
     upgrades,
     checkpoints,
+    maintenanceEntries,
+    tuningProfiles,
     currentRigCost,
     isLoading,
     updateSettings,
@@ -213,17 +234,142 @@ export const AppShell: React.FC = () => {
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [aiAssistantTab, setAiAssistantTab] = useState<AiAssistantTab>('ask');
   const [aiAssistantScenario, setAiAssistantScenario] = useState<AiPromptScenario>('setup_rig');
-  const [aiPendingImport, setAiPendingImport] = useState<{ text: string; fileName?: string } | null>(null);
+  const [aiPendingImport, setAiPendingImport] = useState<{
+    text: string;
+    fileName?: string;
+    mcpProposalId?: string;
+  } | null>(null);
+
+  // Live Local MCP Bridge State (Phase 3)
+  const [mcpBridgeStatus, setMcpBridgeStatus] = useState<McpBridgeStatus | null>(null);
+  const [mcpPendingProposals, setMcpPendingProposals] = useState<McpPendingPatchProposal[]>([]);
+  const [mcpPendingActions, setMcpPendingActions] = useState<McpPendingWindowsAction[]>([]);
 
   const handleOpenAiAssistant = (
     tab: AiAssistantTab = 'ask',
     scenario: AiPromptScenario = components.length === 0 ? 'setup_rig' : 'update_and_upgrades',
-    importPayload: { text: string; fileName?: string } | null = null
+    importPayload: { text: string; fileName?: string; mcpProposalId?: string } | null = null
   ) => {
     setAiAssistantTab(tab);
     setAiAssistantScenario(scenario);
     setAiPendingImport(importPayload);
     setIsAiAssistantOpen(true);
+  };
+
+  const refreshMcpBridge = useCallback(async () => {
+    const [status, pending] = await Promise.all([
+      getMcpBridgeStatus(),
+      listMcpPendingProposals(),
+    ]);
+    setMcpBridgeStatus(status);
+    setMcpPendingProposals(pending.patches);
+    setMcpPendingActions(pending.windowsActions);
+  }, []);
+
+  // Sync rig state from IndexedDB to Rust Named Pipe IPC cache
+  useEffect(() => {
+    if (isLoading || !isDesktopApp()) return;
+    const snapshot = buildMcpSyncedRigState({
+      components,
+      events,
+      upgrades,
+      maintenance: maintenanceEntries,
+      tuningProfiles,
+      settings,
+    });
+    syncRigStateToMcpBridge(snapshot).catch(() => {});
+  }, [isLoading, components, events, upgrades, maintenanceEntries, tuningProfiles, settings]);
+
+  // Keep Named Pipe server state aligned with AppSettings.mcpBridgeEnabled
+  useEffect(() => {
+    if (isLoading) return;
+    const enabled = settings.mcpBridgeEnabled !== false;
+    if (!isDesktopApp()) {
+      getMcpBridgeStatus().then(setMcpBridgeStatus).catch(() => {});
+      return;
+    }
+    setMcpBridgeEnabled(enabled)
+      .then((status) => setMcpBridgeStatus(status))
+      .catch(() => {});
+  }, [isLoading, settings.mcpBridgeEnabled]);
+
+  // Listen for live MCP Tier 2/3 proposals and refresh queue on mount
+  useEffect(() => {
+    if (isLoading) return;
+    refreshMcpBridge().catch(() => {});
+    if (!isDesktopApp()) return;
+
+    let dispose: (() => void) | undefined;
+    listenToMcpBridgeEvents({
+      onPatchProposal: (proposal) => {
+        setMcpPendingProposals((prev) =>
+          prev.some((p) => p.proposalId === proposal.proposalId) ? prev : [...prev, proposal]
+        );
+        showNotification(
+          'success',
+          t('ai_mcp_toast_proposal_received', { agent: proposal.agentName || 'MCP' })
+        );
+        setAiAssistantTab('import');
+        setAiPendingImport({
+          text: proposal.patchJson,
+          fileName: proposal.summary || proposal.proposalId,
+          mcpProposalId: proposal.proposalId,
+        });
+        setIsAiAssistantOpen(true);
+      },
+      onWindowsAction: (action) => {
+        setMcpPendingActions((prev) =>
+          prev.some((a) => a.actionProposalId === action.actionProposalId) ? prev : [...prev, action]
+        );
+        showNotification(
+          'success',
+          t('ai_mcp_toast_action_received', { action: action.action })
+        );
+        setAiAssistantTab('mcp');
+        setIsAiAssistantOpen(true);
+      },
+      onStatusChanged: (status) => {
+        setMcpBridgeStatus(status);
+      },
+    }).then((unlisten) => {
+      dispose = unlisten;
+    });
+
+    return () => {
+      dispose?.();
+    };
+  }, [isLoading, refreshMcpBridge]);
+
+  const handleToggleMcpBridge = async (enabled: boolean) => {
+    await updateSettings({ mcpBridgeEnabled: enabled });
+    const nextStatus = await setMcpBridgeEnabled(enabled);
+    setMcpBridgeStatus(nextStatus);
+    showNotification(
+      'success',
+      enabled ? t('ai_mcp_toast_toggle_on') : t('ai_mcp_toast_toggle_off')
+    );
+  };
+
+  const handleResolveMcpPatch = async (proposalId: string) => {
+    await resolveMcpPatchProposal(proposalId);
+    setMcpPendingProposals((prev) => prev.filter((p) => p.proposalId !== proposalId));
+    refreshMcpBridge().catch(() => {});
+  };
+
+  const handleDismissMcpWindowsAction = async (actionProposalId: string) => {
+    await resolveMcpWindowsAction(actionProposalId);
+    setMcpPendingActions((prev) => prev.filter((a) => a.actionProposalId !== actionProposalId));
+    refreshMcpBridge().catch(() => {});
+  };
+
+  const handleExecuteMcpWindowsAction = async (actionItem: McpPendingWindowsAction) => {
+    const result = await executeApprovedMcpWindowsAction(actionItem, currentLocale);
+    if (result.status === 'success' || result.status === 'warning') {
+      showNotification('success', result.message);
+      await handleDismissMcpWindowsAction(actionItem.actionProposalId);
+    } else {
+      showNotification('error', result.message);
+    }
   };
 
   // Stato Modale Generatore Annunci Marketplace
@@ -841,7 +987,7 @@ export const AppShell: React.FC = () => {
         return (
           <SettingsPage
             onOpenQuickSetup={() => setIsQuickSetupOpen(true)}
-            onOpenAiAssistant={() => handleOpenAiAssistant('ask')}
+            onOpenAiAssistant={(tab) => handleOpenAiAssistant(tab || 'ask')}
             hasUpdateAvailable={updateInfo.available}
             onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
             updateInfo={updateInfo}
@@ -1108,6 +1254,19 @@ export const AppShell: React.FC = () => {
           setAiPendingImport(null);
         }}
         onOpenAiAssistant={(tab, sc) => handleOpenAiAssistant(tab, sc)}
+        mcpBridgeStatus={mcpBridgeStatus}
+        mcpPendingProposals={mcpPendingProposals}
+        mcpPendingActions={mcpPendingActions}
+        onToggleMcpBridge={handleToggleMcpBridge}
+        onRefreshMcpBridge={refreshMcpBridge}
+        onDismissMcpPatch={handleResolveMcpPatch}
+        onResolveMcpPatch={handleResolveMcpPatch}
+        onExecuteMcpWindowsAction={handleExecuteMcpWindowsAction}
+        onDismissMcpWindowsAction={handleDismissMcpWindowsAction}
+        onOpenWindowsToolsTab={() => {
+          setIsAiAssistantOpen(false);
+          handleNavigate({ section: 'maintenance', subTab: 'windows' });
+        }}
       />
     </div>
   );

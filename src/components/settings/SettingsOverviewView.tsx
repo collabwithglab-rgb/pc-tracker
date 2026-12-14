@@ -24,6 +24,7 @@ import { AppUpdateInfo, APP_VERSION } from '../../services/updaterService';
 import { isDesktopApp } from '../../services/desktopService';
 import { useI18n, getBcp47 } from '../../locales';
 import { formatDate } from '../../utils';
+import type { AiAssistantTab } from '../ai';
 import { ACCENT_PALETTES, ENVIRONMENT_PRESETS } from './settingsPresets';
 
 export interface SettingsUpdateState {
@@ -53,7 +54,8 @@ interface SettingsOverviewViewProps {
   onSelectLanguage: (locale: SupportedLocale) => Promise<void>;
   onSelectCurrency: (currency: SupportedCurrency) => Promise<void>;
   onOpenQuickSetup?: () => void;
-  onOpenAiAssistant?: () => void;
+  onOpenAiAssistant?: (tab?: AiAssistantTab) => void;
+  onToggleMcpBridge?: (enabled: boolean) => Promise<void>;
   onOpenWhatsNew?: () => void;
   hasUpdateAvailable: boolean;
   updateState: SettingsUpdateState;
@@ -92,6 +94,7 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
   onSelectCurrency,
   onOpenQuickSetup,
   onOpenAiAssistant,
+  onToggleMcpBridge,
   onOpenWhatsNew,
   hasUpdateAvailable,
   updateState,
@@ -587,23 +590,63 @@ export const SettingsOverviewView: React.FC<SettingsOverviewViewProps> = ({
               </div>
 
               {onOpenAiAssistant && (
-                <div className="calm-setting-row">
-                  <div className="calm-setting-info">
-                    <span className="calm-setting-label">{t('ai_settings_title')}</span>
-                    <span className="calm-setting-desc">{t('ai_settings_desc')}</span>
+                <>
+                  <div className="calm-setting-row">
+                    <div className="calm-setting-info">
+                      <span className="calm-setting-label">{t('ai_settings_title')}</span>
+                      <span className="calm-setting-desc">{t('ai_settings_desc')}</span>
+                    </div>
+                    <div className="calm-setting-control">
+                      <button
+                        type="button"
+                        onClick={() => onOpenAiAssistant('ask')}
+                        className="calm-pill-btn micro-press"
+                        id="btn-settings-open-ai-hub"
+                      >
+                        <Sparkles size={14} color="var(--accent-primary)" />
+                        <span>{t('ai_settings_open_btn')}</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="calm-setting-control">
-                    <button
-                      type="button"
-                      onClick={onOpenAiAssistant}
-                      className="calm-pill-btn micro-press"
-                      id="btn-settings-open-ai-hub"
-                    >
-                      <Sparkles size={14} color="var(--accent-primary)" />
-                      <span>{t('ai_settings_open_btn')}</span>
-                    </button>
+
+                  <div className="calm-setting-row">
+                    <div className="calm-setting-info">
+                      <span className="calm-setting-label">{t('ai_settings_mcp_title')}</span>
+                      <span className="calm-setting-desc">{t('ai_settings_mcp_desc')}</span>
+                    </div>
+                    <div className="calm-setting-control">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.mcpBridgeEnabled !== false}
+                        aria-label={t('ai_settings_mcp_title')}
+                        className="settings-switch-btn"
+                        onClick={async () => {
+                          const next = settings.mcpBridgeEnabled === false;
+                          if (onToggleMcpBridge) {
+                            await onToggleMcpBridge(next);
+                          } else {
+                            await updateSettings({ mcpBridgeEnabled: next });
+                          }
+                        }}
+                        id="switch-settings-overview-mcp"
+                      >
+                        <span className="settings-switch-track" aria-hidden="true">
+                          <span className="settings-switch-thumb" />
+                        </span>
+                        <span>{settings.mcpBridgeEnabled !== false ? 'ON' : 'OFF'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenAiAssistant('mcp')}
+                        className="calm-pill-btn micro-press"
+                        id="btn-settings-open-mcp-overview"
+                      >
+                        <span>{t('ai_settings_mcp_open_btn')}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
+                </>
               )}
 
               <div className="calm-setting-row">
