@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Download, Search } from 'lucide-react';
+import { Plus, Download, Search, PanelLeft } from 'lucide-react';
 import { exportDatabaseToJSON } from '../../storage';
 import { saveBackupFileWithDialog } from '../../services';
 import { useTranslation } from '../../locales';
@@ -18,6 +18,8 @@ export interface HeaderProps {
   onQuickSetup?: () => void;
   onOpenWhatsNew?: () => void;
   hasUpdateAvailable?: boolean;
+  isSidebarCollapsed?: boolean;
+  onExpandSidebar?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -28,6 +30,8 @@ export const Header: React.FC<HeaderProps> = ({
   onNewMovement,
   onQuickBackup,
   onOpenSearch,
+  isSidebarCollapsed = false,
+  onExpandSidebar,
 }) => {
   const { t } = useTranslation();
 
@@ -45,6 +49,19 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="strata-header">
       <div className="strata-header-left">
+        {isSidebarCollapsed && onExpandSidebar && (
+          <button
+            type="button"
+            onClick={onExpandSidebar}
+            className="strata-sidebar-toggle-btn micro-press"
+            title={t('sidebar_expand_tooltip')}
+            aria-label={t('sidebar_expand_tooltip')}
+            aria-expanded={false}
+            id="btn-header-expand-sidebar"
+          >
+            <PanelLeft size={16} />
+          </button>
+        )}
         <h1 className="strata-header-title">{title}</h1>
         {subtitle && <span className="strata-header-subtitle">{subtitle}</span>}
       </div>

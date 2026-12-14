@@ -16,7 +16,8 @@
   --surface-glass-elevated: rgba(24, 34, 54, 0.78);
   --surface-glass-hover: rgba(30, 43, 68, 0.82);
   --surface-glass-sidebar: rgba(10, 15, 26, 0.80);
-  --surface-glass-header: rgba(9, 13, 22, 0.70);
+  --surface-glass-header: rgba(12, 18, 30, 0.68);
+  --surface-stage: rgba(12, 18, 30, 0.72);
   --surface-glass-popover: rgba(18, 26, 42, 0.88);
   --surface-recessed: rgba(5, 8, 15, 0.56);
   --sheen-top: linear-gradient(180deg, rgba(255, 255, 255, 0.044) 0%, rgba(255, 255, 255, 0.008) 42%, rgba(255, 255, 255, 0) 100%);
@@ -300,7 +301,8 @@ html[data-environment="obsidian"],
   --surface-glass-elevated: rgba(24, 34, 54, 0.78);
   --surface-glass-hover: rgba(30, 43, 68, 0.82);
   --surface-glass-sidebar: rgba(10, 15, 26, 0.80);
-  --surface-glass-header: rgba(9, 13, 22, 0.70);
+  --surface-glass-header: rgba(12, 18, 30, 0.68);
+  --surface-stage: rgba(12, 18, 30, 0.72);
   --surface-glass-popover: rgba(18, 26, 42, 0.88);
   --surface-recessed: rgba(5, 8, 15, 0.56);
   --border-subtle: rgba(255, 255, 255, 0.075);
@@ -321,7 +323,8 @@ html[data-environment="graphite"],
   --surface-glass-elevated: rgba(30, 33, 43, 0.80);
   --surface-glass-hover: rgba(37, 41, 54, 0.84);
   --surface-glass-sidebar: rgba(15, 16, 21, 0.82);
-  --surface-glass-header: rgba(13, 14, 18, 0.72);
+  --surface-glass-header: rgba(16, 18, 24, 0.70);
+  --surface-stage: rgba(16, 18, 24, 0.74);
   --surface-glass-popover: rgba(24, 27, 36, 0.90);
   --surface-recessed: rgba(8, 9, 12, 0.58);
   --border-subtle: rgba(255, 255, 255, 0.08);
@@ -342,7 +345,8 @@ html[data-environment="slate"],
   --surface-glass-elevated: rgba(24, 34, 49, 0.80);
   --surface-glass-hover: rgba(31, 44, 62, 0.84);
   --surface-glass-sidebar: rgba(11, 16, 24, 0.82);
-  --surface-glass-header: rgba(10, 14, 21, 0.72);
+  --surface-glass-header: rgba(13, 19, 28, 0.70);
+  --surface-stage: rgba(13, 19, 28, 0.74);
   --surface-glass-popover: rgba(19, 28, 41, 0.90);
   --surface-recessed: rgba(6, 9, 14, 0.58);
   --border-subtle: rgba(255, 255, 255, 0.08);
@@ -363,7 +367,8 @@ html[data-environment="midnight"],
   --surface-glass-elevated: rgba(20, 29, 52, 0.81);
   --surface-glass-hover: rgba(25, 37, 66, 0.85);
   --surface-glass-sidebar: rgba(8, 12, 24, 0.83);
-  --surface-glass-header: rgba(6, 10, 20, 0.73);
+  --surface-glass-header: rgba(9, 14, 27, 0.70);
+  --surface-stage: rgba(9, 14, 27, 0.76);
   --surface-glass-popover: rgba(15, 23, 44, 0.90);
   --surface-recessed: rgba(3, 6, 14, 0.62);
   --border-subtle: rgba(255, 255, 255, 0.085);
@@ -384,7 +389,8 @@ html[data-environment="carbon"],
   --surface-glass-elevated: rgba(27, 27, 27, 0.82);
   --surface-glass-hover: rgba(36, 36, 36, 0.86);
   --surface-glass-sidebar: rgba(12, 12, 12, 0.84);
-  --surface-glass-header: rgba(9, 9, 9, 0.74);
+  --surface-glass-header: rgba(13, 13, 13, 0.72);
+  --surface-stage: rgba(13, 13, 13, 0.78);
   --surface-glass-popover: rgba(22, 22, 22, 0.91);
   --surface-recessed: rgba(4, 4, 4, 0.65);
   --border-subtle: rgba(255, 255, 255, 0.07);

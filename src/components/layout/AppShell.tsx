@@ -507,18 +507,53 @@ export const AppShell: React.FC = () => {
     setIsComparisonModalOpen(true);
   };
 
-  // Scorciatoia globale da tastiera Ctrl+K / Cmd+K
+  // Stato Sidebar collassabile (preferenza UI non critica in localStorage come da GEMINI.md §3)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('pctracker_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleSidebar = useCallback(() => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('pctracker_sidebar_collapsed', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  // Scorciatoie globali da tastiera: Ctrl+K (Ricerca) e Ctrl+B (Sidebar)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        const target = e.target as HTMLElement | null;
+        const isEditable =
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable);
+        if (!isEditable) {
+          e.preventDefault();
+          handleToggleSidebar();
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [handleToggleSidebar]);
 
   const handleSkipUpdateVersion = (version: string) => {
     try {
@@ -806,7 +841,7 @@ export const AppShell: React.FC = () => {
   }, []);
 
   return (
-    <div style={styles.layout}>
+    <div className={`strata-app-shell ${isSidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       <Sidebar
         currentSection={currentSection}
         onSelectSection={handleNavigate}
@@ -817,34 +852,78 @@ export const AppShell: React.FC = () => {
         onQuickSetup={() => setIsQuickSetupOpen(true)}
         onImportBackup={triggerImportFlow}
         onOpenWiki={() => handleOpenWikiArticle()}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={handleToggleSidebar}
       />
-      <div style={styles.main}>
-        <Header
-          title={selectedComponentId ? t('detail_header_title') : metadata.title}
-          subtitle={selectedComponentId ? t('detail_header_subtitle') : metadata.subtitle}
-          uiMode={uiMode}
-          onChangeUIMode={handleChangeUIMode}
-          onNewMovement={handleOpenMovementSelector}
-          onQuickBackup={handleQuickBackup}
-          onImportBackup={triggerImportFlow}
-          onOpenWiki={currentSection !== 'wiki' ? () => handleOpenWikiArticle() : undefined}
-          onOpenSearch={() => setIsCommandPaletteOpen(true)}
-          onQuickSetup={() => setIsQuickSetupOpen(true)}
-          onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
-          hasUpdateAvailable={updateInfo.available}
-        />
-        <main className="app-main-content">
-          <Suspense
-            fallback={
-              <div className="strata-lazy-fallback" role="status" aria-live="polite">
-                <div className="strata-lazy-spinner" aria-hidden="true" />
-                <span>{t('care_maint_loading')}</span>
-              </div>
-            }
-          >
-            {renderContent()}
-          </Suspense>
-        </main>
+
+      <div className="strata-stage-wrap">
+        <div className="strata-stage">
+          {/* Ambient depth waves on the right side — subtle living translucency */}
+          <div className="strata-ambient-mesh" aria-hidden="true">
+            <div className="strata-ambient-wave strata-ambient-wave-1" />
+            <div className="strata-ambient-wave strata-ambient-wave-2" />
+            <svg
+              className="strata-ambient-silk"
+              viewBox="0 0 900 900"
+              preserveAspectRatio="none"
+              focusable="false"
+            >
+              <defs>
+                <linearGradient id="strataWaveGradA" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.16" />
+                  <stop offset="55%" stopColor="var(--accent-indigo)" stopOpacity="0.08" />
+                  <stop offset="100%" stopColor="var(--accent-primary)" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id="strataWaveGradB" x1="100%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="var(--accent-primary)" stopOpacity="0.12" />
+                  <stop offset="60%" stopColor="var(--accent-primary)" stopOpacity="0.03" />
+                  <stop offset="100%" stopColor="transparent" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                className="strata-silk-path strata-silk-path-a"
+                d="M420,-60 C560,120 470,290 610,450 C740,600 660,760 820,960 L960,960 L960,-60 Z"
+                fill="url(#strataWaveGradA)"
+              />
+              <path
+                className="strata-silk-path strata-silk-path-b"
+                d="M520,-80 C660,150 560,340 700,520 C810,660 720,810 860,980 L980,980 L980,-80 Z"
+                fill="url(#strataWaveGradB)"
+              />
+            </svg>
+          </div>
+
+          <div className="strata-stage-scroll">
+            <Header
+              title={selectedComponentId ? t('detail_header_title') : metadata.title}
+              subtitle={selectedComponentId ? t('detail_header_subtitle') : metadata.subtitle}
+              uiMode={uiMode}
+              onChangeUIMode={handleChangeUIMode}
+              onNewMovement={handleOpenMovementSelector}
+              onQuickBackup={handleQuickBackup}
+              onImportBackup={triggerImportFlow}
+              onOpenWiki={currentSection !== 'wiki' ? () => handleOpenWikiArticle() : undefined}
+              onOpenSearch={() => setIsCommandPaletteOpen(true)}
+              onQuickSetup={() => setIsQuickSetupOpen(true)}
+              onOpenWhatsNew={() => setIsWhatsNewOpen(true)}
+              hasUpdateAvailable={updateInfo.available}
+              isSidebarCollapsed={isSidebarCollapsed}
+              onExpandSidebar={handleToggleSidebar}
+            />
+            <main className="app-main-content">
+              <Suspense
+                fallback={
+                  <div className="strata-lazy-fallback" role="status" aria-live="polite">
+                    <div className="strata-lazy-spinner" aria-hidden="true" />
+                    <span>{t('care_maint_loading')}</span>
+                  </div>
+                }
+              >
+                {renderContent()}
+              </Suspense>
+            </main>
+          </div>
+        </div>
       </div>
 
       <GlobalModalsHost
@@ -991,18 +1070,4 @@ export const AppShell: React.FC = () => {
       />
     </div>
   );
-};
-
-const styles: Record<string, React.CSSProperties> = {
-  layout: {
-    display: 'flex',
-    minHeight: '100vh',
-    backgroundColor: 'transparent',
-  },
-  main: {
-    flex: 1,
-    display: 'flex',
-    flexDirection: 'column',
-    minWidth: 0,
-  },
 };

@@ -2872,5 +2872,7 @@
   "social_open_instagram": "打开 Instagram (@giuseppz_)",
   "social_open_youtube": "打开 YouTube (@giuseppz)",
   "social_instagram_profile": "Instagram 主页",
-  "social_youtube_channel": "YouTube 频道"
+  "social_youtube_channel": "YouTube 频道",
+  "sidebar_collapse_tooltip": "收起侧边栏 (Ctrl+B)",
+  "sidebar_expand_tooltip": "展开侧边栏 (Ctrl+B)"
 }

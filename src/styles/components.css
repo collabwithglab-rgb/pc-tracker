@@ -5569,8 +5569,236 @@
 }
 
 /* ==========================================================================
-   STRATA CALM DESIGN LANGUAGE — OVERVIEW / DETAILED MODE SYSTEM
+   STRATA CALM DESIGN LANGUAGE — FRAMED STAGE, AMBIENT WAVES & COLLAPSIBLE SHELL
    ========================================================================== */
+
+.strata-app-shell {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  background-color: transparent;
+}
+
+/* Outer gutter creating the Strata gap between sidebar and rounded main stage */
+.strata-stage-wrap {
+  flex: 1;
+  min-width: 0;
+  height: 100vh;
+  padding: 10px 10px 10px 8px;
+  display: flex;
+  transition: padding 260ms var(--ease-apple);
+}
+
+.strata-app-shell.sidebar-collapsed .strata-stage-wrap {
+  padding: 10px;
+}
+
+/* Rounded floating stage panel (Strata signature beveled corner & subtle rim) */
+.strata-stage {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.028) 0%, rgba(255, 255, 255, 0) 24%), var(--surface-stage);
+  box-shadow: 0 18px 46px -14px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.strata-stage-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Subtle fluid ambient depth waves on the right side of the stage */
+.strata-ambient-mesh {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.strata-ambient-wave {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.strata-ambient-wave-1 {
+  width: 66%;
+  height: 62%;
+  right: -14%;
+  top: -12%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(var(--accent-primary-rgb), 0.145) 0%,
+    rgba(var(--accent-primary-rgb), 0.055) 42%,
+    transparent 72%
+  );
+  filter: blur(56px);
+  animation: strataWaveDriftA 18s ease-in-out infinite alternate;
+}
+
+.strata-ambient-wave-2 {
+  width: 58%;
+  height: 56%;
+  right: -6%;
+  bottom: -18%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(129, 140, 248, 0.115) 0%,
+    rgba(var(--accent-primary-rgb), 0.045) 48%,
+    transparent 74%
+  );
+  filter: blur(64px);
+  animation: strataWaveDriftB 24s ease-in-out infinite alternate;
+}
+
+.strata-ambient-silk {
+  position: absolute;
+  top: -6%;
+  right: -4%;
+  width: 72%;
+  height: 112%;
+  filter: blur(28px);
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+.strata-silk-path {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.strata-silk-path-a {
+  animation: strataSilkSwayA 16s ease-in-out infinite alternate;
+}
+
+.strata-silk-path-b {
+  animation: strataSilkSwayB 22s ease-in-out infinite alternate;
+}
+
+@keyframes strataWaveDriftA {
+  0% {
+    transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-6%, 8%, 0) scale(1.09) rotate(-4deg);
+  }
+  100% {
+    transform: translate3d(3%, 14%, 0) scale(0.96) rotate(5deg);
+  }
+}
+
+@keyframes strataWaveDriftB {
+  0% {
+    transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-8%, -9%, 0) scale(1.1) rotate(5deg);
+  }
+  100% {
+    transform: translate3d(4%, -4%, 0) scale(0.95) rotate(-4deg);
+  }
+}
+
+@keyframes strataSilkSwayA {
+  0% {
+    transform: translate3d(0px, 0px, 0) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translate3d(-26px, 16px, 0) scaleX(1.06) scaleY(0.98);
+  }
+  100% {
+    transform: translate3d(12px, -18px, 0) scaleX(0.96) scaleY(1.04);
+  }
+}
+
+@keyframes strataSilkSwayB {
+  0% {
+    transform: translate3d(0px, 0px, 0) scaleX(1) scaleY(1);
+  }
+  50% {
+    transform: translate3d(20px, -22px, 0) scaleX(0.95) scaleY(1.05);
+  }
+  100% {
+    transform: translate3d(-24px, 14px, 0) scaleX(1.07) scaleY(0.97);
+  }
+}
+
+/* Respect explicit reduced motion settings */
+[data-reduced-motion="always"] .strata-ambient-wave,
+[data-reduced-motion="always"] .strata-silk-path {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strata-ambient-wave,
+  .strata-silk-path {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .strata-app-shell,
+  .strata-stage-wrap,
+  .strata-stage,
+  .strata-stage-scroll {
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .strata-ambient-mesh {
+    display: none !important;
+  }
+}
+
+/* Sidebar Collapse / Expand Icon Button (Strata PanelLeft toggle) */
+.strata-sidebar-toggle-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.strata-sidebar-toggle-btn:hover {
+  background: var(--sheen-pill), var(--surface-glass-elevated);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-pill);
+}
+
+.strata-sidebar-toggle-btn:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
 
 /* Main Content Rhythm */
 .app-main-content {
@@ -5587,14 +5815,14 @@ html[data-ui-mode="overview"] .app-main-content {
   padding: 28px 40px 48px;
 }
 
-/* Strata Calm Header — Frosted Glass Sticky Bar */
+/* Strata Calm Header — Frosted Glass Sticky Bar inside Rounded Stage */
 .strata-header {
-  padding: 13px 32px;
+  padding: 13px 28px;
   background-color: var(--surface-glass-header);
   backdrop-filter: blur(var(--blur-header)) saturate(145%);
   -webkit-backdrop-filter: blur(var(--blur-header)) saturate(145%);
   border-bottom: 1px solid var(--border-subtle);
-  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.03), 0 10px 28px -18px rgba(0, 0, 0, 0.72);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.025);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5602,12 +5830,12 @@ html[data-ui-mode="overview"] .app-main-content {
   top: 0;
   z-index: 20;
   gap: 16px;
-  min-height: 60px;
+  min-height: 58px;
 }
 
 .strata-header-left {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   min-width: 0;
   flex: 1 1 auto;
@@ -5786,42 +6014,57 @@ html[data-ui-mode="overview"] .app-main-content {
   box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.32);
 }
 
-/* Strata Calm Sidebar — Layered Frosted Glass Rail */
+/* Strata Calm Sidebar — Collapsible Frosted Rail Sitting on App Shell */
 .strata-sidebar {
-  width: 250px;
+  width: 248px;
+  min-width: 248px;
   background: transparent;
-  border-right: 1px solid var(--border-subtle);
-  box-shadow: 1px 0 28px -6px rgba(0, 0, 0, 0.44);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   height: 100vh;
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 30;
   isolation: isolate;
   user-select: none;
+  transition: width 260ms var(--ease-apple), min-width 260ms var(--ease-apple), opacity 200ms var(--ease-apple);
 }
 
-/* Pseudo-layer glass backdrop so child popovers can apply independent backdrop-filter */
+.strata-sidebar.is-collapsed {
+  width: 0;
+  min-width: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.strata-sidebar-inner {
+  width: 248px;
+  min-width: 248px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Subtle glass backdrop so child popovers keep independent backdrop-filter */
 .strata-sidebar::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 32%), var(--surface-glass-sidebar);
-  backdrop-filter: blur(var(--blur-header)) saturate(135%);
-  -webkit-backdrop-filter: blur(var(--blur-header)) saturate(135%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.018) 0%, rgba(255, 255, 255, 0) 28%), var(--surface-glass-sidebar);
+  backdrop-filter: blur(var(--blur-header)) saturate(130%);
+  -webkit-backdrop-filter: blur(var(--blur-header)) saturate(130%);
   z-index: -1;
   pointer-events: none;
 }
 
 .strata-sidebar-brand {
-  padding: 16px 18px;
+  padding: 16px 14px 14px 18px;
   display: flex;
   align-items: center;
-  gap: 11px;
-  min-height: 60px;
-  border-bottom: 1px solid var(--border-subtle);
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 62px;
 }
 
 .strata-sidebar-nav {

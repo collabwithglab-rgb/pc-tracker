@@ -2872,5 +2872,7 @@
   "social_open_instagram": "Abrir Instagram (@giuseppz_)",
   "social_open_youtube": "Abrir YouTube (@giuseppz)",
   "social_instagram_profile": "Perfil de Instagram",
-  "social_youtube_channel": "Canal de YouTube"
+  "social_youtube_channel": "Canal de YouTube",
+  "sidebar_collapse_tooltip": "Contraer barra lateral (Ctrl+B)",
+  "sidebar_expand_tooltip": "Expandir barra lateral (Ctrl+B)"
 }

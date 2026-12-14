@@ -16,6 +16,7 @@ import {
   Sparkles,
   Upload,
   SlidersHorizontal,
+  PanelLeft,
 } from 'lucide-react';
 import { usePCStore } from '../../store';
 import { useTranslation } from '../../locales';
@@ -35,6 +36,8 @@ interface SidebarProps {
   onQuickSetup?: () => void;
   onImportBackup?: () => void;
   onOpenWiki?: () => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 interface NavItemDef {
@@ -59,6 +62,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onQuickSetup,
   onImportBackup,
   onOpenWiki,
+  isCollapsed = false,
+  onToggleCollapse,
 }) => {
   const { settings, components, currentRigCost, getComponentComputed, getInstalledComponents } = usePCStore();
   const { t, formatCurrency } = useTranslation();
@@ -169,24 +174,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="strata-sidebar">
-      {/* Brand Header */}
-      <div className="strata-sidebar-brand">
-        <div style={styles.brandIconWrapper}>
-          <Terminal size={17} color="var(--accent-primary)" />
-        </div>
-        <div style={{ minWidth: 0, overflow: 'hidden' }}>
-          <div style={styles.brandTitle} title={settings.rigName || 'PC TRACKER'}>
-            {settings.rigName ? settings.rigName.toUpperCase() : 'PC TRACKER'}
+    <aside
+      className={`strata-sidebar ${isCollapsed ? 'is-collapsed' : ''}`}
+      aria-hidden={isCollapsed}
+    >
+      <div className="strata-sidebar-inner">
+        {/* Brand Header — Clean single-line Strata layout + collapse toggle */}
+        <div className="strata-sidebar-brand">
+          <div style={styles.brandLeft}>
+            <div style={styles.brandIconWrapper}>
+              <Terminal size={16} color="var(--accent-primary)" />
+            </div>
+            <div style={styles.brandTitle} title={settings.rigName || 'PC TRACKER'}>
+              {settings.rigName ? settings.rigName.toUpperCase() : 'PC TRACKER'}
+            </div>
           </div>
-          <div
-            style={styles.brandSubtitle}
-            title={settings.rigDescription || 'Hardware Lifecycle'}
-          >
-            {settings.rigDescription || 'Hardware Lifecycle'}
-          </div>
+
+          {onToggleCollapse && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="strata-sidebar-toggle-btn micro-press"
+              title={t('sidebar_collapse_tooltip')}
+              aria-label={t('sidebar_collapse_tooltip')}
+              aria-expanded={!isCollapsed}
+              id="btn-sidebar-collapse"
+              tabIndex={isCollapsed ? -1 : 0}
+            >
+              <PanelLeft size={16} />
+            </button>
+          )}
         </div>
-      </div>
 
       {/* Mode-Aware Navigation */}
       <nav className="strata-sidebar-nav" aria-label="Main navigation">
@@ -370,17 +388,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <CreatorSocialBadge align="right" triggerId="btn-sidebar-creator-social" />
         </div>
       </div>
+      </div>
     </aside>
   );
 };
 
 const styles: Record<string, React.CSSProperties> = {
+  brandLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    minWidth: 0,
+    flex: 1,
+    overflow: 'hidden',
+  },
   brandIconWrapper: {
     width: '30px',
     height: '30px',
     borderRadius: 'var(--radius-md)',
-    backgroundColor: 'var(--bg-surface-elevated)',
+    backgroundColor: 'var(--surface-glass-elevated)',
     border: '1px solid var(--border-subtle)',
+    boxShadow: 'var(--rim-highlight)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -389,18 +417,10 @@ const styles: Record<string, React.CSSProperties> = {
   brandTitle: {
     fontFamily: 'var(--font-heading)',
     fontWeight: 700,
-    fontSize: '14.5px',
+    fontSize: '15px',
     color: 'var(--text-primary)',
-    letterSpacing: '0.03em',
+    letterSpacing: '0.025em',
     lineHeight: 1.2,
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  },
-  brandSubtitle: {
-    fontSize: '11px',
-    color: 'var(--text-muted)',
-    letterSpacing: '0.01em',
     whiteSpace: 'nowrap',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
