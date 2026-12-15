@@ -2,6 +2,25 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-15',
+    title: 'PC Tracker 1.0.1 — Layout Zoom with Ctrl + / Ctrl −',
+    summary:
+      'Maintenance update adding keyboard interface zoom to the desktop app: Ctrl + zooms in, Ctrl − zooms out and Ctrl 0 resets to 100%. The chosen level is remembered across launches.',
+    wikiArticleId: 'release-v1.0.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Keyboard Layout Zoom',
+        description:
+          'Ctrl + and Ctrl − (numeric keypad included) scale the whole interface in steps from 50% to 200%; Ctrl 0 returns to 100%. The zoom factor is saved and automatically restored on startup.',
+        tag: 'Window & Accessibility',
+      },
+    ],
+    improved: [],
+    fixed: [],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-15',
     title: 'PC Tracker 1.0 — Unified Calm Settings, Master-Detail Changelog & Stable Release',

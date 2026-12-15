@@ -35,6 +35,25 @@ export interface ReleaseChangelog {
 
 export const APP_CHANGELOG: ReleaseChangelog[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-15',
+    title: 'PC Tracker 1.0.1 — Zoom del Layout con Ctrl + / Ctrl −',
+    summary:
+      'Aggiornamento di manutenzione che aggiunge lo zoom dell’interfaccia da tastiera nell’app desktop: Ctrl + ingrandisce, Ctrl − rimpicciolisce e Ctrl 0 ripristina il 100%. Il livello scelto viene ricordato tra un avvio e l’altro.',
+    wikiArticleId: 'release-v1.0.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Zoom del Layout da Tastiera',
+        description:
+          'Ctrl + e Ctrl − (anche da tastierino numerico) ingrandiscono e rimpiccioliscono l’intera interfaccia a scatti dal 50% al 200%; Ctrl 0 torna al 100%. Il fattore di zoom viene salvato e ripristinato automaticamente all’avvio.',
+        tag: 'Finestra & Accessibilità',
+      },
+    ],
+    improved: [],
+    fixed: [],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-15',
     title: 'PC Tracker 1.0 — Impostazioni Unificate Calm, Nuovo Changelog Master-Detail & Release Stabile',

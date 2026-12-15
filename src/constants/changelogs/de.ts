@@ -2,6 +2,25 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_DE: ReleaseChangelog[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-15',
+    title: 'PC Tracker 1.0.1 — Layout-Zoom mit Strg + / Strg −',
+    summary:
+      'Wartungsupdate mit Tastatur-Zoom für die Desktop-App: Strg + vergrößert, Strg − verkleinert und Strg 0 setzt auf 100 % zurück. Die gewählte Stufe bleibt über Neustarts hinweg erhalten.',
+    wikiArticleId: 'release-v1.0.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Layout-Zoom per Tastatur',
+        description:
+          'Strg + und Strg − (auch über den Ziffernblock) skalieren die gesamte Oberfläche stufenweise von 50 % bis 200 %; Strg 0 kehrt zu 100 % zurück. Der Zoomfaktor wird gespeichert und beim Start automatisch wiederhergestellt.',
+        tag: 'Fenster & Barrierefreiheit',
+      },
+    ],
+    improved: [],
+    fixed: [],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-15',
     title: 'PC Tracker 1.0 — Einheitliche Calm-Einstellungen, Master-Detail-Changelog & Stabile Release',

@@ -2,6 +2,25 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-15',
+    title: 'PC Tracker 1.0.1 — 使用 Ctrl + / Ctrl − 缩放界面',
+    summary:
+      '维护更新：桌面版新增键盘界面缩放。Ctrl + 放大，Ctrl − 缩小，Ctrl 0 恢复为 100%。所选缩放级别会在重启后保留。',
+    wikiArticleId: 'release-v1.0.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: '键盘界面缩放',
+        description:
+          'Ctrl + 和 Ctrl −（包括数字小键盘）可按档位在 50% 至 200% 之间缩放整个界面；Ctrl 0 恢复为 100%。缩放比例会被保存，并在启动时自动恢复。',
+        tag: '窗口与无障碍',
+      },
+    ],
+    improved: [],
+    fixed: [],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-15',
     title: 'PC Tracker 1.0 — 统一清爽设置体验、全新主从分栏更新日志与正式稳定版',

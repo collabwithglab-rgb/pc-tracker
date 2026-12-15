@@ -2,6 +2,25 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
   {
+    version: '1.0.1',
+    date: '2026-12-15',
+    title: 'PC Tracker 1.0.1 — Zoom de l’interface avec Ctrl + / Ctrl −',
+    summary:
+      'Mise à jour de maintenance ajoutant le zoom de l’interface au clavier dans l’application de bureau : Ctrl + agrandit, Ctrl − réduit et Ctrl 0 rétablit 100 %. Le niveau choisi est mémorisé entre les lancements.',
+    wikiArticleId: 'release-v1.0.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Zoom de l’interface au clavier',
+        description:
+          'Ctrl + et Ctrl − (pavé numérique inclus) agrandissent et réduisent toute l’interface par paliers de 50 % à 200 % ; Ctrl 0 revient à 100 %. Le facteur de zoom est enregistré et restauré automatiquement au démarrage.',
+        tag: 'Fenêtre et accessibilité',
+      },
+    ],
+    improved: [],
+    fixed: [],
+  },
+  {
     version: '1.0.0',
     date: '2026-12-15',
     title: 'PC Tracker 1.0 — Paramètres Calm Unifiés, Nouveau Changelog Master-Detail & Version Stable',

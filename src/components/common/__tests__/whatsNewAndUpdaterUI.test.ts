@@ -154,8 +154,15 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
   });
 
   describe('4. Predisposizione Mini-Wiki & Contenuti Release Attuale', () => {
+    it('include nella release corrente v1.0.1 lo zoom del layout con Ctrl + / Ctrl −', () => {
+      const current = getChangelogForVersion(APP_VERSION);
+      expect(current.version).toBe('1.0.1');
+      expect(current.wikiArticleId).toBe('release-v1.0.1');
+      expect(current.added.map((a) => a.title)).toContain('Zoom del Layout da Tastiera');
+    });
+
     it('include nella release v1.0.0 impostazioni unificate calm, nuovo changelog Master-Detail e riallineamento stabile', () => {
-      const v100 = getChangelogForVersion(APP_VERSION);
+      const v100 = getChangelogForVersion('1.0.0');
       expect(v100.version).toBe('1.0.0');
       const addedTitles = v100.added.map((a) => a.title);
       expect(addedTitles).toContain('Esperienza Impostazioni Unificata (Overview & Detailed con Layout Calm)');
