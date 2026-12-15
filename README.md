@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/collabwithglab-rgb/pc-tracker?color=38bdf8&label=Release&logo=windows)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)
 [![CI](https://github.com/collabwithglab-rgb/pc-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/collabwithglab-rgb/pc-tracker/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-1216%20Vitest%20%7C%2067%20Rust%20passed-10b981.svg)](https://github.com/collabwithglab-rgb/pc-tracker)
+[![Tests](https://img.shields.io/badge/tests-1226%20Vitest%20%7C%2067%20Rust%20passed-10b981.svg)](https://github.com/collabwithglab-rgb/pc-tracker)
 [![Locales](https://img.shields.io/badge/locales-6%20(IT%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20DE%20%C2%B7%20ZH)-38bdf8.svg)](src/locales/)
 [![TypeScript](https://img.shields.io/badge/typescript-strict%20100%25-3178c6.svg)](https://www.typescriptlang.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078d4.svg?logo=windows)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)
@@ -19,7 +19,7 @@ Get the latest signed Windows installer (`.exe`) directly from the official GitH
 
 👉 **[Download PC Tracker v1.0.0 (Latest Release)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)**
 
-- **Zero Admin Rights Required**: Installs cleanly into `%LOCALAPPDATA%` with a multi-language NSIS installer (`IT`, `EN`, `ES`, `FR`, `DE`, `ZH`).
+- **Zero Admin Rights Required**: Installs cleanly into `%LOCALAPPDATA%` with a dark hardware-branded, multi-language NSIS installer (`IT`, `EN`, `ES`, `FR`, `DE`, `ZH`).
 - **Cryptographically Signed Auto-Updates**: Background update checks verified via **Minisign Ed25519** signatures.
 - **Instant Clean Start**: Launches ready to use — configure manually, detect your current Windows hardware in one click, or onboard with your preferred AI.
 
@@ -32,9 +32,9 @@ Get the latest signed Windows installer (`.exe`) directly from the official GitH
 
 1. **100% Local-First & IndexedDB Single Source of Truth**: Every component, event, receipt blob, checkpoint, and setting lives exclusively in your local **IndexedDB** (`pc_tracker_db`). No cloud logins, no mandatory accounts, no telemetry beacons.
 2. **Event-Driven Lifecycle (No Static Status Tables)**: Hardware status (`IN_USE`, `IN_STORAGE`, `SOLD`, `GIFTED`, `DISPOSED`), historical builds, and all four financial metrics are computed deterministically from chronological events (`PURCHASE`, `INSTALL`, `UNINSTALL`, `SALE`, `EXTRA_EXPENSE`, `GIFT`, `DISPOSAL`).
-3. **Dual-Layer Interface (`Overview` vs `Detailed`)**:
+3. **Dual-Layer Interface (`Overview` vs `Detailed`) & Native `F11` Fullscreen**:
    - **Overview (Default)**: Clean 4-section sidebar (*Dashboard*, *My PC*, *Archive*, *Settings*), minimal translucent header, collapsible sidebar, and zero cognitive overload.
-   - **Detailed (Power-User)**: Unlocks all 10 sections (*Time Travel*, *Upgrades*, *Marketplace*, *Statistics*, *PC Care Center*, *Wiki*) and deep diagnostic/customization panels in one click.
+   - **Detailed (Power-User)**: Unlocks all 10 sections (*Time Travel*, *Upgrades*, *Marketplace*, *Statistics*, *PC Care Center*, *Wiki*) and deep diagnostic/customization panels in one click — sharing the exact same unified calm left-rail Settings layout with live cross-section search (adding dedicated *Views* & *Reminders* sections) plus native borderless `F11` fullscreen support.
 4. **Handcrafted Vanilla CSS ("Anti AI-Slop")**: Zero external CSS frameworks (no Tailwind/Bootstrap/MUI). Centralized design tokens in `src/styles/` with functional color semantics and `JetBrains Mono` monetary alignment.
 
 ---
@@ -114,6 +114,9 @@ Developing or customizing PC Tracker with an AI coding agent? The repository shi
 │ 🔍 Global Command Palette       │ Ctrl+K fuzzy search, actions & deep links    │
 │ ⚖️ Rig Comparison Tool          │ Side-by-side Hardware, Cost & TDP deltas     │
 │ 🩺 PC Care Center & Win32 FFI   │ NVML, AMD ADL, Health Score 0-100 & Routines │
+│ 🎛️ Unified Calm Settings        │ Overview & Detailed rail + live cross search │
+│ 📰 Master-Detail Changelog      │ Scrollable version rail & grouped What's New │
+│ 🖥️ Native F11 Fullscreen        │ Borderless Tauri 2 fullscreen + Ctrl+K toggle│
 │ 📦 Portable Backup & Restore    │ Versioned JSON (schemaVersion: 1) & CSV      │
 └─────────────────────────────────┴──────────────────────────────────────────────┘
 ```
@@ -132,7 +135,8 @@ Developing or customizing PC Tracker with an AI coding agent? The repository shi
 ### 3. ⏳ Time Travel, Immutable Checkpoints & Cross-Page Frosted Glass
 - **Dynamic Time Travel**: Jump to any historical date (`YYYY-MM-DD`) using the unified frosted-glass transport console to deterministically reconstruct the exact PC configuration you had on that day.
 - **Frozen Checkpoints**: Capture immutable milestone snapshots (*"RTX 4090 Upgrade"*, *"2026 Workstation"*) with transparent discrepancy detection if historical events are edited later.
-- **Unified Glass Design System**: Clean translucent surfaces (zero vertical left accent stripes) across Component Detail, Archive, Statistics, Marketplace, Mini-Wiki, and Settings.
+- **Unified Glass Design System & Calm Settings**: Clean translucent surfaces (zero vertical left accent stripes) across Component Detail, Archive, Statistics, Marketplace, Mini-Wiki, and Settings — where both `Overview` and `Detailed` modes share the exact same sticky left-rail layout with real-time cross-section search (`Views` & `Reminders` added seamlessly in Detailed).
+- **Master-Detail What's New & Native `F11` Fullscreen**: Redesigned two-column **What's New** modal with a scrollable release rail (`v0.1.0`–`v1.0.0`), grouped category cards, and native `F11` borderless fullscreen on Tauri 2 Windows Desktop (with Web Fullscreen API fallback and `Ctrl+K` Command Palette action).
 
 ### 4. ⚡ Power Budget, 🧾 Receipt Vault, 🛒 Marketplace & ⚖️ Rig Comparison
 - **Power Budget & PSU Headroom**: Aggregate TDP estimation, PSU load zone indicators (Optimal 50–70%, Safe 70–85%, Warning >85%), and 8-pin / 12V-2x6 connector checks.
@@ -178,8 +182,8 @@ Powered by direct Rust Win32 FFI bindings with zero background bloat and automat
 
 ## 🌐 Internationalization (100% 6-Locale Coverage) & Multi-Currency
 
-- **6 Complete Native Languages**: **Italian (`it`)**, **English (`en`)**, **Spanish (`es`)**, **French (`fr`)**, **German (`de`)**, and **Simplified Chinese (`zh`)** — **4,189 keys per language** with automated **100% 1:1 key and `{param}` parity tests** across UI, pure domain engines, diagnostics, CSV exports, and modals.
-- **Native 6-Language Mini-Wiki & Changelog**: All **12 Wiki categories**, **32 built-in knowledge base articles** (including the AI & Live MCP Bridge guide), and every historical **What's New** release guide are natively translated in all 6 languages with zero English fallback.
+- **6 Complete Native Languages**: **Italian (`it`)**, **English (`en`)**, **Spanish (`es`)**, **French (`fr`)**, **German (`de`)**, and **Simplified Chinese (`zh`)** — **4,202 keys per language** with automated **100% 1:1 key and `{param}` parity tests** across UI, pure domain engines, diagnostics, CSV exports, and modals.
+- **Native 6-Language Mini-Wiki & Master-Detail Changelog**: All **12 Wiki categories**, **32 built-in knowledge base articles** (including the AI & Live MCP Bridge guide), and every historical **What's New** release (`v0.1.0`–`v1.0.0`) in the Master-Detail viewer are natively translated in all 6 languages with zero English fallback.
 - **Zero-Hardcoded String Ratchet (`{}`)**: Automated Vitest guard (`hardcodedStringsBaseline.json` at `0 files / 0 lines`) prevents hardcoded user-facing strings from ever re-entering the codebase.
 - **Multi-Currency Formatting**: Switch seamlessly between **EUR (€)**, **USD ($)**, **GBP (£)**, **CHF**, **CAD**, **AUD**, **JPY (¥)**, and custom currencies with instant UI updates.
 
@@ -210,7 +214,7 @@ Powered by direct Rust Win32 FFI bindings with zero background bloat and automat
 - **Desktop Shell & Native Core**: [Tauri 2](https://v2.tauri.app/) (Rust Win32 FFI + Microsoft Edge WebView2 on Windows).
 - **Frontend**: React 18 + TypeScript (`strict: true`) + Vite 6 + Vanilla CSS + [Lucide React](https://lucide.dev/).
 - **Automated Quality Gates**:
-  - **Vitest**: **1,216** unit & integration tests across 98 suites covering domain engines, ACID storage, AI patch validation, Live MCP Bridge config/service adapters, 6-locale parity (4,189 keys, changelogs & Mini-Wiki), zeroed string ratchet, and UI contracts.
+  - **Vitest**: **1,226** unit & integration tests across **100** suites covering domain engines, ACID storage, AI patch validation, Live MCP Bridge config/service adapters, 6-locale parity (4,202 keys, changelogs & Mini-Wiki), zeroed string ratchet, and UI contracts.
   - **Cargo Test**: **67** native Rust tests covering Win32 FFI, telemetry parsing, registry decoders, per-user SID Named Pipe IPC, and end-to-end JSON-RPC 2.0 MCP server flows.
   - **Type Safety & Privacy**: Zero `tsc --noEmit` errors and clean `npm run audit:privacy`.
 
