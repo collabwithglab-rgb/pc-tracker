@@ -17,14 +17,14 @@
 
 Get the latest signed Windows installer (`.exe`) directly from the official GitHub release:
 
-👉 **[Download PC Tracker v1.0.2 (Latest Release)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)**
+👉 **[Download PC Tracker v1.0.0 (Latest Release)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)**
 
 - **Zero Admin Rights Required**: Installs cleanly into `%LOCALAPPDATA%` with a multi-language NSIS installer (`IT`, `EN`, `ES`, `FR`, `DE`, `ZH`).
 - **Cryptographically Signed Auto-Updates**: Background update checks verified via **Minisign Ed25519** signatures.
 - **Instant Clean Start**: Launches ready to use — configure manually, detect your current Windows hardware in one click, or onboard with your preferred AI.
 
 > [!NOTE]
-> **Versioning Realignment (`v0.1.0–v0.5.1 → v1.0.0`)**: Prior pre-1.0 builds (formerly tagged `v3.1.0`–`v3.2.1`) have been cleanly renumbered to `v0.4.0`–`v0.5.1` so this milestone marks the official **v1.0.0** release. If you previously installed the legacy `v3.2.1` build, download and run the **v1.0.0** installer manually once (all local IndexedDB data, receipts, and checkpoints are preserved). From `v1.0.0` onward, automatic updates resume normally.
+> **Versioning Realignment (`v0.1.0–v0.9.0 → v1.0.0`)**: Prior pre-1.0 builds (including legacy `v3.1.0`–`v3.2.1` and earlier `v1.0.0`–`v1.0.3` iterations) have been cleanly renumbered to `v0.4.0`–`v0.9.0` so this milestone marks the official **v1.0.0** release. If you previously installed an earlier build (`v3.2.1` or `v1.0.3`), download and run the **v1.0.0** installer manually once (all local IndexedDB data, receipts, and checkpoints are preserved). From `v1.0.0` onward, automatic updates resume normally.
 
 ---
 
@@ -98,7 +98,7 @@ Developing or customizing PC Tracker with an AI coding agent? The repository shi
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────┐
-│                           PC TRACKER v1.0.2 ECOSYSTEM                          │
+│                           PC TRACKER v1.0.0 ECOSYSTEM                          │
 ├─────────────────────────────────┬──────────────────────────────────────────────┤
 │ 🤖 AI Assistant Hub             │ Zero-key prompts, AiChangeSet v1 Diff & ACID │
 │ 🔌 Live Local MCP Bridge        │ --mcp-server stdio + per-user Named Pipe IPC │
@@ -200,7 +200,7 @@ Powered by direct Rust Win32 FFI bindings with zero background bloat and automat
 
 ## 🗺️ Future Horizons (`v1.1+`)
 
-- **All 3 Core AI Phases Delivered in `v1.0.2`**: Phase 1 (Zero-Friction "Ask Your AI"), Phase 2 (Local AI Workspace), and Phase 3 (Live Local MCP Bridge via `stdio` + Windows Named Pipe) are now 100% live and tested.
+- **All 3 Core AI Phases Delivered in `v1.0.0`**: Phase 1 (Zero-Friction "Ask Your AI"), Phase 2 (Local AI Workspace), and Phase 3 (Live Local MCP Bridge via `stdio` + Windows Named Pipe) are now 100% live and tested.
 - **Optional Local LLM / BYOK Exploration (Post-1.0)**: Any future optional direct inference integration will remain strictly opt-in, starting with local-first runners (`Ollama` / `LM Studio` on `localhost`) and Windows DPAPI key protection (see [`docs/ai-integration.md`](docs/ai-integration.md)).
 
 ---

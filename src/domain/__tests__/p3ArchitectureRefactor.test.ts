@@ -33,15 +33,18 @@ describe('P3 Architectural Refactor & Performance (ARCH-01 -> ARCH-06)', () => {
     expect(winSrc).toContain('<StorageVolumesList');
   });
 
-  it('ARCH-02: SettingsPage reuses shared ImportBackupModal with checkpoints and delegates to src/components/settings/', () => {
+  it('ARCH-02: SettingsPage reuses shared ImportBackupModal with checkpoints and delegates to modular src/components/settings/', () => {
     const settingsSrc = readSrc('src/pages/SettingsPage.tsx');
+    const unifiedSrc = readSrc('src/components/settings/SettingsUnifiedView.tsx');
     expect(settingsSrc).toContain('<ImportBackupModal');
     expect(settingsSrc).toContain('checkpoints: checkpoints.length');
-    expect(settingsSrc).toContain('<SettingsOverviewView');
-    expect(settingsSrc).toContain('<SettingsDetailedPreferencesTab');
-    expect(settingsSrc).toContain('<SettingsDetailedAppearanceTab');
-    expect(settingsSrc).toContain('<SettingsDetailedBackupTab');
-    expect(settingsSrc).toContain('<SettingsDetailedDataTab');
+    expect(settingsSrc).toContain('<SettingsUnifiedView');
+    expect(unifiedSrc).toContain('buildGeneralGroups');
+    expect(unifiedSrc).toContain('buildViewsGroups');
+    expect(unifiedSrc).toContain('buildCareGroups');
+    expect(unifiedSrc).toContain('buildAppearanceGroups');
+    expect(unifiedSrc).toContain('buildBackupGroups');
+    expect(unifiedSrc).toContain('buildDataGroups');
   });
 
   it('ARCH-03: AppShell delegates global modals to GlobalModalsHost and eliminates duplicate ListingGeneratorModal mount', () => {

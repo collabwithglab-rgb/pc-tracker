@@ -2,12 +2,57 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
   {
-    version: '1.0.3',
+    version: '1.0.0',
+    date: '2026-12-15',
+    title: 'PC Tracker 1.0 — Paramètres Calm Unifiés, Nouveau Changelog Master-Detail & Version Stable',
+    summary:
+      'Première version officielle 1.0.0 de PC Tracker (avec consolidation propre de l’historique pré-1.0 jusqu’à la v0.9.0). Unifie les Paramètres en modes Vue d’ensemble et Détaillé sous la même architecture à rail gauche et recherche transversale, repense la fenêtre « Nouveautés » en vue Master-Detail à deux colonnes et réunit l’écosystème IA (Hub + Workspace + Live Local MCP Bridge), les graphiques SVG, la localisation 100 % en 6 langues et le plein écran F11.',
+    wikiArticleId: 'release-v1.0.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Expérience Paramètres Unifiée (Vue d’ensemble & Détaillé Calm)',
+        description:
+          'Vue d’ensemble et Détaillé partagent désormais exactement la même barre latérale gauche, recherche instantanée et rangées translucides. Le mode Détaillé ajoute les sections dédiées Vues et Rappels ainsi que des options avancées dans Apparence, Sauvegarde et Données.',
+        tag: 'Paramètres & UX',
+      },
+      {
+        title: 'Fenêtre « Nouveautés » Repensée (Master-Detail)',
+        description:
+          'Nouvelle disposition à deux colonnes avec liste déroulante des versions à gauche, sélecteur compact sur petits écrans, en-tête éditorial épuré et cartes groupées par catégorie sans bordures redondantes.',
+        tag: 'Changelog',
+      },
+    ],
+    improved: [
+      {
+        title: 'Sortie Officielle v1.0.0 & Réalignement Historique Pré-1.0 (v0.6.0–v0.9.0)',
+        description:
+          'Les précédentes versions v1.0.0–v1.0.3 ont été réindexées proprement en v0.6.0–v0.9.0, consacrant cette édition comme PC Tracker v1.0.0 stable avec AI Assistant Hub, Live Local MCP Bridge, graphiques SVG, 6 langues, F11 et installateur NSIS sombre.',
+        tag: 'Version',
+      },
+      {
+        title: 'Recherche Transversale dans les Paramètres & Cohérence Verre Dépoli',
+        description:
+          'La recherche des Paramètres filtre désormais en temps réel sur toutes les sections actives avec compteur de résultats, tout en préservant lisibilité et hiérarchie dans les deux modes.',
+        tag: 'UI & UX',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Suppression de la Discontinuité Visuelle entre Vue d’ensemble et Détaillé',
+        description:
+          'Retrait des cartes fragmentées en grille de l’ancien mode Paramètres Détaillé afin que le passage entre mode essentiel et mode avancé reste totalement homogène.',
+        tag: 'Cohérence UI',
+      },
+    ],
+  },
+  {
+    version: '0.9.0',
     date: '2026-12-15',
     title: 'Prise en Charge Native du Plein Écran (F11) & Action Command Palette',
     summary:
       'Ajoute le mode plein écran natif via la touche F11 sur Windows Desktop (Tauri 2) avec repli automatique sur l’API Web Fullscreen dans le navigateur, ainsi qu’une action rapide dédiée dans la Command Palette (Ctrl+K) dans les 6 langues.',
-    wikiArticleId: 'release-v1.0.3',
+    wikiArticleId: 'release-v0.9.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -34,12 +79,12 @@ export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
     fixed: [],
   },
   {
-    version: '1.0.2',
+    version: '0.8.0',
     date: '2026-12-14',
     title: 'Phase 3 : Live Local MCP Bridge, Graphiques SVG Dashboard & Refonte UI/UX Complète',
     summary:
       'Achève la Phase 3 de l’écosystème IA de PC Tracker avec le Live Local MCP Bridge natif (serveur JSON-RPC 2.0 stdio intégré dans pc-tracker.exe --mcp-server + Named Pipe Windows par utilisateur sans port TCP ni Node.js requis) pour Antigravity, Claude Code et Codex sous contrôle Human-in-the-Loop à 3 niveaux. Inclut également les graphiques SVG purs du Tableau de bord et l’harmonisation visuelle complète de Mon PC, Time Travel, Maintenance PC, Archive, Statistiques, Marketplace, Wiki et Paramètres.',
-    wikiArticleId: 'release-v1.0.2',
+    wikiArticleId: 'release-v0.8.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -85,12 +130,12 @@ export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
     ],
   },
   {
-    version: '1.0.1',
+    version: '0.7.0',
     date: '2026-12-14',
     title: 'Localisation 100 % Réelle en 6 Langues, Mini-Wiki Native & Finitions QA',
     summary:
       'Mise à jour qualité portant la localisation de PC Tracker à 100 % sur les 6 langues prises en charge (IT, EN, ES, FR, DE, ZH) : suppression totale des 535 lignes italiennes historiques en dur (baseline ramenée à {}), traduction intégrale des moteurs purs, sauvegardes JSON/CSV, notes « Nouveautés » et de toute la Mini-Wiki (12 catégories et 31 articles de base + guides de version) sans repli vers l’anglais.',
-    wikiArticleId: 'release-v1.0.1',
+    wikiArticleId: 'release-v0.7.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -102,7 +147,7 @@ export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
       {
         title: 'Notes « Nouveautés » & Alerte de Mise à Jour en 6 Langues',
         description:
-          'Toutes les notes de version historiques (de v0.1.0 à v1.0.1), la fenêtre Nouveautés et la fenêtre de mise à jour suivent instantanément la langue active.',
+          'Toutes les notes de version historiques (de v0.1.0 à v0.7.0), la fenêtre Nouveautés et la fenêtre de mise à jour suivent instantanément la langue active.',
         tag: 'Changelog',
       },
     ],
@@ -130,12 +175,12 @@ export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
     ],
   },
   {
-    version: '1.0.0',
+    version: '0.6.0',
     date: '2026-12-14',
-    title: 'PC Tracker 1.0 — Hub IA, Pont Agents de Code, Interface Dual-Layer & 6 Langues',
+    title: 'PC Tracker 0.6 — Hub IA, Pont Agents de Code, Interface Dual-Layer & 6 Langues',
     summary:
-      'Première version majeure officielle de PC Tracker (avec renumérotation historique propre 0.1 → 0.5.1 → 1.0.0). Introduit l’écosystème IA 100 % local-first sans clé API (« Demandez à votre IA » + AiChangeSet v1 + Local AI Workspace Bridge pour Antigravity, Claude Code et Codex), la nouvelle interface dual-layer (Vue d’ensemble / Détaillé), la prise en charge complète de 6 langues, les routines d’entretien récurrentes et un renforcement architectural profond. En préparation pour les prochaines versions (v1.1+) : Phase 3 — Pont MCP local en direct (stdio + Named Pipe Windows) pour interagir en direct depuis les agents de code.',
-    wikiArticleId: 'release-v1.0.0',
+      'Jalon pré-1.0 de PC Tracker (avec renumérotation historique propre 0.1 → 0.5.1 → 0.6.0). Introduit l’écosystème IA 100 % local-first sans clé API (« Demandez à votre IA » + AiChangeSet v1 + Local AI Workspace Bridge pour Antigravity, Claude Code et Codex), la nouvelle interface dual-layer (Vue d’ensemble / Détaillé), la prise en charge complète de 6 langues, les routines d’entretien récurrentes et un renforcement architectural profond. En préparation pour les prochaines versions : Phase 3 — Pont MCP local en direct (stdio + Named Pipe Windows) pour interagir en direct depuis les agents de code.',
+    wikiArticleId: 'release-v0.6.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -171,9 +216,9 @@ export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
     ],
     improved: [
       {
-        title: 'Réalignement Officiel des Versions (0.x → v1.0.0)',
+        title: 'Réalignement Chronologique Pré-1.0 (0.1 → 0.5.1 → 0.6.0)',
         description:
-          'Les versions pré-1.0 ont été renumérotées de façon cohérente de v0.1.0 à v0.5.1 (anciennement v3.1.0–v3.2.1), consacrant cette édition comme PC Tracker v1.0.0 stable. Remarque : les utilisateurs venant de l’ancienne v3.2.1 n’ont à installer v1.0.0 manuellement qu’une seule fois ; les données locales restent intactes et les mises à jour automatiques reprennent ensuite.',
+          'Les versions pré-1.0 ont été renumérotées de façon cohérente de v0.1.0 à v0.6.0 (anciennement v3.1.0–v3.2.1), préparant la sortie officielle de PC Tracker v1.0.0 tout en préservant l’intégralité des données locales IndexedDB.',
         tag: 'Version',
       },
       {

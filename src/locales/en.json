@@ -4190,5 +4190,15 @@
   "ai_mcp_act_reboot_to_uefi": "Reboot to BIOS / UEFI Firmware",
   "ai_settings_mcp_title": "Live MCP Bridge (Coding Agents)",
   "ai_settings_mcp_desc": "Expose local Named Pipe IPC for Antigravity, Claude Code, and Codex with mandatory Human-in-the-Loop approval.",
-  "ai_settings_mcp_open_btn": "Configure Live MCP"
+  "ai_settings_mcp_open_btn": "Configure Live MCP",
+  "settings_section_views": "Views",
+  "settings_section_care": "Reminders",
+  "settings_section_ai": "AI & Coding Agents",
+  "settings_section_updates": "Software Updates",
+  "settings_appearance_colors_group": "Theme & Colors",
+  "settings_appearance_layout_group": "Layout & Typography",
+  "settings_views_navigation_group": "Navigation & Dashboard",
+  "settings_views_archive_group": "Hardware Archive",
+  "settings_search_results_heading": "Search results ({count})",
+  "whats_new_select_version_aria": "Select version"
 }

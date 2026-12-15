@@ -2,12 +2,57 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
   {
-    version: '1.0.3',
+    version: '1.0.0',
+    date: '2026-12-15',
+    title: 'PC Tracker 1.0 — Unified Calm Settings, Master-Detail Changelog & Stable Release',
+    summary:
+      'First official 1.0.0 release of PC Tracker (with clean consolidation of pre-1.0 history through v0.9.0). Unifies Overview and Detailed Settings under the same calm left-rail and search layout, redesigns the "What\'s New" modal into a two-column Master-Detail view, and brings together the full AI ecosystem (Hub + Workspace + Live Local MCP Bridge), pure SVG charts, 100% 6-language localization, and native F11 fullscreen.',
+    wikiArticleId: 'release-v1.0.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Unified Calm Settings Experience (Overview & Detailed)',
+        description:
+          'Overview and Detailed now share the exact same clean left-rail architecture, live search bar, and frosted row cards. Detailed adds dedicated Views and Reminders rail sections alongside extra options inside Appearance, Backup, and Data.',
+        tag: 'Settings & UX',
+      },
+      {
+        title: 'Redesigned Master-Detail "What\'s New" Modal',
+        description:
+          'New two-column split layout featuring a scrollable version rail on the left, compact picker on smaller viewports, clean editorial header, and grouped category cards without redundant nested borders.',
+        tag: 'Changelog',
+      },
+    ],
+    improved: [
+      {
+        title: 'Official v1.0.0 Stable Release & Pre-1.0 Realignment (v0.6.0–v0.9.0)',
+        description:
+          'Earlier v1.0.0–v1.0.3 builds have been cleanly archived as v0.6.0–v0.9.0, establishing this milestone as official PC Tracker v1.0.0 with AI Assistant Hub, Live Local MCP Bridge, SVG charts, 6 languages, F11 fullscreen, and dark NSIS installer.',
+        tag: 'Release',
+      },
+      {
+        title: 'Cross-Section Settings Search & Cohesive Glass Polish',
+        description:
+          'Settings search now filters in real time across all active sections with a live match count, preserving crisp hierarchy and readability in both UI modes.',
+        tag: 'UI & UX',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Eliminated Layout Discontinuity Between Overview & Detailed Settings',
+        description:
+          'Removed the fragmented legacy Detailed Settings grid cards so switching between essential and power-user modes feels completely seamless.',
+        tag: 'UI Consistency',
+      },
+    ],
+  },
+  {
+    version: '0.9.0',
     date: '2026-12-15',
     title: 'Native F11 Fullscreen Support & Command Palette Toggle',
     summary:
       'Adds native borderless fullscreen support via F11 on Windows Desktop (Tauri 2) with automatic Web Fullscreen API fallback in browsers, alongside a localized Command Palette (Ctrl+K) quick action across all 6 languages.',
-    wikiArticleId: 'release-v1.0.3',
+    wikiArticleId: 'release-v0.9.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -34,12 +79,12 @@ export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
     fixed: [],
   },
   {
-    version: '1.0.2',
+    version: '0.8.0',
     date: '2026-12-14',
     title: 'Phase 3: Live Local MCP Bridge, Pure SVG Dashboard Charts & Full UI/UX Polish',
     summary:
       'Completes Phase 3 of PC Tracker’s AI ecosystem by introducing the native Live Local MCP Bridge (JSON-RPC 2.0 stdio server built directly into pc-tracker.exe --mcp-server + per-user Windows Named Pipe with zero TCP ports and zero Node.js requirement) for Antigravity, Claude Code, and Codex under strict 3-tier Human-in-the-Loop safety. Also delivers pure SVG Dashboard analytics charts and a comprehensive frosted-glass UI/UX redesign across My Current Rig, Time Travel, PC Care, Archive, Stats, Marketplace, Wiki, and Settings.',
-    wikiArticleId: 'release-v1.0.2',
+    wikiArticleId: 'release-v0.8.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -85,12 +130,12 @@ export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
     ],
   },
   {
-    version: '1.0.1',
+    version: '0.7.0',
     date: '2026-12-14',
     title: '100% Real 6-Language Localization, Native Mini-Wiki & Browser QA Polish',
     summary:
       'Quality update bringing PC Tracker’s localization to 100% real coverage across all 6 supported languages (IT, EN, ES, FR, DE, ZH): eliminated all 535 historical hardcoded Italian lines (ratchet baseline zeroed to {}), localized every pure domain engine, JSON/CSV backup layer, the What’s New changelog, and the entire Mini-Wiki (12 categories and 31 base articles + release guides) with zero English fallback.',
-    wikiArticleId: 'release-v1.0.1',
+    wikiArticleId: 'release-v0.7.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -102,7 +147,7 @@ export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
       {
         title: '6-Language What’s New Changelog & Update Prompt',
         description:
-          'All historical release notes (from v0.1.0 to v1.0.1), the What’s New modal, and the proactive update prompt now switch instantaneously with the active UI language.',
+          'All historical release notes (from v0.1.0 to v0.7.0), the What’s New modal, and the proactive update prompt now switch instantaneously with the active UI language.',
         tag: 'Changelog',
       },
     ],
@@ -130,12 +175,12 @@ export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
     ],
   },
   {
-    version: '1.0.0',
+    version: '0.6.0',
     date: '2026-12-14',
-    title: 'PC Tracker 1.0 — AI Assistant Hub, Coding Agent Bridge, Dual-Layer UI & 6 Languages',
+    title: 'PC Tracker 0.6 — AI Assistant Hub, Coding Agent Bridge, Dual-Layer UI & 6 Languages',
     summary:
-      'First official major release of PC Tracker (with clean historical renumbering 0.1 → 0.5.1 → 1.0.0). Introduces the 100% local-first, zero-API-key AI ecosystem ("Ask Your AI" + AiChangeSet v1 + Local AI Workspace Bridge for Antigravity, Claude Code and Codex), the new dual-layer interface (Overview / Detailed), complete 6-language support, recurring maintenance routines, and deep architectural hardening. In progress for upcoming releases (v1.1+): Phase 3 — Local Live MCP Bridge (stdio + Windows Named Pipe) for live interaction directly from coding agents.',
-    wikiArticleId: 'release-v1.0.0',
+      'Pre-1.0 milestone of PC Tracker (with clean historical renumbering 0.1 → 0.5.1 → 0.6.0). Introduces the 100% local-first, zero-API-key AI ecosystem ("Ask Your AI" + AiChangeSet v1 + Local AI Workspace Bridge for Antigravity, Claude Code and Codex), the new dual-layer interface (Overview / Detailed), complete 6-language support, recurring maintenance routines, and deep architectural hardening. In progress for upcoming releases: Phase 3 — Local Live MCP Bridge (stdio + Windows Named Pipe) for live interaction directly from coding agents.',
+    wikiArticleId: 'release-v0.6.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -171,9 +216,9 @@ export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
     ],
     improved: [
       {
-        title: 'Official Versioning Realignment (0.x → v1.0.0)',
+        title: 'Pre-1.0 Chronological Realignment (0.1 → 0.5.1 → 0.6.0)',
         description:
-          'Pre-1.0 releases have been cleanly renumbered from v0.1.0 through v0.5.1 (formerly v3.1.0–v3.2.1), establishing this build as stable PC Tracker v1.0.0. Note: users coming from legacy v3.2.1 only need to install v1.0.0 manually once; local data stays intact and automatic updates resume from v1.0.0 onward.',
+          'Pre-1.0 releases have been cleanly renumbered from v0.1.0 through v0.6.0 (formerly v3.1.0–v3.2.1), paving the way for the official v1.0.0 milestone while keeping all local IndexedDB data intact.',
         tag: 'Release',
       },
       {

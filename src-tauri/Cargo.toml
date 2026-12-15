@@ -1,6 +1,6 @@
 [package]
 name = "pc-tracker"
-version = "1.0.3"
+version = "1.0.0"
 description = "PC Hardware & Upgrade Tracker"
 authors = ["justpeppe_z"]
 edition = "2021"

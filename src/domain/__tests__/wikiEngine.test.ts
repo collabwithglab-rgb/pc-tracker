@@ -155,9 +155,18 @@ describe('Wiki Engine & Knowledge Base Suite', () => {
     expect(v100Article).toBeDefined();
     expect(v100Article?.category).toBe('releases');
     expect(v100Article?.badge).toBe('RELEASE');
-    expect(v100Article?.content.some((c) => c.includes('AI Assistant Hub'))).toBe(true);
+    expect(v100Article?.content.some((c) => c.includes('Overview') && c.includes('Detailed'))).toBe(true);
     expect(v100Article?.steps?.length).toBeGreaterThan(0);
     expect(v100Article?.actionLinks?.length).toBeGreaterThan(0);
+
+    // Deve includere l'articolo di release v0.6.0 (AI Assistant Hub)
+    const v060Article = allArticles.find((a) => a.id === 'release-v0.6.0');
+    expect(v060Article).toBeDefined();
+    expect(v060Article?.category).toBe('releases');
+    expect(v060Article?.badge).toBe('RELEASE');
+    expect(v060Article?.content.some((c) => c.includes('AI Assistant Hub'))).toBe(true);
+    expect(v060Article?.steps?.length).toBeGreaterThan(0);
+    expect(v060Article?.actionLinks?.length).toBeGreaterThan(0);
 
     // Deve includere l'articolo di release v0.5.0
     const v050Article = allArticles.find((a) => a.id === 'release-v0.5.0');
@@ -253,7 +262,7 @@ describe('Wiki Engine & Knowledge Base Suite', () => {
       'windows-tools-explained',
       'glossary-undervolt',
       'ai-hub-and-mcp-bridge',
-      'release-v1.0.2',
+      'release-v0.8.0',
     ]) {
       const titles = locales.map((loc) => getAllWikiArticles(loc).find((a) => a.id === sampleId)!.title);
       expect(new Set(titles).size, `Expected 6 distinct localized titles for ${sampleId}`).toBe(6);

@@ -2,12 +2,57 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
   {
-    version: '1.0.3',
+    version: '1.0.0',
+    date: '2026-12-15',
+    title: 'PC Tracker 1.0 — 统一清爽设置体验、全新主从分栏更新日志与正式稳定版',
+    summary:
+      'PC Tracker 首个正式 1.0.0 稳定版（已将 v0.9.0 及之前的所有历史版本规范整合）。全面统一“概览”与“详细”模式下的设置页布局，采用统一的左侧导航栏与跨分类实时搜索；将“新特性”更新日志弹窗重构为简洁的双栏主从布局；并集成了完整本地 AI 生态（AI 中心 + 工作区 + 本地实时 MCP 桥接）、纯 SVG 图表、6 国语言 100% 本地化与原生 F11 全屏。',
+    wikiArticleId: 'release-v1.0.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: '统一的清爽设置界面体验（概览与详细模式同构）',
+        description:
+          '概览与详细模式现已共享完全一致的左侧栏架构、实时搜索框与半透明行卡片；详细模式在左侧新增独立的“视图”与“提醒”分区，并在外观、备份与数据中补充高级选项。',
+        tag: '设置与体验',
+      },
+      {
+        title: '全新主从双栏“新特性”更新日志弹窗',
+        description:
+          '采用左侧可滚动版本列表 + 右侧详情页的双栏结构（窄屏自动切换为紧凑下拉选择器），配备简洁的顶部摘要区与按类别归组的卡片列表，彻底去除冗余嵌套边框。',
+        tag: '更新日志',
+      },
+    ],
+    improved: [
+      {
+        title: '正式发布 v1.0.0 并规范历史版本编号（v0.6.0–v0.9.0）',
+        description:
+          '此前的 v1.0.0–v1.0.3 迭代已规范归档为 v0.6.0–v0.9.0，正式确立本构建为涵盖 AI 助手中心、本地实时 MCP 桥接、SVG 图表、6 语言本地化、F11 全屏与暗黑 NSIS 安装包的稳定版 v1.0.0。',
+        tag: '版本发布',
+      },
+      {
+        title: '跨分区设置搜索与统一磨砂玻璃质感',
+        description:
+          '设置搜索栏现可实时检索所有当前可见分区的设置项并显示匹配计数，确保两种界面模式下均保持清晰的层级与可读性。',
+        tag: '界面与体验',
+      },
+    ],
+    fixed: [
+      {
+        title: '消除概览与详细设置模式之间的视觉割裂感',
+        description:
+          '移除了旧版详细设置中零散的网格大卡片，使从精简模式切换到完整模式的过程完全连贯统一。',
+        tag: '界面一致性',
+      },
+    ],
+  },
+  {
+    version: '0.9.0',
     date: '2026-12-15',
     title: '原生 F11 全屏模式支持与命令面板快捷操作',
     summary:
       '在 Windows 桌面端（Tauri 2）新增通过 F11 键一键切换原生无边框全屏模式的支持，并在浏览器端自动回退至 Web Fullscreen API，同时在 6 种语言的命令面板（Ctrl+K）中加入全屏切换快捷操作。',
-    wikiArticleId: 'release-v1.0.3',
+    wikiArticleId: 'release-v0.9.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -34,12 +79,12 @@ export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
     fixed: [],
   },
   {
-    version: '1.0.2',
+    version: '0.8.0',
     date: '2026-12-14',
     title: '第 3 阶段：本地实时 MCP 桥接、纯 SVG 仪表盘图表与全站 UI/UX 精修',
     summary:
       '正式完成 PC Tracker AI 生态第 3 阶段，推出原生本地实时 MCP 桥接（内置于 pc-tracker.exe --mcp-server 的 JSON-RPC 2.0 stdio 服务 + 按 Windows 用户 SID 隔离的命名管道，零 TCP 端口且无需用户安装 Node.js），全面支持 Antigravity、Claude Code 和 Codex，并严格遵守三层人工确认（Human-in-the-Loop）安全机制。同时带来仪表盘纯 SVG 分析图表以及“我的当前配置”、时光穿梭、电脑养护、组件档案、统计、市场、知识库和设置页面的全面磨砂玻璃界面升级。',
-    wikiArticleId: 'release-v1.0.2',
+    wikiArticleId: 'release-v0.8.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -85,12 +130,12 @@ export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
     ],
   },
   {
-    version: '1.0.1',
+    version: '0.7.0',
     date: '2026-12-14',
     title: '6 国语言 100% 完整本地化、原生多语言知识库与浏览器 QA 精修',
     summary:
       '专注多语言体验的质量更新，将 PC Tracker 的 6 种语言支持（IT、EN、ES、FR、DE、ZH）提升至真正 100% 全覆盖：彻底清除全部 535 行历史硬编码意大利语字符串（防回归基线清零至 {}），全面本地化纯领域引擎、JSON/CSV 备份、更新日志“新特性”以及整套内置迷你知识库（12 个分类、31 篇基础文章 + 版本指南），彻底告别英文回退。',
-    wikiArticleId: 'release-v1.0.1',
+    wikiArticleId: 'release-v0.7.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -102,7 +147,7 @@ export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
       {
         title: '6 国语言“新特性”更新日志与更新提醒',
         description:
-          '从 v0.1.0 至 v1.0.1 的全部历史版本说明、更新日志弹窗及主动更新提示均已随界面语言即时切换。',
+          '从 v0.1.0 至 v0.7.0 的全部历史版本说明、更新日志弹窗及主动更新提示均已随界面语言即时切换。',
         tag: '更新日志',
       },
     ],
@@ -130,12 +175,12 @@ export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
     ],
   },
   {
-    version: '1.0.0',
+    version: '0.6.0',
     date: '2026-12-14',
-    title: 'PC Tracker 1.0 — AI 助手中心、编程智能体桥接、双层界面与 6 种语言',
+    title: 'PC Tracker 0.6 — AI 助手中心、编程智能体桥接、双层界面与 6 种语言',
     summary:
-      'PC Tracker 首个正式大版本（并清晰统一历史版本号为 0.1 → 0.5.1 → 1.0.0）。全面引入 100% 本地优先、无需 API Key 的 AI 生态（“询问你的 AI” + AiChangeSet v1 + 面向 Antigravity、Claude Code 和 Codex 的本地 AI 工作区桥接）、全新的双层界面（概览 / 详细）、完整的 6 国语言支持、周期性维护例程以及深度架构加固。后续版本（v1.1+）规划中：第 3 阶段 — 本地实时 MCP 桥接（stdio + Windows 命名管道），支持编程智能体直接实时交互。',
-    wikiArticleId: 'release-v1.0.0',
+      'PC Tracker 1.0 前的重要里程碑版本（已清晰统一历史版本号为 0.1 → 0.5.1 → 0.6.0）。全面引入 100% 本地优先、无需 API Key 的 AI 生态（“询问你的 AI” + AiChangeSet v1 + 面向 Antigravity、Claude Code 和 Codex 的本地 AI 工作区桥接）、全新的双层界面（概览 / 详细）、完整的 6 国语言支持、周期性维护例程以及深度架构加固。后续版本规划中：第 3 阶段 — 本地实时 MCP 桥接（stdio + Windows 命名管道），支持编程智能体直接实时交互。',
+    wikiArticleId: 'release-v0.6.0',
     wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
     added: [
       {
@@ -171,9 +216,9 @@ export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
     ],
     improved: [
       {
-        title: '官方版本号体系重整（0.x → v1.0.0）',
+        title: '1.0 前历史版本号体系重整（0.1 → 0.5.1 → 0.6.0）',
         description:
-          '1.0 之前的版本已统一规范为 v0.1.0 至 v0.5.1（原 v3.1.0–v3.2.1），正式确立本构建为 PC Tracker v1.0.0 稳定版。提示：从旧版 v3.2.1 迁移的用户仅需手动安装一次 v1.0.0，本地数据完好无损，自 v1.0.0 起将恢复自动更新。',
+          '1.0 之前的版本已统一规范为 v0.1.0 至 v0.6.0（原 v3.1.0–v3.2.1），为正式版 v1.0.0 铺平道路，同时确保所有本地 IndexedDB 数据完好无损。',
         tag: '版本发布',
       },
       {

@@ -154,35 +154,43 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
   });
 
   describe('4. Predisposizione Mini-Wiki & Contenuti Release Attuale', () => {
-    it('include nella release v1.0.3 supporto schermo intero con F11 e azione Command Palette', () => {
-      const v103 = getChangelogForVersion(APP_VERSION);
-      expect(v103.version).toBe('1.0.3');
-      const addedTitles = v103.added.map((a) => a.title);
+    it('include nella release v1.0.0 impostazioni unificate calm, nuovo changelog Master-Detail e riallineamento stabile', () => {
+      const v100 = getChangelogForVersion(APP_VERSION);
+      expect(v100.version).toBe('1.0.0');
+      const addedTitles = v100.added.map((a) => a.title);
+      expect(addedTitles).toContain('Esperienza Impostazioni Unificata (Overview & Detailed con Layout Calm)');
+      expect(addedTitles).toContain('Modale "Novità di PC Tracker" Ridisegnata (Master-Detail)');
+    });
+
+    it('include nella release v0.9.0 supporto schermo intero con F11 e azione Command Palette', () => {
+      const v090 = getChangelogForVersion('0.9.0');
+      expect(v090.version).toBe('0.9.0');
+      const addedTitles = v090.added.map((a) => a.title);
       expect(addedTitles).toContain('Supporto Schermo Intero Nativo con F11');
       expect(addedTitles).toContain('Azione Rapida Schermo Intero nella Command Palette (Ctrl+K)');
     });
 
-    it('include nella release v1.0.2 Live Local MCP Bridge, grafici SVG Dashboard e restyling UI/UX', () => {
-      const v102 = getChangelogForVersion('1.0.2');
-      expect(v102.version).toBe('1.0.2');
-      const addedTitles = v102.added.map((a) => a.title);
+    it('include nella release v0.8.0 Live Local MCP Bridge, grafici SVG Dashboard e restyling UI/UX', () => {
+      const v080 = getChangelogForVersion('0.8.0');
+      expect(v080.version).toBe('0.8.0');
+      const addedTitles = v080.added.map((a) => a.title);
       expect(addedTitles).toContain('Live Local MCP Bridge (pc-tracker.exe --mcp-server + Named Pipe Windows)');
       expect(addedTitles).toContain('7 Tool MCP a 3 Tier con Sicurezza Human-in-the-Loop Inviolabile');
       expect(addedTitles).toContain('Grafici SVG Puri in Dashboard (Storia Economica & Ripartizione Rig)');
     });
 
-    it('include nella release v1.0.1 la localizzazione 100% su 6 lingue, Mini-Wiki nativa e baseline azzerata', () => {
-      const v101 = getChangelogForVersion('1.0.1');
-      expect(v101.version).toBe('1.0.1');
-      const addedTitles = v101.added.map((a) => a.title);
+    it('include nella release v0.7.0 la localizzazione 100% su 6 lingue, Mini-Wiki nativa e baseline azzerata', () => {
+      const v070 = getChangelogForVersion('0.7.0');
+      expect(v070.version).toBe('0.7.0');
+      const addedTitles = v070.added.map((a) => a.title);
       expect(addedTitles).toContain('Mini-Wiki Nativa Completa su Tutte e 6 le Lingue (Zero Fallback)');
       expect(addedTitles).toContain('Changelog "Novità" & Prompt Aggiornamento Localizzati in 6 Lingue');
     });
 
-    it('include nella release v1.0.0 AI Assistant Hub, Coding Agent Bridge, UI Dual-Layer e 6 lingue', () => {
-      const v100 = getChangelogForVersion('1.0.0');
-      expect(v100.version).toBe('1.0.0');
-      const addedTitles = v100.added.map((a) => a.title);
+    it('include nella release v0.6.0 AI Assistant Hub, Coding Agent Bridge, UI Dual-Layer e 6 lingue', () => {
+      const v060 = getChangelogForVersion('0.6.0');
+      expect(v060.version).toBe('0.6.0');
+      const addedTitles = v060.added.map((a) => a.title);
       expect(addedTitles).toContain('AI Assistant Hub Zero-Friction ("Chiedi alla tua AI" senza API Key)');
       expect(addedTitles).toContain('Local AI Workspace Bridge per Antigravity, Claude Code & Codex');
       expect(addedTitles).toContain('Interfaccia Dual-Layer (Overview vs Detailed)');
@@ -265,8 +273,8 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
         });
       }
 
-      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.0.3), v1.0.2, v1.0.1 e v1.0.0
-      for (const ver of ['1.0.3', '1.0.2', '1.0.1', '1.0.0']) {
+      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.0.0) e le precedenti (v0.9.0..v0.6.0)
+      for (const ver of ['1.0.0', '0.9.0', '0.8.0', '0.7.0', '0.6.0']) {
         const titles = locales.map((l) => getChangelogForVersion(ver, l).title);
         const summaries = locales.map((l) => getChangelogForVersion(ver, l).summary);
         expect(new Set(titles).size).toBe(6);

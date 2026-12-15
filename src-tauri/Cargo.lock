@@ -2356,7 +2356,7 @@ dependencies = [
 
 [[package]]
 name = "pc-tracker"
-version = "1.0.3"
+version = "1.0.0"
 dependencies = [
  "log",
  "serde",

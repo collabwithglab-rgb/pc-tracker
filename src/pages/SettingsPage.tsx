@@ -1,14 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePCStore } from '../store';
 import {
-  Sliders,
-  Palette,
-  Download,
-  Database,
   Trash2,
   RotateCcw,
   AlertCircle,
-  Info,
 } from 'lucide-react';
 import {
   useTranslation,
@@ -19,14 +14,10 @@ import {
   CURRENCY_REGISTRY,
 } from '../locales';
 import { Modal } from '../components/common/Modal';
-import { CreatorSocialBadge } from '../components/common/CreatorSocialBadge';
 import { ImportBackupModal } from '../components/backup';
 import {
-  SettingsOverviewView,
-  SettingsDetailedPreferencesTab,
-  SettingsDetailedAppearanceTab,
-  SettingsDetailedBackupTab,
-  SettingsDetailedDataTab,
+  SettingsUnifiedView,
+  type SettingsRailTab,
 } from '../components/settings';
 import {
   exportDatabaseToJSON,
@@ -44,7 +35,6 @@ import {
   checkForAppUpdates,
   downloadAndInstallUpdate,
   AppUpdateInfo,
-  APP_VERSION,
 } from '../services';
 import {
   UIModePreference,
@@ -129,14 +119,18 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     }
   };
 
-  const [activeTab, setActiveTab] = useState<SettingsTab>(
+  const [activeTab, setActiveTab] = useState<SettingsRailTab>(
     requestedTab && VALID_SETTINGS_TABS.includes(requestedTab) ? requestedTab : 'preferences'
   );
   const [settingsSearch, setSettingsSearch] = useState('');
-  const isOverview = settings.uiMode !== 'detailed';
+  const isDetailed = settings.uiMode === 'detailed';
 
   const handleSelectUIMode = async (nextMode: UIModePreference) => {
     if (nextMode === (settings.uiMode || 'overview')) return;
+    if (nextMode === 'overview' && (activeTab === 'views' || activeTab === 'care')) {
+      setActiveTab('preferences');
+      onTabChange?.('preferences');
+    }
     await updateSettings({ uiMode: nextMode });
     showNotification(
       'success',
@@ -150,9 +144,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     }
   }, [requestedTab]);
 
-  const handleTabChange = (tab: SettingsTab) => {
+  useEffect(() => {
+    if (!isDetailed && (activeTab === 'views' || activeTab === 'care')) {
+      setActiveTab('preferences');
+    }
+  }, [isDetailed, activeTab]);
+
+  const handleTabChange = (tab: SettingsRailTab) => {
     setActiveTab(tab);
-    onTabChange?.(tab);
+    if (VALID_SETTINGS_TABS.includes(tab as SettingsTab)) {
+      onTabChange?.(tab as SettingsTab);
+    }
   };
 
   // Form State per "Setup & Identità"
@@ -463,205 +465,63 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
   return (
     <div className="settings-container">
-      {isOverview ? (
-        <SettingsOverviewView
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          settings={settings}
-          updateSettings={updateSettings}
-          settingsSearch={settingsSearch}
-          onSettingsSearchChange={setSettingsSearch}
-          formRigName={formRigName}
-          onFormRigNameChange={setFormRigName}
-          formRigDescription={formRigDescription}
-          onFormRigDescriptionChange={setFormRigDescription}
-          formBuildYear={formBuildYear}
-          onFormBuildYearChange={setFormBuildYear}
-          currentYear={currentYear}
-          onSaveIdentity={handleSaveIdentity}
-          onSelectUIMode={handleSelectUIMode}
-          onSelectLanguage={handleSelectLanguage}
-          onSelectCurrency={handleSelectCurrency}
-          onOpenQuickSetup={onOpenQuickSetup}
-          onOpenAiAssistant={onOpenAiAssistant}
-          onToggleMcpBridge={async (enabled) => {
-            await updateSettings({ mcpBridgeEnabled: enabled });
-            showNotification(
-              'success',
-              enabled ? t('ai_mcp_toast_toggle_on') : t('ai_mcp_toast_toggle_off')
-            );
-          }}
-          onOpenWhatsNew={onOpenWhatsNew}
-          hasUpdateAvailable={hasUpdateAvailable}
-          updateState={updateState}
-          lastExportedAt={lastExportedAtState}
-          onExport={handleExport}
-          onImportClick={handleImportClick}
-          onCheckForUpdates={handleCheckForUpdates}
-          onInstallUpdate={handleInstallUpdate}
-          onRequestResetSettings={() => setIsResetSettingsConfirmOpen(true)}
-          onRequestResetDb={() => setIsResetConfirmOpen(true)}
-          counts={{
-            components: components.length,
-            events: events.length,
-            upgrades: upgrades.length,
-            checkpoints: checkpoints.length,
-          }}
-        />
-      ) : (
-        <>
-          <nav className="settings-tablist" role="tablist" aria-label={t('settings_tab_preferences')}>
-            <button
-              type="button"
-              role="tab"
-              id="tab-preferences"
-              aria-selected={activeTab === 'preferences'}
-              aria-controls="panel-preferences"
-              onClick={() => handleTabChange('preferences')}
-              className={`settings-tab-btn ${activeTab === 'preferences' ? 'is-active' : ''}`}
-            >
-              <Sliders size={15} />
-              <span>{t('settings_tab_preferences')}</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              id="tab-appearance"
-              aria-selected={activeTab === 'appearance'}
-              aria-controls="panel-appearance"
-              onClick={() => handleTabChange('appearance')}
-              className={`settings-tab-btn ${activeTab === 'appearance' ? 'is-active' : ''}`}
-            >
-              <Palette size={15} />
-              <span>{t('settings_tab_appearance')}</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              id="tab-backup"
-              aria-selected={activeTab === 'backup'}
-              aria-controls="panel-backup"
-              onClick={() => handleTabChange('backup')}
-              className={`settings-tab-btn ${activeTab === 'backup' ? 'is-active' : ''}`}
-            >
-              <Download size={15} />
-              <span>{t('settings_tab_backup')}</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              id="tab-data"
-              aria-selected={activeTab === 'data'}
-              aria-controls="panel-data"
-              onClick={() => handleTabChange('data')}
-              className={`settings-tab-btn ${activeTab === 'data' ? 'is-active' : ''}`}
-            >
-              <Database size={15} />
-              <span>{t('settings_tab_data')}</span>
-            </button>
-          </nav>
-
-          {activeTab === 'preferences' && (
-            <SettingsDetailedPreferencesTab
-              settings={settings}
-              updateSettings={updateSettings}
-              schedulerSettings={schedulerSettings}
-              installedCount={installed.length}
-              formRigName={formRigName}
-              onFormRigNameChange={setFormRigName}
-              formRigDescription={formRigDescription}
-              onFormRigDescriptionChange={setFormRigDescription}
-              formBuildYear={formBuildYear}
-              onFormBuildYearChange={setFormBuildYear}
-              currentYear={currentYear}
-              parsedYear={parsedYear}
-              validYear={validYear}
-              rigAgeYears={rigAgeYears}
-              onSaveIdentity={handleSaveIdentity}
-              onSelectUIMode={handleSelectUIMode}
-              onSelectLanguage={handleSelectLanguage}
-              onSelectCurrency={handleSelectCurrency}
-              onToggleScheduler={handleToggleScheduler}
-              onUpdateSchedulerMode={handleUpdateSchedulerMode}
-              onUpdateLeadTime={handleUpdateLeadTime}
-              onResetSchedulerDefaults={handleResetSchedulerDefaults}
-              onOpenQuickSetup={onOpenQuickSetup}
-            />
-          )}
-
-          {activeTab === 'appearance' && (
-            <SettingsDetailedAppearanceTab
-              settings={settings}
-              updateSettings={updateSettings}
-            />
-          )}
-
-          {activeTab === 'backup' && (
-            <SettingsDetailedBackupTab
-              lastExportedAt={lastExportedAtState}
-              hasUpdateAvailable={hasUpdateAvailable}
-              updateState={updateState}
-              onExport={handleExport}
-              onImportClick={handleImportClick}
-              onExportComponentsCSV={handleExportComponentsCSV}
-              onExportEventsCSV={handleExportEventsCSV}
-              onCheckForUpdates={handleCheckForUpdates}
-              onInstallUpdate={handleInstallUpdate}
-              onOpenWikiArticle={onOpenWikiArticle}
-              onOpenWhatsNew={onOpenWhatsNew}
-              onOpenAiAssistant={onOpenAiAssistant}
-              mcpBridgeEnabled={settings.mcpBridgeEnabled !== false}
-              onToggleMcpBridge={async (enabled) => {
-                await updateSettings({ mcpBridgeEnabled: enabled });
-                showNotification(
-                  'success',
-                  enabled ? t('ai_mcp_toast_toggle_on') : t('ai_mcp_toast_toggle_off')
-                );
-              }}
-            />
-          )}
-
-          {activeTab === 'data' && (
-            <SettingsDetailedDataTab
-              counts={{
-                components: components.length,
-                events: events.length,
-                upgrades: upgrades.length,
-                checkpoints: checkpoints.length,
-              }}
-              onRequestResetSettings={() => setIsResetSettingsConfirmOpen(true)}
-              onRequestResetDb={() => setIsResetConfirmOpen(true)}
-            />
-          )}
-
-          <div
-            className="card"
-            style={{
-              padding: '12px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '12px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Info size={15} color="var(--accent-primary)" />
-              <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                <strong style={{ color: 'var(--text-primary)' }}>PC Tracker</strong> • v{APP_VERSION} • {t('settings_footer_local_db')}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px' }}>
-              <span style={{ color: 'var(--text-muted)' }}>{t('sidebar_made_by')}</span>
-              <CreatorSocialBadge align="right" triggerId="btn-settings-creator-social" />
-            </div>
-          </div>
-        </>
-      )}
+      <SettingsUnifiedView
+        isDetailed={isDetailed}
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        settings={settings}
+        updateSettings={updateSettings}
+        schedulerSettings={schedulerSettings}
+        installedCount={installed.length}
+        settingsSearch={settingsSearch}
+        onSettingsSearchChange={setSettingsSearch}
+        formRigName={formRigName}
+        onFormRigNameChange={setFormRigName}
+        formRigDescription={formRigDescription}
+        onFormRigDescriptionChange={setFormRigDescription}
+        formBuildYear={formBuildYear}
+        onFormBuildYearChange={setFormBuildYear}
+        currentYear={currentYear}
+        parsedYear={parsedYear}
+        validYear={validYear}
+        rigAgeYears={rigAgeYears}
+        onSaveIdentity={handleSaveIdentity}
+        onSelectUIMode={handleSelectUIMode}
+        onSelectLanguage={handleSelectLanguage}
+        onSelectCurrency={handleSelectCurrency}
+        onToggleScheduler={handleToggleScheduler}
+        onUpdateSchedulerMode={handleUpdateSchedulerMode}
+        onUpdateLeadTime={handleUpdateLeadTime}
+        onResetSchedulerDefaults={handleResetSchedulerDefaults}
+        onOpenQuickSetup={onOpenQuickSetup}
+        onOpenAiAssistant={onOpenAiAssistant}
+        onToggleMcpBridge={async (enabled) => {
+          await updateSettings({ mcpBridgeEnabled: enabled });
+          showNotification(
+            'success',
+            enabled ? t('ai_mcp_toast_toggle_on') : t('ai_mcp_toast_toggle_off')
+          );
+        }}
+        onOpenWhatsNew={onOpenWhatsNew}
+        onOpenWikiArticle={onOpenWikiArticle}
+        hasUpdateAvailable={hasUpdateAvailable}
+        updateState={updateState}
+        lastExportedAt={lastExportedAtState}
+        onExport={handleExport}
+        onImportClick={handleImportClick}
+        onExportComponentsCSV={handleExportComponentsCSV}
+        onExportEventsCSV={handleExportEventsCSV}
+        onCheckForUpdates={handleCheckForUpdates}
+        onInstallUpdate={handleInstallUpdate}
+        onRequestResetSettings={() => setIsResetSettingsConfirmOpen(true)}
+        onRequestResetDb={() => setIsResetConfirmOpen(true)}
+        counts={{
+          components: components.length,
+          events: events.length,
+          upgrades: upgrades.length,
+          checkpoints: checkpoints.length,
+        }}
+      />
 
       {/* Input File nascosto condiviso tra Overview e Detailed */}
       <input

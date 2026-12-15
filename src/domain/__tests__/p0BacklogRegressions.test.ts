@@ -113,12 +113,10 @@ describe('P0 Backlog Regressions (BUG-01 -> BUG-10)', () => {
 
   it('BUG-08: SettingsPage aligns buildYear HTML max attribute with validation (currentYear)', () => {
     const settingsSrc = readSrc('src/pages/SettingsPage.tsx');
-    const overviewSrc = readSrc('src/components/settings/SettingsOverviewView.tsx');
-    const prefsSrc = readSrc('src/components/settings/SettingsDetailedPreferencesTab.tsx');
-    const combined = `${settingsSrc}\n${overviewSrc}\n${prefsSrc}`;
+    const generalPanelSrc = readSrc('src/components/settings/SettingsGeneralPanel.tsx');
+    const combined = `${settingsSrc}\n${generalPanelSrc}`;
     expect(combined).not.toContain('max={currentYear + 1}');
-    expect(overviewSrc).toContain('max={currentYear}');
-    expect(prefsSrc).toContain('max={currentYear}');
+    expect(generalPanelSrc).toContain('max={currentYear}');
   });
 
   it('BUG-09: AppShell fallback default branch passes onOpenComparison to CurrentRigPage', () => {

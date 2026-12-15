@@ -4190,5 +4190,15 @@
   "ai_mcp_act_reboot_to_uefi": "In BIOS / UEFI neu starten",
   "ai_settings_mcp_title": "Live MCP Bridge (Coding-Agenten)",
   "ai_settings_mcp_desc": "Stellt lokalen Named-Pipe-IPC-Server für Antigravity, Claude Code und Codex mit Human-in-the-Loop-Freigabe bereit.",
-  "ai_settings_mcp_open_btn": "Live MCP einrichten"
+  "ai_settings_mcp_open_btn": "Live MCP einrichten",
+  "settings_section_views": "Ansichten",
+  "settings_section_care": "Erinnerungen",
+  "settings_section_ai": "KI & Coding-Agenten",
+  "settings_section_updates": "Software-Updates",
+  "settings_appearance_colors_group": "Design & Farben",
+  "settings_appearance_layout_group": "Layout & Typografie",
+  "settings_views_navigation_group": "Navigation & Dashboard",
+  "settings_views_archive_group": "Hardware-Archiv",
+  "settings_search_results_heading": "Suchergebnisse ({count})",
+  "whats_new_select_version_aria": "Version auswählen"
 }

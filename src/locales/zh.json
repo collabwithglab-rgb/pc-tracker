@@ -4190,5 +4190,15 @@
   "ai_mcp_act_reboot_to_uefi": "重启进入 BIOS / UEFI",
   "ai_settings_mcp_title": "实时 MCP 桥接（编程代理）",
   "ai_settings_mcp_desc": "通过本地命名管道 IPC 为 Antigravity、Claude Code 和 Codex 提供强制人工确认（Human-in-the-Loop）的实时桥接服务。",
-  "ai_settings_mcp_open_btn": "配置实时 MCP"
+  "ai_settings_mcp_open_btn": "配置实时 MCP",
+  "settings_section_views": "视图",
+  "settings_section_care": "提醒",
+  "settings_section_ai": "AI 与编程代理",
+  "settings_section_updates": "软件更新",
+  "settings_appearance_colors_group": "主题与颜色",
+  "settings_appearance_layout_group": "布局与字体",
+  "settings_views_navigation_group": "导航与仪表盘",
+  "settings_views_archive_group": "硬件档案",
+  "settings_search_results_heading": "搜索结果 ({count})",
+  "whats_new_select_version_aria": "选择版本"
 }
