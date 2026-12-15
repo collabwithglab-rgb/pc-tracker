@@ -68,6 +68,10 @@ import {
   listenToMcpBridgeEvents,
   executeApprovedMcpWindowsAction,
   toggleWindowFullscreen,
+  resolveZoomShortcut,
+  applyZoomAction,
+  restoreLayoutZoom,
+  shouldHandleZoomShortcuts,
 } from '../../services';
 import { buildMcpSyncedRigState } from '../../domain';
 import { APP_VERSION } from '../../constants/version';
@@ -742,6 +746,22 @@ export const AppShell: React.FC = () => {
 
     window.addEventListener('keydown', handleFullscreenKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', handleFullscreenKeyDown, { capture: true });
+  }, []);
+
+  // Global Ctrl + / Ctrl - / Ctrl 0 layout zoom (desktop webview only; browsers zoom natively)
+  useEffect(() => {
+    if (!shouldHandleZoomShortcuts()) return;
+    void restoreLayoutZoom();
+
+    const handleZoomKeyDown = (e: KeyboardEvent) => {
+      const action = resolveZoomShortcut(e);
+      if (!action) return;
+      e.preventDefault();
+      void applyZoomAction(action);
+    };
+
+    window.addEventListener('keydown', handleZoomKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', handleZoomKeyDown, { capture: true });
   }, []);
 
   const handleSkipUpdateVersion = (version: string) => {

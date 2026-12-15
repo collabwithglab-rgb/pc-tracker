@@ -5,3 +5,4 @@ export * from './windowsToolsService';
 export * from './monitoringService';
 export * from './aiWorkspaceService';
 export * from './mcpBridgeService';
+export * from './zoomService';
