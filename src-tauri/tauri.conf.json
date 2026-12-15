@@ -32,6 +32,8 @@
     "active": true,
     "targets": ["nsis"],
     "createUpdaterArtifacts": true,
+    "publisher": "PC Tracker",
+    "shortDescription": "Local-first PC hardware lifecycle, financial tracking and diagnostics",
     "resources": {
       "resources/WebView2Loader.dll": ""
     },
@@ -47,7 +49,12 @@
       "nsis": {
         "installMode": "currentUser",
         "languages": ["Italian", "English", "Spanish", "French", "German", "SimpChinese"],
-        "displayLanguageSelector": true
+        "displayLanguageSelector": true,
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "nsis/installer-sidebar.bmp",
+        "headerImage": "nsis/installer-header.bmp",
+        "uninstallerHeaderImage": "nsis/uninstaller-header.bmp"
       }
     }
   },
