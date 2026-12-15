@@ -72,6 +72,7 @@ describe('Command Registry & Deterministic Ranking Suite', () => {
       expect(actionIds).toContain('create-checkpoint');
       expect(actionIds).toContain('open-wiki');
       expect(actionIds).toContain('open-settings');
+      expect(actionIds).toContain('toggle-fullscreen');
     });
   });
 
@@ -257,7 +258,7 @@ describe('Command Registry & Deterministic Ranking Suite', () => {
         const comp = buildComponentCommands(sampleComp, (id) => computedMap[id], locale);
 
         expect(nav).toHaveLength(21);
-        expect(act).toHaveLength(11);
+        expect(act).toHaveLength(12);
         expect(comp).toHaveLength(1);
 
         const settingsNav = nav.find((c) => c.id === 'nav-settings')!;

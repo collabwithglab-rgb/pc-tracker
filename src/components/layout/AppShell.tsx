@@ -67,6 +67,7 @@ import {
   resolveMcpWindowsAction,
   listenToMcpBridgeEvents,
   executeApprovedMcpWindowsAction,
+  toggleWindowFullscreen,
 } from '../../services';
 import { buildMcpSyncedRigState } from '../../domain';
 import { APP_VERSION } from '../../constants/version';
@@ -728,6 +729,21 @@ export const AppShell: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleToggleSidebar]);
 
+  // Global F11 fullscreen toggle (capture phase so it works regardless of focus/modals)
+  useEffect(() => {
+    const handleFullscreenKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F11' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+        e.preventDefault();
+        if (!e.repeat) {
+          void toggleWindowFullscreen();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleFullscreenKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', handleFullscreenKeyDown, { capture: true });
+  }, []);
+
   const handleSkipUpdateVersion = (version: string) => {
     try {
       localStorage.setItem('pctracker_skipped_update_version', version);
@@ -815,6 +831,9 @@ export const AppShell: React.FC = () => {
           break;
         case 'open-settings':
           handleNavigate('settings');
+          break;
+        case 'toggle-fullscreen':
+          void toggleWindowFullscreen();
           break;
       }
     }

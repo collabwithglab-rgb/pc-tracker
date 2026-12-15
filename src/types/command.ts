@@ -18,7 +18,8 @@ export type CommandActionId =
   | 'compare-rigs'
   | 'open-ai-assistant'
   | 'open-wiki'
-  | 'open-settings';
+  | 'open-settings'
+  | 'toggle-fullscreen';
 
 export interface CommandItem {
   id: string;

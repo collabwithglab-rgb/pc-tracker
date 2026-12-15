@@ -130,3 +130,93 @@ export function triggerWebDownload(filename: string, content: string, mimeType: 
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+let isFullscreenToggleInFlight = false;
+
+/**
+ * Reads the current fullscreen state of the main window (Tauri Desktop) or document (Web).
+ */
+export async function getWindowFullscreenState(): Promise<boolean> {
+  if (isDesktopApp()) {
+    try {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window');
+      return await getCurrentWindow().isFullscreen();
+    } catch (err) {
+      console.warn('[Desktop] Failed to read fullscreen state:', err);
+      return false;
+    }
+  }
+
+  return typeof document !== 'undefined' && Boolean(document.fullscreenElement);
+}
+
+/**
+ * Sets the fullscreen state of the main window (Tauri Desktop) or document (Web).
+ */
+export async function setWindowFullscreen(fullscreen: boolean): Promise<boolean> {
+  if (isDesktopApp()) {
+    try {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window');
+      const appWindow = getCurrentWindow();
+      await appWindow.setFullscreen(fullscreen);
+      return await appWindow.isFullscreen();
+    } catch (err) {
+      console.warn('[Desktop] Failed to update fullscreen state:', err);
+      return false;
+    }
+  }
+
+  if (typeof document === 'undefined') {
+    return false;
+  }
+
+  try {
+    if (fullscreen) {
+      if (document.fullscreenElement) {
+        return true;
+      }
+      if (typeof document.documentElement?.requestFullscreen === 'function') {
+        await document.documentElement.requestFullscreen();
+        return true;
+      }
+      return false;
+    }
+
+    if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+      await document.exitFullscreen();
+    }
+    return Boolean(document.fullscreenElement);
+  } catch (err) {
+    console.warn('[Web] Failed to update fullscreen state:', err);
+    return Boolean(document.fullscreenElement);
+  }
+}
+
+/**
+ * Toggles fullscreen mode safely with an in-flight guard against rapid double-taps.
+ */
+export async function toggleWindowFullscreen(): Promise<boolean> {
+  if (isFullscreenToggleInFlight) {
+    return getWindowFullscreenState();
+  }
+
+  isFullscreenToggleInFlight = true;
+  try {
+    if (isDesktopApp()) {
+      const { getCurrentWindow } = await import('@tauri-apps/api/window');
+      const appWindow = getCurrentWindow();
+      const current = await appWindow.isFullscreen();
+      const target = !current;
+      await appWindow.setFullscreen(target);
+      return target;
+    }
+
+    const current = typeof document !== 'undefined' && Boolean(document.fullscreenElement);
+    return await setWindowFullscreen(!current);
+  } catch (err) {
+    console.warn('[Fullscreen] Failed to toggle fullscreen:', err);
+    return false;
+  } finally {
+    isFullscreenToggleInFlight = false;
+  }
+}

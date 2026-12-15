@@ -17,6 +17,7 @@ import {
   Activity,
   History,
   AlertCircle,
+  Maximize2,
 } from 'lucide-react';
 import {
   CommandItem,
@@ -203,6 +204,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         return <Sparkles size={16} color="var(--accent-primary)" />;
       case 'action-add-component':
         return <Cpu size={16} color="var(--accent-primary)" />;
+      case 'action-toggle-fullscreen':
+        return <Maximize2 size={16} color="var(--accent-cyan)" />;
       default:
         return <Tag size={16} color="var(--text-muted)" />;
     }

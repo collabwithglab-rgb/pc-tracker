@@ -18,6 +18,7 @@ interface StaticCommandSpec {
   keywordsKey: TranslationKey;
   extraKeywords?: string[];
   shortcutHintKey?: TranslationKey;
+  shortcutHintLiteral?: string;
   target?: NavigationTarget;
   actionId?: CommandActionId;
 }
@@ -311,6 +312,16 @@ const STATIC_ACTION_SPECS: StaticCommandSpec[] = [
     extraKeywords: ['settings'],
     actionId: 'open-settings',
   },
+  {
+    id: 'action-toggle-fullscreen',
+    labelKey: 'cmd_act_fullscreen_label',
+    subtitleKey: 'cmd_act_fullscreen_sub',
+    category: 'actions',
+    keywordsKey: 'cmd_act_fullscreen_kw',
+    extraKeywords: ['fullscreen', 'f11', 'screen'],
+    shortcutHintLiteral: 'F11',
+    actionId: 'toggle-fullscreen',
+  },
 ];
 
 function materializeCommand(spec: StaticCommandSpec, locale: SupportedLocale): CommandItem {
@@ -319,6 +330,8 @@ function materializeCommand(spec: StaticCommandSpec, locale: SupportedLocale): C
     .map((kw) => kw.trim())
     .filter(Boolean);
   const keywords = Array.from(new Set([...localizedKeywords, ...(spec.extraKeywords ?? [])]));
+  const shortcutHint =
+    spec.shortcutHintLiteral ?? (spec.shortcutHintKey ? translate(locale, spec.shortcutHintKey) : undefined);
 
   return {
     id: spec.id,
@@ -326,7 +339,7 @@ function materializeCommand(spec: StaticCommandSpec, locale: SupportedLocale): C
     subtitle: translate(locale, spec.subtitleKey),
     category: spec.category,
     keywords,
-    ...(spec.shortcutHintKey ? { shortcutHint: translate(locale, spec.shortcutHintKey) } : {}),
+    ...(shortcutHint ? { shortcutHint } : {}),
     ...(spec.target ? { target: spec.target } : {}),
     ...(spec.actionId ? { actionId: spec.actionId } : {}),
   };
