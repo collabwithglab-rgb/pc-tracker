@@ -35,6 +35,38 @@ export interface ReleaseChangelog {
 
 export const APP_CHANGELOG: ReleaseChangelog[] = [
   {
+    version: '1.0.3',
+    date: '2026-12-15',
+    title: 'Supporto Schermo Intero Nativo con F11 & Azione Command Palette',
+    summary:
+      'Introduce il supporto nativo per la modalità a schermo intero tramite il tasto F11 su Windows Desktop (Tauri 2) con fallback automatico Fullscreen API su browser web, insieme all’azione dedicata nella Command Palette (Ctrl+K) in tutte e 6 le lingue.',
+    wikiArticleId: 'release-v1.0.3',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Supporto Schermo Intero Nativo con F11',
+        description:
+          'Premendo F11 si attiva o disattiva istantaneamente il fullscreen nativo senza bordi su desktop Windows Tauri 2 (con fallback DOM Fullscreen su browser) e protezione anti-ripetizione alla pressione prolungata.',
+        tag: 'Desktop & UX',
+      },
+      {
+        title: 'Azione Rapida Schermo Intero nella Command Palette (Ctrl+K)',
+        description:
+          'Nuova azione "Attiva/Disattiva Schermo Intero" con scorciatoia F11 visibile e ricerca localizzata in tutte e 6 le lingue supportate.',
+        tag: 'Command Palette',
+      },
+    ],
+    improved: [
+      {
+        title: 'Permessi Finestra Tauri 2 & Listener Globale in Fase di Cattura',
+        description:
+          'Abilitate le capability desktop dedicate (core:window:allow-is-fullscreen e core:window:allow-set-fullscreen) con intercettazione F11 in capture phase per funzionare anche con modali o campi di ricerca attivi.',
+        tag: 'Tauri 2',
+      },
+    ],
+    fixed: [],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-14',
     title: 'Fase 3: Live Local MCP Bridge, Grafici SVG Dashboard & Restyling Completo UI/UX',

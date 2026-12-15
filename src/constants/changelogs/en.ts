@@ -2,6 +2,38 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
   {
+    version: '1.0.3',
+    date: '2026-12-15',
+    title: 'Native F11 Fullscreen Support & Command Palette Toggle',
+    summary:
+      'Adds native borderless fullscreen support via F11 on Windows Desktop (Tauri 2) with automatic Web Fullscreen API fallback in browsers, alongside a localized Command Palette (Ctrl+K) quick action across all 6 languages.',
+    wikiArticleId: 'release-v1.0.3',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Native F11 Fullscreen Support',
+        description:
+          'Pressing F11 immediately toggles native borderless fullscreen on Tauri 2 Windows Desktop (with DOM Fullscreen fallback on web browsers), guarded against key-repeat bursts.',
+        tag: 'Desktop & UX',
+      },
+      {
+        title: 'Command Palette Fullscreen Action (Ctrl+K)',
+        description:
+          'Added "Toggle Fullscreen" to the Command Palette with an F11 shortcut hint and localized keywords across all 6 supported languages.',
+        tag: 'Command Palette',
+      },
+    ],
+    improved: [
+      {
+        title: 'Tauri 2 Window Capabilities & Capture-Phase Listener',
+        description:
+          'Enabled dedicated desktop window permissions (core:window:allow-is-fullscreen and core:window:allow-set-fullscreen) with a capture-phase F11 listener so toggling works even inside modals or search inputs.',
+        tag: 'Tauri 2',
+      },
+    ],
+    fixed: [],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-14',
     title: 'Phase 3: Live Local MCP Bridge, Pure SVG Dashboard Charts & Full UI/UX Polish',

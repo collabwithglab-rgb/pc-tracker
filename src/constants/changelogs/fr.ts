@@ -2,6 +2,38 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
   {
+    version: '1.0.3',
+    date: '2026-12-15',
+    title: 'Prise en Charge Native du Plein Écran (F11) & Action Command Palette',
+    summary:
+      'Ajoute le mode plein écran natif via la touche F11 sur Windows Desktop (Tauri 2) avec repli automatique sur l’API Web Fullscreen dans le navigateur, ainsi qu’une action rapide dédiée dans la Command Palette (Ctrl+K) dans les 6 langues.',
+    wikiArticleId: 'release-v1.0.3',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Plein Écran Natif avec la Touche F11',
+        description:
+          'Appuyer sur F11 bascule instantanément le plein écran sans bordures sur Tauri 2 Windows (avec repli DOM Fullscreen sur navigateur) et protection contre la répétition de touche.',
+        tag: 'Bureau & UX',
+      },
+      {
+        title: 'Action Rapide Plein Écran dans la Command Palette (Ctrl+K)',
+        description:
+          'Ajout de l’action « Basculer en Plein Écran » avec indicateur F11 et recherche localisée dans les 6 langues prises en charge.',
+        tag: 'Command Palette',
+      },
+    ],
+    improved: [
+      {
+        title: 'Permissions Fenêtre Tauri 2 & Écouteur en Phase de Capture',
+        description:
+          'Activation des permissions dédiées (core:window:allow-is-fullscreen et core:window:allow-set-fullscreen) et interception F11 en phase de capture pour fonctionner même avec des modales ou champs actifs.',
+        tag: 'Tauri 2',
+      },
+    ],
+    fixed: [],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-14',
     title: 'Phase 3 : Live Local MCP Bridge, Graphiques SVG Dashboard & Refonte UI/UX Complète',

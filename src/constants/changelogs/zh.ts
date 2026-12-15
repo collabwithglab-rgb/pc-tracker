@@ -2,6 +2,38 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
   {
+    version: '1.0.3',
+    date: '2026-12-15',
+    title: '原生 F11 全屏模式支持与命令面板快捷操作',
+    summary:
+      '在 Windows 桌面端（Tauri 2）新增通过 F11 键一键切换原生无边框全屏模式的支持，并在浏览器端自动回退至 Web Fullscreen API，同时在 6 种语言的命令面板（Ctrl+K）中加入全屏切换快捷操作。',
+    wikiArticleId: 'release-v1.0.3',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: '原生 F11 全屏模式切换',
+        description:
+          '按下 F11 即可在 Tauri 2 Windows 桌面端即时切换原生无边框全屏（浏览器端自动回退至 DOM Fullscreen API），并内置防长按重复触发保护。',
+        tag: '桌面与体验',
+      },
+      {
+        title: '命令面板全屏快捷操作（Ctrl+K）',
+        description:
+          '在命令面板中新增“切换全屏模式”操作，显示 F11 快捷键提示并支持全部 6 种语言的本地化关键词搜索。',
+        tag: '命令面板',
+      },
+    ],
+    improved: [
+      {
+        title: 'Tauri 2 窗口权限与捕获阶段键盘监听',
+        description:
+          '启用专用桌面窗口权限（core:window:allow-is-fullscreen 与 core:window:allow-set-fullscreen），并在捕获阶段拦截 F11，确保在弹窗或输入框聚焦时同样稳定生效。',
+        tag: 'Tauri 2',
+      },
+    ],
+    fixed: [],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-14',
     title: '第 3 阶段：本地实时 MCP 桥接、纯 SVG 仪表盘图表与全站 UI/UX 精修',

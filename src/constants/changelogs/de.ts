@@ -2,6 +2,38 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_DE: ReleaseChangelog[] = [
   {
+    version: '1.0.3',
+    date: '2026-12-15',
+    title: 'Nativer F11-Vollbildmodus & Command-Palette-Aktion',
+    summary:
+      'Führt native randlose Vollbildunterstützung per F11 unter Windows Desktop (Tauri 2) mit automatischem Web-Fullscreen-Fallback im Browser ein, ergänzt durch eine lokalisierte Schnellaktion in der Command Palette (Ctrl+K) in allen 6 Sprachen.',
+    wikiArticleId: 'release-v1.0.3',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Nativer Vollbildmodus per F11',
+        description:
+          'Ein Druck auf F11 schaltet unter Tauri 2 Windows sofort in den randlosen Vollbildmodus um (mit DOM-Fullscreen-Fallback im Browser) und schützt vor versehentlicher Tastenwiederholung.',
+        tag: 'Desktop & UX',
+      },
+      {
+        title: 'Vollbild-Schnellaktion in der Command Palette (Ctrl+K)',
+        description:
+          'Neue Aktion „Vollbild umschalten“ mit F11-Hinweis und lokalisierten Suchbegriffen in allen 6 unterstützten Sprachen.',
+        tag: 'Command Palette',
+      },
+    ],
+    improved: [
+      {
+        title: 'Tauri-2-Fensterberechtigungen & Capture-Phase-Listener',
+        description:
+          'Dedizierte Fensterberechtigungen (core:window:allow-is-fullscreen und core:window:allow-set-fullscreen) aktiviert sowie F11-Erfassung in der Capture-Phase für zuverlässige Nutzung auch bei geöffneten Dialogen.',
+        tag: 'Tauri 2',
+      },
+    ],
+    fixed: [],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-14',
     title: 'Phase 3: Live Local MCP Bridge, Reine SVG-Dashboard-Charts & Komplettes UI/UX-Polishing',

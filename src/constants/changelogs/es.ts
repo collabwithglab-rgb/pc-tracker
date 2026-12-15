@@ -2,6 +2,38 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ES: ReleaseChangelog[] = [
   {
+    version: '1.0.3',
+    date: '2026-12-15',
+    title: 'Soporte Nativo de Pantalla Completa con F11 y Acción en Command Palette',
+    summary:
+      'Incorpora soporte nativo de pantalla completa mediante la tecla F11 en escritorio Windows (Tauri 2) con respaldo automático Web Fullscreen API en navegadores, junto con la acción rápida en Command Palette (Ctrl+K) en los 6 idiomas.',
+    wikiArticleId: 'release-v1.0.3',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Soporte Nativo de Pantalla Completa con F11',
+        description:
+          'Al pulsar F11 se alterna al instante la pantalla completa sin bordes en Tauri 2 Windows (con respaldo DOM Fullscreen en navegadores web) y protección contra repetición de tecla.',
+        tag: 'Escritorio y UX',
+      },
+      {
+        title: 'Acción Rápida de Pantalla Completa en Command Palette (Ctrl+K)',
+        description:
+          'Nueva acción "Activar/Desactivar Pantalla Completa" con atajo F11 visible y palabras clave localizadas en los 6 idiomas compatibles.',
+        tag: 'Command Palette',
+      },
+    ],
+    improved: [
+      {
+        title: 'Permisos de Ventana Tauri 2 y Escucha en Fase de Captura',
+        description:
+          'Habilitadas las capacidades de ventana dedicadas (core:window:allow-is-fullscreen y core:window:allow-set-fullscreen) con detector F11 en fase de captura para funcionar también con modales o buscadores activos.',
+        tag: 'Tauri 2',
+      },
+    ],
+    fixed: [],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-14',
     title: 'Fase 3: Bridge MCP Local en Vivo, Gráficos SVG en Dashboard y Pulido UI/UX Integral',

@@ -154,8 +154,16 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
   });
 
   describe('4. Predisposizione Mini-Wiki & Contenuti Release Attuale', () => {
+    it('include nella release v1.0.3 supporto schermo intero con F11 e azione Command Palette', () => {
+      const v103 = getChangelogForVersion(APP_VERSION);
+      expect(v103.version).toBe('1.0.3');
+      const addedTitles = v103.added.map((a) => a.title);
+      expect(addedTitles).toContain('Supporto Schermo Intero Nativo con F11');
+      expect(addedTitles).toContain('Azione Rapida Schermo Intero nella Command Palette (Ctrl+K)');
+    });
+
     it('include nella release v1.0.2 Live Local MCP Bridge, grafici SVG Dashboard e restyling UI/UX', () => {
-      const v102 = getChangelogForVersion(APP_VERSION);
+      const v102 = getChangelogForVersion('1.0.2');
       expect(v102.version).toBe('1.0.2');
       const addedTitles = v102.added.map((a) => a.title);
       expect(addedTitles).toContain('Live Local MCP Bridge (pc-tracker.exe --mcp-server + Named Pipe Windows)');
@@ -257,8 +265,8 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
         });
       }
 
-      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.0.2), v1.0.1 e v1.0.0
-      for (const ver of ['1.0.2', '1.0.1', '1.0.0']) {
+      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.0.3), v1.0.2, v1.0.1 e v1.0.0
+      for (const ver of ['1.0.3', '1.0.2', '1.0.1', '1.0.0']) {
         const titles = locales.map((l) => getChangelogForVersion(ver, l).title);
         const summaries = locales.map((l) => getChangelogForVersion(ver, l).summary);
         expect(new Set(titles).size).toBe(6);
