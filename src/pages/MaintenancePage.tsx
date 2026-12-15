@@ -1166,20 +1166,20 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({
           <div style={{ fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
             {t('care_maint_rp_modal_desc')}
           </div>
-          <div>
+          <div className="form-group">
             <label className="form-label" style={{ fontSize: '12px' }}>
               {t('care_maint_rp_modal_label')}
             </label>
             <input
               type="text"
-              className="input-field"
+              className="form-input"
               value={restorePointDesc}
               onChange={(e) => setRestorePointDesc(e.target.value)}
               placeholder={t('care_maint_rp_modal_ph')}
               required
             />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px' }}>
+          <div className="form-actions">
             <button
               type="button"
               className="btn btn-secondary"

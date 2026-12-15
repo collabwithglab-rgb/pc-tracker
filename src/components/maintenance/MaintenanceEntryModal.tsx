@@ -143,9 +143,9 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
       subtitle={t('maint_modal_subtitle')}
       maxWidth="620px"
     >
-      <form onSubmit={handleSubmit} className="form-layout" style={{ gap: '16px' }}>
+      <form onSubmit={handleSubmit} className="form-layout">
         {errors.submit && (
-          <div className="status-banner status-error" style={{ marginBottom: '8px' }}>
+          <div className="form-error-banner" style={{ marginBottom: '8px' }}>
             {errors.submit}
           </div>
         )}
@@ -160,12 +160,12 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
             <input
               id="maint-date"
               type="date"
-              className={`input-field ${errors.date ? 'input-error' : ''}`}
+              className={`form-input ${errors.date ? 'form-input-error' : ''}`}
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
             />
-            {errors.date && <span className="error-text">{errors.date}</span>}
+            {errors.date && <span className="form-error-text">{errors.date}</span>}
           </div>
 
           <div className="form-group">
@@ -175,7 +175,7 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
             </label>
             <select
               id="maint-type"
-              className="input-field select-field"
+              className="form-select"
               value={type}
               onChange={(e) => setType(e.target.value as MaintenanceType)}
             >
@@ -197,14 +197,14 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
           <input
             id="maint-title"
             type="text"
-            className={`input-field ${errors.title ? 'input-error' : ''}`}
+            className={`form-input ${errors.title ? 'form-input-error' : ''}`}
             placeholder={t('maint_modal_title_placeholder')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={120}
             required
           />
-          {errors.title && <span className="error-text">{errors.title}</span>}
+          {errors.title && <span className="form-error-text">{errors.title}</span>}
         </div>
 
         {/* Componenti Coinvolti */}
@@ -221,9 +221,9 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
               flexWrap: 'wrap',
               gap: '6px',
               padding: '8px',
-              background: 'var(--bg-input, #0f172a)',
-              border: '1px solid var(--border-color, #1e293b)',
-              borderRadius: '6px',
+              background: 'var(--surface-recessed)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-md)',
             }}
           >
             {components.map((c) => {
@@ -240,8 +240,8 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
                     border: '1px solid',
                     cursor: 'pointer',
                     background: isSelected ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
-                    borderColor: isSelected ? 'var(--accent-primary, #38bdf8)' : 'var(--border-color, #334155)',
-                    color: isSelected ? 'var(--accent-primary, #38bdf8)' : 'var(--text-secondary, #94a3b8)',
+                    borderColor: isSelected ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                    color: isSelected ? 'var(--accent-primary)' : 'var(--text-secondary)',
                   }}
                 >
                   {c.name}
@@ -261,7 +261,7 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
             id="maint-product"
             type="text"
             list="thermal-products"
-            className="input-field"
+            className="form-input"
             placeholder={t('maint_modal_product_placeholder')}
             value={productUsed}
             onChange={(e) => setProductUsed(e.target.value)}
@@ -283,12 +283,12 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
             <input
               id="maint-cost"
               type="text"
-              className={`input-field ${errors.cost ? 'input-error' : ''}`}
+              className={`form-input ${errors.cost ? 'form-input-error' : ''}`}
               placeholder="0.00"
               value={cost}
               onChange={(e) => setCost(e.target.value)}
             />
-            {errors.cost && <span className="error-text">{errors.cost}</span>}
+            {errors.cost && <span className="form-error-text">{errors.cost}</span>}
           </div>
 
           <div className="form-group">
@@ -299,11 +299,11 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
             <input
               id="maint-next-date"
               type="date"
-              className={`input-field ${errors.nextDueDate ? 'input-error' : ''}`}
+              className={`form-input ${errors.nextDueDate ? 'form-input-error' : ''}`}
               value={nextDueDate}
               onChange={(e) => setNextDueDate(e.target.value)}
             />
-            {errors.nextDueDate && <span className="error-text">{errors.nextDueDate}</span>}
+            {errors.nextDueDate && <span className="form-error-text">{errors.nextDueDate}</span>}
           </div>
         </div>
 
@@ -315,7 +315,7 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
           </label>
           <textarea
             id="maint-desc"
-            className="input-field textarea-field"
+            className="form-textarea"
             rows={3}
             placeholder={t('maint_modal_notes_placeholder')}
             value={description}
@@ -324,7 +324,7 @@ export const MaintenanceEntryModal: React.FC<MaintenanceEntryModalProps> = ({
         </div>
 
         {/* Azioni Modale */}
-        <div className="modal-actions" style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+        <div className="form-actions">
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
             {t('action_cancel')}
           </button>

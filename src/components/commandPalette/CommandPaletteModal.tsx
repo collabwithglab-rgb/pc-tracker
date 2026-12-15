@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Search,
   Cpu,
@@ -207,7 +208,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     }
   };
 
-  return (
+  const modalContent = (
     <div
       className="modal-overlay command-palette-overlay"
       style={styles.overlay}
@@ -348,6 +349,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
 
 const styles: Record<string, React.CSSProperties> = {

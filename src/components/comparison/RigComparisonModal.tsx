@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { usePCStore } from '../../store';
 import {
   ComponentDiffStatus,
@@ -216,7 +217,7 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
     }
   };
 
-  return (
+  const modalContent = (
     <div
       className="modal-overlay"
       style={styles.overlay}
@@ -592,6 +593,8 @@ export const RigComparisonModal: React.FC<RigComparisonModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
 
 const styles: Record<string, React.CSSProperties> = {

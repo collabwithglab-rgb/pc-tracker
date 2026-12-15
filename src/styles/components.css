@@ -298,6 +298,18 @@
   border-color: var(--accent-ruby);
 }
 
+.btn-sm {
+  padding: 5px 11px;
+  font-size: var(--text-xs);
+  border-radius: var(--radius-sm);
+}
+
+.btn-xs {
+  padding: 3px 8px;
+  font-size: 11.5px;
+  border-radius: var(--radius-sm);
+}
+
 /* ==========================================================================
    BADGE DI STATO & METADATI (SOBRI, CALIBRATI, SENZA WRAPPING INDEBITO)
    ========================================================================== */
@@ -396,7 +408,8 @@
   border: 1px solid var(--accent-indigo-border);
 }
 
-.badge-subtle {
+.badge-subtle,
+.badge-gray {
   background-color: rgba(148, 163, 184, 0.1);
   color: var(--text-secondary);
   border: 1px solid var(--border-subtle);
@@ -482,6 +495,12 @@
 /* ==========================================================================
    SISTEMA FORM CENTRALIZZATO (SOURCE-OWNED UI)
    ========================================================================== */
+.form-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
@@ -489,9 +508,22 @@
 }
 
 .form-label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-secondary);
+}
+
+.form-label svg {
+  flex-shrink: 0;
+}
+
+.form-label.required::after {
+  content: '*';
+  color: var(--accent-ruby);
+  margin-left: 3px;
 }
 
 .form-required {
@@ -510,7 +542,18 @@
   color: var(--text-primary);
   font-size: var(--text-base);
   box-shadow: var(--shadow-recessed);
+  color-scheme: dark;
   transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+  color: var(--text-tertiary);
+  opacity: 1;
+}
+
+.form-textarea {
+  resize: vertical;
 }
 
 .form-input:hover,
@@ -537,6 +580,9 @@
   background-position: right 10px center;
   padding-right: 28px;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .form-select option {

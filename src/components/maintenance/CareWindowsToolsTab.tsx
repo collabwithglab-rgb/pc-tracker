@@ -649,10 +649,10 @@ export const CareWindowsToolsTab: React.FC<CareWindowsToolsTabProps> = ({
                   {t('care_maint_chkdsk_desc')}
                 </div>
 
-                <div style={{ marginTop: '12px' }}>
+                <div className="form-group" style={{ marginTop: '12px' }}>
                   <label className="form-label" style={{ fontSize: '0.75rem' }}>{t('care_maint_select_vol')}</label>
                   <select
-                    className="input-field select-field"
+                    className="form-select"
                     value={selectedChkdskDrive}
                     onChange={(e) => onSelectedChkdskDriveChange(e.target.value)}
                   >
@@ -1060,10 +1060,10 @@ export const CareWindowsToolsTab: React.FC<CareWindowsToolsTabProps> = ({
                   </div>
                 )}
 
-                <div style={{ marginTop: '12px' }}>
+                <div className="form-group" style={{ marginTop: '12px' }}>
                   <label className="form-label" style={{ fontSize: '0.75rem' }}>{t('care_maint_select_ssd')}</label>
                   <select
-                    className="input-field select-field"
+                    className="form-select"
                     value={selectedTrimDrive}
                     onChange={(e) => onSelectedTrimDriveChange(e.target.value)}
                   >
@@ -1619,7 +1619,7 @@ export const CareWindowsToolsTab: React.FC<CareWindowsToolsTabProps> = ({
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <input
                       type="text"
-                      className="input-field"
+                      className="form-input"
                       placeholder={t('network_diagnostics_target_placeholder')}
                       value={networkTarget}
                       onChange={(e) => onNetworkTargetChange(e.target.value)}

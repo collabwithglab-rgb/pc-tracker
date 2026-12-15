@@ -327,9 +327,9 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
       subtitle={t('tuning_modal_subtitle')}
       maxWidth="680px"
     >
-      <form onSubmit={handleSubmit} className="form-layout" style={{ gap: '16px' }}>
+      <form onSubmit={handleSubmit} className="form-layout">
         {errors.submit && (
-          <div className="status-banner status-error" style={{ marginBottom: '8px' }}>
+          <div className="form-error-banner" style={{ marginBottom: '8px' }}>
             {errors.submit}
           </div>
         )}
@@ -344,13 +344,13 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             <input
               id="tune-name"
               type="text"
-              className={`input-field ${errors.name ? 'input-error' : ''}`}
+              className={`form-input ${errors.name ? 'form-input-error' : ''}`}
               placeholder={t('tuning_modal_name_ph')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
-            {errors.name && <span className="error-text">{errors.name}</span>}
+            {errors.name && <span className="form-error-text">{errors.name}</span>}
           </div>
 
           <div className="form-group">
@@ -360,12 +360,12 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             <input
               id="tune-date"
               type="date"
-              className={`input-field ${errors.date ? 'input-error' : ''}`}
+              className={`form-input ${errors.date ? 'form-input-error' : ''}`}
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
             />
-            {errors.date && <span className="error-text">{errors.date}</span>}
+            {errors.date && <span className="form-error-text">{errors.date}</span>}
           </div>
         </div>
 
@@ -378,7 +378,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             </label>
             <select
               id="tune-component"
-              className="input-field select-field"
+              className="form-select"
               value={componentId}
               onChange={(e) => handleComponentChange(e.target.value)}
             >
@@ -397,7 +397,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             </label>
             <select
               id="tune-category"
-              className="input-field select-field"
+              className="form-select"
               value={category}
               onChange={(e) => setCategory(e.target.value as ComponentCategory)}
             >
@@ -411,7 +411,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
         </div>
 
         {/* Riga 3: Tipologia, Stabilità & Versione BIOS */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1.2fr 1fr', gap: '14px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr)', gap: '14px', alignItems: 'end' }}>
           <div className="form-group">
             <label className="form-label" htmlFor="tune-type">
               <Gauge size={14} style={{ marginRight: '6px' }} />
@@ -419,7 +419,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             </label>
             <select
               id="tune-type"
-              className="input-field select-field"
+              className="form-select"
               value={type}
               onChange={(e) => setType(e.target.value as TuningType)}
             >
@@ -437,7 +437,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             </label>
             <select
               id="tune-stability"
-              className="input-field select-field"
+              className="form-select"
               value={stability}
               onChange={(e) => setStability(e.target.value as TuningStability)}
             >
@@ -456,7 +456,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             <input
               id="tune-bios"
               type="text"
-              className="input-field"
+              className="form-input"
               placeholder={t('tuning_modal_bios_ph')}
               value={biosVersion}
               onChange={(e) => setBiosVersion(e.target.value)}
@@ -486,8 +486,8 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             <select
-              className="input-field select-field"
-              style={{ height: '28px', fontSize: '0.75rem', padding: '0 8px', width: 'auto' }}
+              className="form-select"
+              style={{ fontSize: '0.78rem', padding: '5px 30px 5px 10px', width: 'auto', minWidth: '220px', maxWidth: '100%' }}
               defaultValue=""
               onChange={(e) => {
                 if (e.target.value) {
@@ -529,14 +529,14 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
               <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '8px' }}>
                 <input
                   type="text"
-                  className="input-field"
+                  className="form-input"
                   placeholder={t('tuning_modal_param_name_ph')}
                   value={row.key}
                   onChange={(e) => updateParamRow(idx, 'key', e.target.value)}
                 />
                 <input
                   type="text"
-                  className="input-field"
+                  className="form-input"
                   placeholder={t('tuning_modal_param_val_ph')}
                   value={row.value}
                   onChange={(e) => updateParamRow(idx, 'value', e.target.value)}
@@ -567,12 +567,12 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             <input
               id="tune-idle"
               type="text"
-              className={`input-field ${errors.tempIdle ? 'input-error' : ''}`}
+              className={`form-input ${errors.tempIdle ? 'form-input-error' : ''}`}
               placeholder={t('tuning_modal_idle_ph')}
               value={tempIdle}
               onChange={(e) => setTempIdle(e.target.value)}
             />
-            {errors.tempIdle && <span className="error-text" style={{ fontSize: '0.7rem' }}>{errors.tempIdle}</span>}
+            {errors.tempIdle && <span className="form-error-text" style={{ fontSize: '0.7rem' }}>{errors.tempIdle}</span>}
           </div>
 
           <div className="form-group">
@@ -583,12 +583,12 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             <input
               id="tune-load"
               type="text"
-              className={`input-field ${errors.tempLoad ? 'input-error' : ''}`}
+              className={`form-input ${errors.tempLoad ? 'form-input-error' : ''}`}
               placeholder={t('tuning_modal_load_ph')}
               value={tempLoad}
               onChange={(e) => setTempLoad(e.target.value)}
             />
-            {errors.tempLoad && <span className="error-text" style={{ fontSize: '0.7rem' }}>{errors.tempLoad}</span>}
+            {errors.tempLoad && <span className="form-error-text" style={{ fontSize: '0.7rem' }}>{errors.tempLoad}</span>}
           </div>
 
           <div className="form-group">
@@ -598,12 +598,12 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             <input
               id="tune-ambient"
               type="text"
-              className={`input-field ${errors.tempAmbient ? 'input-error' : ''}`}
+              className={`form-input ${errors.tempAmbient ? 'form-input-error' : ''}`}
               placeholder={t('tuning_modal_ambient_ph')}
               value={tempAmbient}
               onChange={(e) => setTempAmbient(e.target.value)}
             />
-            {errors.tempAmbient && <span className="error-text" style={{ fontSize: '0.7rem' }}>{errors.tempAmbient}</span>}
+            {errors.tempAmbient && <span className="form-error-text" style={{ fontSize: '0.7rem' }}>{errors.tempAmbient}</span>}
           </div>
 
           <div className="form-group">
@@ -614,12 +614,12 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             <input
               id="tune-power"
               type="text"
-              className={`input-field ${errors.observedPowerWatts ? 'input-error' : ''}`}
+              className={`form-input ${errors.observedPowerWatts ? 'form-input-error' : ''}`}
               placeholder={t('tuning_modal_power_ph')}
               value={observedPowerWatts}
               onChange={(e) => setObservedPowerWatts(e.target.value)}
             />
-            {errors.observedPowerWatts && <span className="error-text" style={{ fontSize: '0.7rem' }}>{errors.observedPowerWatts}</span>}
+            {errors.observedPowerWatts && <span className="form-error-text" style={{ fontSize: '0.7rem' }}>{errors.observedPowerWatts}</span>}
           </div>
         </div>
 
@@ -632,7 +632,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             <input
               id="bench-name"
               type="text"
-              className="input-field"
+              className="form-input"
               placeholder={t('tuning_modal_bench_ph')}
               value={benchmarkName}
               onChange={(e) => setBenchmarkName(e.target.value)}
@@ -646,7 +646,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             <input
               id="bench-score"
               type="text"
-              className="input-field"
+              className="form-input"
               placeholder={t('tuning_modal_score_ph')}
               value={benchmarkScore}
               onChange={(e) => setBenchmarkScore(e.target.value)}
@@ -660,7 +660,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
             <input
               id="bench-notes"
               type="text"
-              className="input-field"
+              className="form-input"
               placeholder={t('tuning_modal_bench_notes_ph')}
               value={benchmarkNotes}
               onChange={(e) => setBenchmarkNotes(e.target.value)}
@@ -676,7 +676,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
           </label>
           <textarea
             id="tune-notes"
-            className="input-field textarea-field"
+            className="form-textarea"
             rows={2}
             placeholder={t('tuning_modal_notes_ph')}
             value={notes}
@@ -685,7 +685,7 @@ export const TuningProfileModal: React.FC<TuningProfileModalProps> = ({
         </div>
 
         {/* Azioni Modale */}
-        <div className="modal-actions" style={{ marginTop: '12px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+        <div className="form-actions">
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSubmitting}>
             {t('action_cancel')}
           </button>

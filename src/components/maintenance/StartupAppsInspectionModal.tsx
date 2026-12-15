@@ -199,7 +199,7 @@ export const StartupAppsInspectionModal: React.FC<StartupAppsInspectionModalProp
               />
               <input
                 type="text"
-                className="input-field"
+                className="form-input"
                 placeholder={t('startup_modal_search_placeholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}

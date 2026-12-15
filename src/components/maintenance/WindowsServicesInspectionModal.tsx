@@ -311,7 +311,7 @@ export const WindowsServicesInspectionModal: React.FC<WindowsServicesInspectionM
             />
             <input
               type="text"
-              className="input-field"
+              className="form-input"
               placeholder={t('win_svc_search_ph')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

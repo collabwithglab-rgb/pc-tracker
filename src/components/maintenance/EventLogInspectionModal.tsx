@@ -379,7 +379,7 @@ export const EventLogInspectionModal: React.FC<EventLogInspectionModalProps> = (
             />
             <input
               type="text"
-              className="input-field"
+              className="form-input"
               placeholder={t('evlog_search_ph')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

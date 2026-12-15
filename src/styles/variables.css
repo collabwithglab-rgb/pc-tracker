@@ -1,4 +1,6 @@
 :root {
+  color-scheme: dark;
+
   /* Sfondi e Superfici — Sophisticated Dark Hardware */
   --bg-app: #080c14;
   --bg-surface: #0f1626;
@@ -6,6 +8,15 @@
   --bg-surface-hover: #1a273f;
   --bg-surface-subtle: rgba(255, 255, 255, 0.025);
   --bg-overlay: rgba(4, 7, 13, 0.72);
+
+  /* Compatibility aliases for surfaces, borders and accents */
+  --bg-input: var(--surface-recessed);
+  --bg-canvas: var(--bg-app);
+  --bg-subtle: var(--bg-surface-subtle);
+  --border-color: var(--border-subtle);
+  --border-strong: var(--border-default);
+  --accent-purple: var(--accent-indigo);
+  --accent-highlight: var(--accent-primary);
 
   /* Strati di Profondità & Vetro Translucido */
   --bg-canvas-glow:

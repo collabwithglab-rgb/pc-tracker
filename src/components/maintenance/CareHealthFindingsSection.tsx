@@ -86,10 +86,10 @@ export const CareHealthFindingsSection: React.FC<CareHealthFindingsSectionProps>
                         <span
                           className={`badge ${
                             c.strength === 'DIRECT_MATCH'
-                              ? 'badge-danger'
+                              ? 'badge-ruby'
                               : c.strength === 'RELATED_SIGNAL'
-                              ? 'badge-warning'
-                              : 'badge-neutral'
+                              ? 'badge-amber'
+                              : 'badge-subtle'
                           }`}
                           style={{ fontSize: '0.68rem', padding: '1px 6px' }}
                         >
