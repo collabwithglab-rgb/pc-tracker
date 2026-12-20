@@ -272,5 +272,5 @@ Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for details.
 
 <p align="center">
   <b>PC Tracker</b> — Engineered with precision by <b><a href="https://github.com/collabwithglab-rgb">Peppe</a></b>
-  (<a href="https://www.youtube.com/@giuseppz">YouTube @giuseppz</a> · <a href="https://www.instagram.com/giuseppz_/">Instagram @giuseppz_</a>)
+  (<a href="https://www.youtube.com/@giuseppz">YouTube @giuseppz</a> · <a href="https://www.instagram.com/giuseppz_/">Instagram @giuseppz_</a> · <a href="https://x.com/giuseppz_">X @giuseppz_</a> · <a href="https://github.com/collabwithglab-rgb">GitHub</a>)
 </p>

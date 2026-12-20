@@ -2,6 +2,25 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
   {
+    version: '1.0.2',
+    date: '2026-12-20',
+    title: 'PC Tracker 1.0.2 — Liens X et GitHub dans les Crédits',
+    summary:
+      'Petite mise à jour ajoutant les liens officiels X (@giuseppz_) et GitHub (collabwithglab-rgb) dans le panneau des crédits aux côtés de YouTube et Instagram.',
+    wikiArticleId: 'release-v1.0.2',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Liens X et GitHub dans les Crédits',
+        description:
+          'Le badge crédits @giuseppz dans la barre latérale et les Paramètres inclut désormais les liens directs vers les profils officiels X (@giuseppz_) et GitHub (collabwithglab-rgb), traduits dans les 6 langues.',
+        tag: 'Crédits & UI',
+      },
+    ],
+    improved: [],
+    fixed: [],
+  },
+  {
     version: '1.0.1',
     date: '2026-12-15',
     title: 'PC Tracker 1.0.1 — Zoom de l’interface avec Ctrl + / Ctrl −',

@@ -2,6 +2,25 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
   {
+    version: '1.0.2',
+    date: '2026-12-20',
+    title: 'PC Tracker 1.0.2 — 在制作信息中新增 X 与 GitHub 链接',
+    summary:
+      '小型更新：在应用制作信息弹窗中，于 YouTube 和 Instagram 旁新增官方 X (@giuseppz_) 与 GitHub (collabwithglab-rgb) 链接。',
+    wikiArticleId: 'release-v1.0.2',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: '制作信息新增 X 与 GitHub 链接',
+        description:
+          '侧边栏与设置页中的 @giuseppz 制作信息徽章现已包含官方 X (@giuseppz_) 与 GitHub (collabwithglab-rgb) 快捷链接，并完整支持全部 6 种语言。',
+        tag: '制作信息与界面',
+      },
+    ],
+    improved: [],
+    fixed: [],
+  },
+  {
     version: '1.0.1',
     date: '2026-12-15',
     title: 'PC Tracker 1.0.1 — 使用 Ctrl + / Ctrl − 缩放界面',

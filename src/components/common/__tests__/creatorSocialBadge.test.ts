@@ -4,12 +4,16 @@ import { SUPPORTED_LOCALES } from '../../../locales/registry';
 import { translate } from '../../../locales/translator';
 
 describe('CreatorSocialBadge (@giuseppz) Contract & i18n Parity', () => {
-  it('exposes the updated @giuseppz handle and official Instagram / YouTube URLs', () => {
+  it('exposes the updated @giuseppz handle and official YouTube / Instagram / X / GitHub URLs', () => {
     expect(CREATOR_HANDLE).toBe('giuseppz');
     expect(CREATOR_SOCIAL_LINKS.instagram.url).toBe('https://www.instagram.com/giuseppz_/');
     expect(CREATOR_SOCIAL_LINKS.instagram.handle).toBe('@giuseppz_');
     expect(CREATOR_SOCIAL_LINKS.youtube.url).toBe('https://www.youtube.com/@giuseppz');
     expect(CREATOR_SOCIAL_LINKS.youtube.handle).toBe('@giuseppz');
+    expect(CREATOR_SOCIAL_LINKS.x.url).toBe('https://x.com/giuseppz_');
+    expect(CREATOR_SOCIAL_LINKS.x.handle).toBe('@giuseppz_');
+    expect(CREATOR_SOCIAL_LINKS.github.url).toBe('https://github.com/collabwithglab-rgb');
+    expect(CREATOR_SOCIAL_LINKS.github.handle).toBe('collabwithglab-rgb');
   });
 
   it('has complete translations for the social popover across all 6 supported locales', () => {
@@ -18,8 +22,12 @@ describe('CreatorSocialBadge (@giuseppz) Contract & i18n Parity', () => {
       'social_panel_aria_label',
       'social_open_instagram',
       'social_open_youtube',
+      'social_open_x',
+      'social_open_github',
       'social_instagram_profile',
       'social_youtube_channel',
+      'social_x_profile',
+      'social_github_profile',
     ] as const;
 
     for (const locale of SUPPORTED_LOCALES) {

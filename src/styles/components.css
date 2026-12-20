@@ -7199,7 +7199,7 @@ html[data-ui-mode="overview"] .app-main-content {
 .creator-social-popover {
   position: absolute;
   bottom: calc(100% + 10px);
-  width: 224px;
+  width: 228px;
   background: var(--sheen-top), var(--surface-glass-popover);
   backdrop-filter: blur(var(--blur-popover)) saturate(155%);
   -webkit-backdrop-filter: blur(var(--blur-popover)) saturate(155%);
@@ -7309,6 +7309,18 @@ html[data-ui-mode="overview"] .app-main-content {
   color: #f87171;
 }
 
+.creator-social-icon.is-x {
+  background: rgba(226, 232, 240, 0.08);
+  border-color: rgba(226, 232, 240, 0.22);
+  color: #f1f5f9;
+}
+
+.creator-social-icon.is-github {
+  background: rgba(129, 140, 248, 0.12);
+  border-color: rgba(129, 140, 248, 0.28);
+  color: #a5b4fc;
+}
+
 .creator-social-meta {
   display: flex;
   flex-direction: column;
@@ -7320,12 +7332,18 @@ html[data-ui-mode="overview"] .app-main-content {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .creator-social-handle {
   font-size: 11px;
   font-family: var(--font-mono);
   color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .creator-social-ext {

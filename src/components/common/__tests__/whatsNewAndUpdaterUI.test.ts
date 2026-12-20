@@ -154,8 +154,15 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
   });
 
   describe('4. Predisposizione Mini-Wiki & Contenuti Release Attuale', () => {
-    it('include nella release corrente v1.0.1 lo zoom del layout con Ctrl + / Ctrl −', () => {
+    it('include nella release corrente v1.0.2 i link X e GitHub nei crediti', () => {
       const current = getChangelogForVersion(APP_VERSION);
+      expect(current.version).toBe('1.0.2');
+      expect(current.wikiArticleId).toBe('release-v1.0.2');
+      expect(current.added.map((a) => a.title)).toContain('Collegamenti X e GitHub nei Crediti');
+    });
+
+    it('include nella release v1.0.1 lo zoom del layout con Ctrl + / Ctrl −', () => {
+      const current = getChangelogForVersion('1.0.1');
       expect(current.version).toBe('1.0.1');
       expect(current.wikiArticleId).toBe('release-v1.0.1');
       expect(current.added.map((a) => a.title)).toContain('Zoom del Layout da Tastiera');
