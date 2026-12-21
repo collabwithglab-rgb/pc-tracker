@@ -160,18 +160,66 @@ export function normalizeCategoryAlias(raw: unknown): ComponentCategory | null {
   return CATEGORY_ALIASES[key] ?? null;
 }
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return Boolean(v && typeof v === 'object' && !Array.isArray(v));
+}
+
+const VALID_POWER_RATING_SOURCES = new Set<string>(['declared', 'estimated', 'userDefined']);
+
 function parseFiniteNumber(raw: unknown): number | undefined {
   if (typeof raw === 'number' && Number.isFinite(raw)) {
     return raw;
   }
   if (typeof raw === 'string' && raw.trim().length > 0) {
-    const cleaned = raw.trim().replace(',', '.');
+    let cleaned = raw
+      .trim()
+      .replace(/[\u00a0\u202f\s]/g, '')
+      .replace(/^(?:EUR|USD|GBP|CHF|CNY|JPY|INR|BRL|CAD|AUD)/i, '')
+      .replace(/(?:EUR|USD|GBP|CHF|CNY|JPY|INR|BRL|CAD|AUD)$/i, '')
+      .replace(/[€$£¥₹]/g, '');
+
+    if (!cleaned) return undefined;
+
+    const lastDot = cleaned.lastIndexOf('.');
+    const lastComma = cleaned.lastIndexOf(',');
+    if (lastDot !== -1 && lastComma !== -1) {
+      if (lastComma > lastDot) {
+        // European format: 1.299,50 -> 1299.50
+        cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+      } else {
+        // US format: 1,299.99 -> 1299.99
+        cleaned = cleaned.replace(/,/g, '');
+      }
+    } else if (lastComma !== -1) {
+      // Ambiguous comma only: treat 1,299 (3 trailing digits repeated) as thousands separator,
+      // otherwise treat as decimal separator (e.g. 299,50 or 12,5).
+      if (/^[+-]?\d{1,3}(?:,\d{3})+$/.test(cleaned)) {
+        cleaned = cleaned.replace(/,/g, '');
+      } else {
+        cleaned = cleaned.replace(',', '.');
+      }
+    } else if (lastDot !== -1) {
+      // Multiple dots like 1.299.000 -> thousands separators
+      if (/^[+-]?\d{1,3}(?:\.\d{3}){2,}$/.test(cleaned)) {
+        cleaned = cleaned.replace(/\./g, '');
+      }
+    }
+
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(cleaned)) {
+      return undefined;
+    }
     const parsed = Number(cleaned);
     if (Number.isFinite(parsed)) {
       return parsed;
     }
   }
   return undefined;
+}
+
+function isExplicitValue(raw: unknown): boolean {
+  if (raw === undefined || raw === null) return false;
+  if (typeof raw === 'string' && raw.trim().length === 0) return false;
+  return true;
 }
 
 function safeJsonParse(jsonStr: string): unknown {
@@ -183,69 +231,92 @@ function safeJsonParse(jsonStr: string): unknown {
   });
 }
 
+function extractBalancedJsonObjects(text: string): string[] {
+  const results: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const start = text.indexOf('{', i);
+    if (start === -1) break;
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    let foundEnd = -1;
+    for (let j = start; j < text.length; j++) {
+      const ch = text[j];
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (ch === '\\') {
+          escaped = true;
+        } else if (ch === '"') {
+          inString = false;
+        }
+        continue;
+      }
+      if (ch === '"') {
+        inString = true;
+      } else if (ch === '{') {
+        depth++;
+      } else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          foundEnd = j;
+          break;
+        }
+      }
+    }
+    if (foundEnd === -1) break;
+    results.push(text.slice(start, foundEnd + 1));
+    i = foundEnd + 1;
+  }
+  return results;
+}
+
+function extractJsonCandidatesFromAiOutput(rawText: string): string[] {
+  const trimmed = rawText.trim();
+  if (!trimmed) return [];
+
+  const isPrioritized = (c: string): boolean =>
+    c.includes('"patchVersion"') || KNOWN_PATCH_KEYS.some((k) => c.includes(`"${k}"`));
+
+  // 1. Direct JSON object
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    return [trimmed];
+  }
+
+  // 2. Markdown fenced code blocks (prioritize blocks containing patchVersion or known keys)
+  const fenceRegex = /```(?:json|jsonc)?\s*([\s\S]*?)```/gi;
+  const fencedCandidates: string[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = fenceRegex.exec(trimmed)) !== null) {
+    const block = match[1].trim();
+    if (block.startsWith('{') && block.endsWith('}')) {
+      fencedCandidates.push(block);
+    }
+  }
+
+  // 3. Balanced top-level JSON objects in prose
+  const balancedCandidates = extractBalancedJsonObjects(trimmed);
+
+  const seen = new Set<string>();
+  const prioritized: string[] = [];
+  const rest: string[] = [];
+  for (const c of [...fencedCandidates, ...balancedCandidates]) {
+    if (seen.has(c)) continue;
+    seen.add(c);
+    if (isPrioritized(c)) prioritized.push(c);
+    else rest.push(c);
+  }
+  return [...prioritized, ...rest];
+}
+
 /**
  * Extracts a JSON object payload from raw AI chat output.
  * Supports pure JSON, fenced markdown blocks (```json ... ```), and prose-wrapped JSON.
  */
 export function extractJsonFromAiOutput(rawText: string): string | null {
-  const trimmed = rawText.trim();
-  if (!trimmed) return null;
-
-  // 1. Direct JSON object
-  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
-    return trimmed;
-  }
-
-  // 2. Markdown fenced code blocks (prefer blocks containing patchVersion or known keys)
-  const fenceRegex = /```(?:json|jsonc)?\s*([\s\S]*?)```/gi;
-  const candidates: string[] = [];
-  let match: RegExpExecArray | null;
-  while ((match = fenceRegex.exec(trimmed)) !== null) {
-    const block = match[1].trim();
-    if (block.startsWith('{') && block.endsWith('}')) {
-      candidates.push(block);
-    }
-  }
-
-  if (candidates.length > 0) {
-    const prioritized = candidates.find(
-      (c) => c.includes('"patchVersion"') || KNOWN_PATCH_KEYS.some((k) => c.includes(`"${k}"`))
-    );
-    return prioritized || candidates[0];
-  }
-
-  // 3. Fallback: scan for first balanced top-level JSON object in prose
-  const firstBrace = trimmed.indexOf('{');
-  if (firstBrace === -1) return null;
-
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-  for (let i = firstBrace; i < trimmed.length; i++) {
-    const ch = trimmed[i];
-    if (inString) {
-      if (escaped) {
-        escaped = false;
-      } else if (ch === '\\') {
-        escaped = true;
-      } else if (ch === '"') {
-        inString = false;
-      }
-      continue;
-    }
-    if (ch === '"') {
-      inString = true;
-    } else if (ch === '{') {
-      depth++;
-    } else if (ch === '}') {
-      depth--;
-      if (depth === 0) {
-        return trimmed.slice(firstBrace, i + 1);
-      }
-    }
-  }
-
-  return null;
+  const candidates = extractJsonCandidatesFromAiOutput(rawText);
+  return candidates[0] ?? null;
 }
 
 function normalizeForMatch(s: string): string {
@@ -437,7 +508,18 @@ function buildConcreteEvent(
 
   switch (rawType as EventType) {
     case 'PURCHASE': {
-      const price = parseFiniteNumber(draft.price) ?? 0;
+      let price = 0;
+      if (isExplicitValue(draft.price)) {
+        const parsedPrice = parseFiniteNumber(draft.price);
+        if (parsedPrice === undefined) {
+          issues.push({
+            path: `${path}.price`,
+            message: translate(locale, 'ai_err_invalid_number', { value: String(draft.price) }),
+          });
+          return null;
+        }
+        price = parsedPrice;
+      }
       const ev: PurchaseEvent = {
         ...base,
         type: 'PURCHASE',
@@ -488,9 +570,42 @@ function buildConcreteEvent(
     }
 
     case 'SALE': {
-      const price = parseFiniteNumber(draft.price) ?? 0;
-      const shippingCost = parseFiniteNumber(draft.shippingCost);
-      const fees = parseFiniteNumber(draft.fees);
+      let price = 0;
+      if (isExplicitValue(draft.price)) {
+        const parsedPrice = parseFiniteNumber(draft.price);
+        if (parsedPrice === undefined) {
+          issues.push({
+            path: `${path}.price`,
+            message: translate(locale, 'ai_err_invalid_number', { value: String(draft.price) }),
+          });
+          return null;
+        }
+        price = parsedPrice;
+      }
+      let shippingCost: number | undefined = undefined;
+      if (isExplicitValue(draft.shippingCost)) {
+        const parsedShip = parseFiniteNumber(draft.shippingCost);
+        if (parsedShip === undefined) {
+          issues.push({
+            path: `${path}.shippingCost`,
+            message: translate(locale, 'ai_err_invalid_number', { value: String(draft.shippingCost) }),
+          });
+          return null;
+        }
+        shippingCost = parsedShip;
+      }
+      let fees: number | undefined = undefined;
+      if (isExplicitValue(draft.fees)) {
+        const parsedFees = parseFiniteNumber(draft.fees);
+        if (parsedFees === undefined) {
+          issues.push({
+            path: `${path}.fees`,
+            message: translate(locale, 'ai_err_invalid_number', { value: String(draft.fees) }),
+          });
+          return null;
+        }
+        fees = parsedFees;
+      }
       const ev: SaleEvent = {
         ...base,
         type: 'SALE',
@@ -511,7 +626,18 @@ function buildConcreteEvent(
     }
 
     case 'EXTRA_EXPENSE': {
-      const amount = parseFiniteNumber(draft.amount) ?? 0;
+      let amount = 0;
+      if (isExplicitValue(draft.amount)) {
+        const parsedAmount = parseFiniteNumber(draft.amount);
+        if (parsedAmount === undefined) {
+          issues.push({
+            path: `${path}.amount`,
+            message: translate(locale, 'ai_err_invalid_number', { value: String(draft.amount) }),
+          });
+          return null;
+        }
+        amount = parsedAmount;
+      }
       const description = typeof draft.description === 'string' ? draft.description.trim() : '';
       const ev: ExtraExpenseEvent = {
         ...base,
@@ -655,6 +781,11 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
     const path = `upsertComponents[${idx}]`;
     const compKey = `comp:${idx}`;
 
+    if (!isPlainObject(rawComp)) {
+      issues.push({ path, message: translate(locale, 'ai_err_invalid_item') });
+      return;
+    }
+
     const normalizedCat = normalizeCategoryAlias(rawComp.category);
     if (!normalizedCat) {
       issues.push({
@@ -706,12 +837,19 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
           typeof rawComp.serialNumber === 'string' ? rawComp.serialNumber.trim() || undefined : existing.serialNumber,
         notes: typeof rawComp.notes === 'string' ? rawComp.notes.trim() || undefined : existing.notes,
         powerRating: powerRating !== undefined && powerRating >= 0 ? powerRating : existing.powerRating,
-        powerRatingSource: rawComp.powerRatingSource || existing.powerRatingSource,
+        powerRatingSource:
+          typeof rawComp.powerRatingSource === 'string' && VALID_POWER_RATING_SOURCES.has(rawComp.powerRatingSource)
+            ? (rawComp.powerRatingSource as Component['powerRatingSource'])
+            : existing.powerRatingSource,
         updatedAt: nowIso,
       };
     } else {
       targetId = (ref && existingRefMap?.[ref]) || idGen();
       const powerRating = parseFiniteNumber(rawComp.powerRating);
+      const validPowerSource =
+        typeof rawComp.powerRatingSource === 'string' && VALID_POWER_RATING_SOURCES.has(rawComp.powerRatingSource)
+          ? (rawComp.powerRatingSource as Component['powerRatingSource'])
+          : 'estimated';
       resolvedComp = {
         id: targetId,
         name: typeof rawComp.name === 'string' ? rawComp.name.trim() : '',
@@ -723,7 +861,7 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
           : {}),
         ...(typeof rawComp.notes === 'string' && rawComp.notes.trim() ? { notes: rawComp.notes.trim() } : {}),
         ...(powerRating !== undefined && powerRating >= 0
-          ? { powerRating, powerRatingSource: rawComp.powerRatingSource || 'estimated' }
+          ? { powerRating, powerRatingSource: validPowerSource }
           : {}),
         createdAt: nowIso,
         updatedAt: nowIso,
@@ -773,12 +911,17 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
     // Inline events for this component
     if (Array.isArray(rawComp.events)) {
       rawComp.events.forEach((evDraft, evIdx) => {
+        const evPath = `${path}.events[${evIdx}]`;
+        if (!isPlainObject(evDraft)) {
+          issues.push({ path: evPath, message: translate(locale, 'ai_err_invalid_item') });
+          return;
+        }
         const evKey = `${compKey}:ev:${evIdx}`;
         const deps = isUpdate ? [] : [compKey];
         const built = buildConcreteEvent(
-          evDraft,
+          evDraft as unknown as AiEventDraft,
           targetId,
-          `${path}.events[${evIdx}]`,
+          evPath,
           locale,
           idGen,
           nextEventIso(),
@@ -841,6 +984,10 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
   addEventsList.forEach((rawEv, idx) => {
     const path = `addEvents[${idx}]`;
     const evKey = `event:${idx}`;
+    if (!isPlainObject(rawEv)) {
+      issues.push({ path, message: translate(locale, 'ai_err_invalid_item') });
+      return;
+    }
     const resolved = resolveComponentRef(rawEv.componentId, rawEv.componentRef, `${path}.componentId`);
     if (!resolved) return;
 
@@ -868,6 +1015,11 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
   upgradeList.forEach((rawUp, idx) => {
     const path = `recordUpgrades[${idx}]`;
     const upKey = `upgrade:${idx}`;
+
+    if (!isPlainObject(rawUp)) {
+      issues.push({ path, message: translate(locale, 'ai_err_invalid_item') });
+      return;
+    }
 
     const date = typeof rawUp.date === 'string' ? rawUp.date.trim() : '';
     if (!isValidISODateString(date)) {
@@ -990,6 +1142,11 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
     const path = `addMaintenance[${idx}]`;
     const mKey = `maint:${idx}`;
 
+    if (!isPlainObject(rawM)) {
+      issues.push({ path, message: translate(locale, 'ai_err_invalid_item') });
+      return;
+    }
+
     const mType = typeof rawM.type === 'string' && VALID_MAINTENANCE_TYPES.has(rawM.type.trim())
       ? (rawM.type.trim() as MaintenanceType)
       : 'other';
@@ -1005,11 +1162,17 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
     }
     if (Array.isArray(rawM.componentRefs)) {
       for (const cref of rawM.componentRefs) {
-        const mapped = typeof cref === 'string' ? refToId.get(cref.trim()) : undefined;
+        const refStr = typeof cref === 'string' ? cref.trim() : '';
+        const mapped = refStr ? refToId.get(refStr) : undefined;
         if (mapped) {
           linkedIds.push(mapped);
-          const dk = refToItemKey.get(cref.trim());
+          const dk = refToItemKey.get(refStr);
           if (dk) deps.push(dk);
+        } else if (refStr) {
+          issues.push({
+            path: `${path}.componentRefs`,
+            message: translate(locale, 'ai_err_unknown_ref', { ref: refStr }),
+          });
         }
       }
     }
@@ -1061,6 +1224,11 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
     const path = `addTuningProfiles[${idx}]`;
     const tKey = `tuning:${idx}`;
 
+    if (!isPlainObject(rawT)) {
+      issues.push({ path, message: translate(locale, 'ai_err_invalid_item') });
+      return;
+    }
+
     const cat = normalizeCategoryAlias(rawT.category) || 'other';
     const tType = typeof rawT.type === 'string' && VALID_TUNING_TYPES.has(rawT.type.trim())
       ? (rawT.type.trim() as TuningType)
@@ -1072,14 +1240,41 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
     let linkedCompId: string | undefined;
     const deps: string[] = [];
     if (typeof rawT.componentRef === 'string' && rawT.componentRef.trim()) {
-      const mapped = refToId.get(rawT.componentRef.trim());
+      const refStr = rawT.componentRef.trim();
+      const mapped = refToId.get(refStr);
       if (mapped) {
         linkedCompId = mapped;
-        const dk = refToItemKey.get(rawT.componentRef.trim());
+        const dk = refToItemKey.get(refStr);
         if (dk) deps.push(dk);
+      } else {
+        issues.push({
+          path: `${path}.componentRef`,
+          message: translate(locale, 'ai_err_unknown_ref', { ref: refStr }),
+        });
       }
     } else if (typeof rawT.componentId === 'string' && (baseComponentMap.has(rawT.componentId) || effectiveCompMap.has(rawT.componentId))) {
       linkedCompId = rawT.componentId;
+    }
+
+    let safeBenchmarks: TuningProfile['benchmarks'] | undefined;
+    if (Array.isArray(rawT.benchmarks) && rawT.benchmarks.length > 0) {
+      const validBench = rawT.benchmarks.filter(
+        (b) => isPlainObject(b) && typeof b.tool === 'string' && typeof b.score === 'number' && Number.isFinite(b.score)
+      );
+      if (validBench.length !== rawT.benchmarks.length) {
+        issues.push({ path: `${path}.benchmarks`, message: translate(locale, 'ai_err_invalid_item') });
+        return;
+      }
+      safeBenchmarks = validBench;
+    }
+
+    let safeTemperatures: TuningProfile['temperatures'] | undefined;
+    if (rawT.temperatures !== undefined) {
+      if (!isPlainObject(rawT.temperatures)) {
+        issues.push({ path: `${path}.temperatures`, message: translate(locale, 'ai_err_invalid_item') });
+        return;
+      }
+      safeTemperatures = rawT.temperatures as TuningProfile['temperatures'];
     }
 
     const obsWatts = parseFiniteNumber(rawT.observedPowerWatts);
@@ -1096,8 +1291,8 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
           : {},
       stability: stab,
       ...(typeof rawT.biosVersion === 'string' && rawT.biosVersion.trim() ? { biosVersion: rawT.biosVersion.trim() } : {}),
-      ...(Array.isArray(rawT.benchmarks) && rawT.benchmarks.length > 0 ? { benchmarks: rawT.benchmarks } : {}),
-      ...(rawT.temperatures ? { temperatures: rawT.temperatures } : {}),
+      ...(safeBenchmarks && safeBenchmarks.length > 0 ? { benchmarks: safeBenchmarks } : {}),
+      ...(safeTemperatures ? { temperatures: safeTemperatures } : {}),
       ...(obsWatts !== undefined ? { observedPowerWatts: obsWatts } : {}),
       ...(typeof rawT.notes === 'string' && rawT.notes.trim() ? { notes: rawT.notes.trim() } : {}),
       createdAt: nowIso,
@@ -1132,6 +1327,11 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
     const path = `upsertRoutines[${idx}]`;
     const rKey = `routine:${idx}`;
 
+    if (!isPlainObject(rawR)) {
+      issues.push({ path, message: translate(locale, 'ai_err_invalid_item') });
+      return;
+    }
+
     const title = typeof rawR.title === 'string' ? rawR.title.trim() : '';
     const interval = parseFiniteNumber(rawR.intervalDays);
     if (!title) {
@@ -1165,11 +1365,17 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
     }
     if (Array.isArray(rawR.componentRefs)) {
       for (const cref of rawR.componentRefs) {
-        const mapped = typeof cref === 'string' ? refToId.get(cref.trim()) : undefined;
+        const refStr = typeof cref === 'string' ? cref.trim() : '';
+        const mapped = refStr ? refToId.get(refStr) : undefined;
         if (mapped) {
           linkedIds.push(mapped);
-          const dk = refToItemKey.get(cref.trim());
+          const dk = refToItemKey.get(refStr);
           if (dk) deps.push(dk);
+        } else if (refStr) {
+          issues.push({
+            path: `${path}.componentRefs`,
+            message: translate(locale, 'ai_err_unknown_ref', { ref: refStr }),
+          });
         }
       }
     }
@@ -1243,6 +1449,14 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
     };
   }
 
+  if (mode === 'replace_rig_data' && componentsToPut.length === 0) {
+    return {
+      isValid: false,
+      issues: [{ path: 'upsertComponents', message: translate(locale, 'ai_err_replace_empty_components') }],
+      warnings,
+    };
+  }
+
   if (items.length === 0) {
     return {
       isValid: false,
@@ -1307,8 +1521,8 @@ export function planAiPatch(
     };
   }
 
-  const extracted = extractJsonFromAiOutput(rawText);
-  if (!extracted) {
+  const candidates = extractJsonCandidatesFromAiOutput(rawText);
+  if (candidates.length === 0) {
     return {
       isValid: false,
       issues: [{ path: '$', message: translate(locale, 'ai_err_no_json_found') }],
@@ -1316,28 +1530,51 @@ export function planAiPatch(
     };
   }
 
-  let parsed: unknown;
-  try {
-    parsed = safeJsonParse(extracted);
-  } catch (err) {
-    return {
-      isValid: false,
-      issues: [
-        {
-          path: '$',
-          message: translate(locale, 'ai_err_invalid_json', { error: (err as Error).message }),
-        },
-      ],
-      warnings: [],
-    };
+  let parsed: unknown = undefined;
+  let firstParseError: Error | null = null;
+  let fallbackObject: Record<string, unknown> | null = null;
+
+  for (const candidate of candidates) {
+    let obj: unknown;
+    try {
+      obj = safeJsonParse(candidate);
+    } catch (err) {
+      if (!firstParseError) firstParseError = err as Error;
+      continue;
+    }
+    if (!isPlainObject(obj)) continue;
+    if (!fallbackObject) fallbackObject = obj;
+    const isPatchLike =
+      obj.patchVersion !== undefined ||
+      KNOWN_PATCH_KEYS.some((k) => obj[k] !== undefined) ||
+      (obj.schemaVersion !== undefined && Array.isArray(obj.components));
+    if (isPatchLike) {
+      parsed = obj;
+      break;
+    }
   }
 
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    return {
-      isValid: false,
-      issues: [{ path: '$', message: translate(locale, 'ai_err_no_json_found') }],
-      warnings: [],
-    };
+  if (!parsed) {
+    if (fallbackObject) {
+      parsed = fallbackObject;
+    } else if (firstParseError) {
+      return {
+        isValid: false,
+        issues: [
+          {
+            path: '$',
+            message: translate(locale, 'ai_err_invalid_json', { error: firstParseError.message }),
+          },
+        ],
+        warnings: [],
+      };
+    } else {
+      return {
+        isValid: false,
+        issues: [{ path: '$', message: translate(locale, 'ai_err_no_json_found') }],
+        warnings: [],
+      };
+    }
   }
 
   const raw = parsed as Record<string, unknown>;

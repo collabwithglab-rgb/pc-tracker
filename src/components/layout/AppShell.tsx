@@ -141,10 +141,12 @@ export const AppShell: React.FC = () => {
   // Stato Modale WhatsNew (Novità dell'aggiornamento)
   const [isWhatsNewOpen, setIsWhatsNewOpen] = useState(false);
   const [hasCheckedWhatsNew, setHasCheckedWhatsNew] = useState(false);
+  const hasCheckedUpdatesRef = useRef(false);
 
   // Controllo aggiornamenti all'avvio con modale proattiva
   useEffect(() => {
-    if (!isLoading) {
+    if (!isLoading && !hasCheckedUpdatesRef.current) {
+      hasCheckedUpdatesRef.current = true;
       checkForAppUpdates()
         .then((res) => {
           setUpdateInfo(res);
@@ -249,6 +251,11 @@ export const AppShell: React.FC = () => {
   const [mcpBridgeStatus, setMcpBridgeStatus] = useState<McpBridgeStatus | null>(null);
   const [mcpPendingProposals, setMcpPendingProposals] = useState<McpPendingPatchProposal[]>([]);
   const [mcpPendingActions, setMcpPendingActions] = useState<McpPendingWindowsAction[]>([]);
+  const isAiReviewActiveRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    isAiReviewActiveRef.current = isAiAssistantOpen && aiAssistantTab === 'import';
+  }, [isAiAssistantOpen, aiAssistantTab]);
 
   const handleOpenAiAssistant = (
     tab: AiAssistantTab = 'ask',
@@ -304,6 +311,7 @@ export const AppShell: React.FC = () => {
     refreshMcpBridge().catch(() => {});
     if (!isDesktopApp()) return;
 
+    let cancelled = false;
     let dispose: (() => void) | undefined;
     listenToMcpBridgeEvents({
       onPatchProposal: (proposal) => {
@@ -314,13 +322,15 @@ export const AppShell: React.FC = () => {
           'success',
           t('ai_mcp_toast_proposal_received', { agent: proposal.agentName || 'MCP' })
         );
-        setAiAssistantTab('import');
-        setAiPendingImport({
-          text: proposal.patchJson,
-          fileName: proposal.summary || proposal.proposalId,
-          mcpProposalId: proposal.proposalId,
-        });
-        setIsAiAssistantOpen(true);
+        if (!isAiReviewActiveRef.current) {
+          setAiAssistantTab('import');
+          setAiPendingImport({
+            text: proposal.patchJson,
+            fileName: proposal.summary || proposal.proposalId,
+            mcpProposalId: proposal.proposalId,
+          });
+          setIsAiAssistantOpen(true);
+        }
       },
       onWindowsAction: (action) => {
         setMcpPendingActions((prev) =>
@@ -330,17 +340,24 @@ export const AppShell: React.FC = () => {
           'success',
           t('ai_mcp_toast_action_received', { action: action.action })
         );
-        setAiAssistantTab('mcp');
-        setIsAiAssistantOpen(true);
+        if (!isAiReviewActiveRef.current) {
+          setAiAssistantTab('mcp');
+          setIsAiAssistantOpen(true);
+        }
       },
       onStatusChanged: (status) => {
         setMcpBridgeStatus(status);
       },
     }).then((unlisten) => {
-      dispose = unlisten;
+      if (cancelled) {
+        unlisten();
+      } else {
+        dispose = unlisten;
+      }
     });
 
     return () => {
+      cancelled = true;
       dispose?.();
     };
   }, [isLoading, refreshMcpBridge]);

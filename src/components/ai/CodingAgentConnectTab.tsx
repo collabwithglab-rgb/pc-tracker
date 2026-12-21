@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FolderOpen,
   RefreshCw,
@@ -160,11 +160,20 @@ export const CodingAgentConnectTab: React.FC<CodingAgentConnectTabProps> = ({
     }
   };
 
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   const handleCopyAgentPrompt = async () => {
     try {
       await navigator.clipboard.writeText(agentPrompt);
       setCopiedPrompt(true);
-      setTimeout(() => setCopiedPrompt(false), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedPrompt(false), 2000);
       showNotification('success', t('ai_toast_agent_prompt_copied', { agent: agentMeta.displayName }));
     } catch {
       showNotification('error', t('ai_agents_sync_error', { error: 'Clipboard unavailable' }));

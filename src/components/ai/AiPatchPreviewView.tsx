@@ -1,11 +1,12 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, ShieldCheck, ArrowLeft } from 'lucide-react';
-import { AiPatchItemKind, AiPatchPlanSuccess } from '../../types';
+import { AlertCircle, AlertTriangle, CheckCircle2, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { AiPatchItemKind, AiPatchPlanSuccess, AiPatchValidationIssue } from '../../types';
 import { useTranslation, TranslationKey } from '../../locales';
 
 interface AiPatchPreviewViewProps {
   plan: AiPatchPlanSuccess;
   selectedKeys: Set<string>;
+  selectionIssues?: AiPatchValidationIssue[];
   onToggleItem: (itemKey: string) => void;
   onSelectAll: () => void;
   onDeselectAll: () => void;
@@ -28,6 +29,7 @@ const KIND_LABEL_KEY: Record<AiPatchItemKind, TranslationKey> = {
 export const AiPatchPreviewView: React.FC<AiPatchPreviewViewProps> = ({
   plan,
   selectedKeys,
+  selectionIssues = [],
   onToggleItem,
   onSelectAll,
   onDeselectAll,
@@ -122,6 +124,22 @@ export const AiPatchPreviewView: React.FC<AiPatchPreviewViewProps> = ({
 
       {effectiveSelectedCount === 0 && (
         <div className="ai-warnings-box">{t('ai_preview_empty_selection')}</div>
+      )}
+
+      {selectionIssues.length > 0 && (
+        <div className="ai-issues-box">
+          <div className="ai-issues-title">
+            <AlertCircle size={15} />
+            <span>{t('ai_validation_failed_title', { count: selectionIssues.length })}</span>
+          </div>
+          <ul className="ai-issues-list">
+            {selectionIssues.map((issue, idx) => (
+              <li key={idx}>
+                <code className="font-mono">[{issue.path}]</code> {issue.message}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="ai-action-row">

@@ -4208,5 +4208,10 @@
   "settings_views_navigation_group": "Navegación y Panel",
   "settings_views_archive_group": "Archivo de Hardware",
   "settings_search_results_heading": "Resultados de búsqueda ({count})",
-  "whats_new_select_version_aria": "Seleccionar versión"
+  "whats_new_select_version_aria": "Seleccionar versión",
+  "ai_err_replace_empty_components": "El modo replace_rig_data requiere al menos un componente seleccionado.",
+  "ai_err_invalid_item": "Elemento no válido en la lista (se esperaba un objeto JSON).",
+  "ai_err_invalid_number": "Valor numérico no válido: {value}.",
+  "idb_err_blocked": "La apertura de IndexedDB está bloqueada por otra ventana o pestaña abierta.",
+  "bkp_warn_orphan_receipt_skipped": "Recibo huérfano \"{fileName}\" ({id}) omitido porque el componente referenciado ({componentId}) no existe en la copia."
 }

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -92,12 +92,20 @@ export const LiveMcpBridgeTab: React.FC<LiveMcpBridgeTabProps> = ({
   );
 
   const totalPending = pendingPatches.length + pendingActions.length;
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const copyText = async (key: string, value: string, toastMessage: string) => {
     try {
       await navigator.clipboard.writeText(value);
       setCopiedKey(key);
-      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
       showNotification('success', toastMessage);
     } catch {
       showNotification('error', t('ai_toast_patch_error', { error: 'Clipboard unavailable' }));

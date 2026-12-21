@@ -142,6 +142,7 @@ export function openDatabase(locale: SupportedLocale = 'it'): Promise<IDBDatabas
 
     request.onblocked = () => {
       cachedDbPromise = null;
+      reject(new Error(translate(locale, 'idb_err_blocked')));
     };
   });
 
@@ -188,8 +189,10 @@ export async function putItem<T>(storeName: StoreName, item: T): Promise<void> {
     const store = tx.objectStore(storeName);
     const request = store.put(item);
 
-    request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
   });
 }
 
@@ -209,6 +212,7 @@ export async function putItems<T>(storeName: StoreName, items: T[]): Promise<voi
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
   });
 }
 
@@ -222,8 +226,10 @@ export async function deleteItemFromStore(storeName: StoreName, id: string): Pro
     const store = tx.objectStore(storeName);
     const request = store.delete(id);
 
-    request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
   });
 }
 
@@ -237,34 +243,245 @@ export async function clearStore(storeName: StoreName): Promise<void> {
     const store = tx.objectStore(storeName);
     const request = store.clear();
 
-    request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
   });
 }
 
 /**
- * Elimina un componente, tutti i suoi eventi correlati e tutti gli Upgrade
- * in cui il componente compare come oldComponentId o newComponentId,
- * in una singola transazione atomica multi-store.
- * Garanzia: se il browser crasha a metà, nessuna modifica viene applicata (rollback atomico IDB).
+ * Reads all object stores inside a single consistent readonly transaction (ST-MED-1).
+ */
+export interface FullDatabaseSnapshot {
+  components: Component[];
+  events: ComponentEvent[];
+  upgrades: Upgrade[];
+  checkpoints: Checkpoint[];
+  metadata: Array<{ key: string; value: unknown }>;
+  receipts: ComponentReceipt[];
+  maintenance: MaintenanceEntry[];
+  tuningProfiles: TuningProfile[];
+  optimizationHistory: OptimizationExecutionRecord[];
+}
+
+export async function readAllStoresSnapshot(): Promise<FullDatabaseSnapshot> {
+  const db = await openDatabase();
+  const hasReceipts = db.objectStoreNames.contains(STORES.RECEIPTS);
+  const hasMaint = db.objectStoreNames.contains(STORES.MAINTENANCE);
+  const hasTuning = db.objectStoreNames.contains(STORES.TUNING);
+  const hasOpt = db.objectStoreNames.contains(STORES.OPTIMIZATION_HISTORY);
+
+  const storeNames: StoreName[] = [
+    STORES.COMPONENTS,
+    STORES.EVENTS,
+    STORES.UPGRADES,
+    STORES.CHECKPOINTS,
+    STORES.METADATA,
+  ];
+  if (hasReceipts) storeNames.push(STORES.RECEIPTS);
+  if (hasMaint) storeNames.push(STORES.MAINTENANCE);
+  if (hasTuning) storeNames.push(STORES.TUNING);
+  if (hasOpt) storeNames.push(STORES.OPTIMIZATION_HISTORY);
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeNames, 'readonly');
+    const snap: FullDatabaseSnapshot = {
+      components: [],
+      events: [],
+      upgrades: [],
+      checkpoints: [],
+      metadata: [],
+      receipts: [],
+      maintenance: [],
+      tuningProfiles: [],
+      optimizationHistory: [],
+    };
+
+    const compReq = tx.objectStore(STORES.COMPONENTS).getAll();
+    compReq.onsuccess = () => { snap.components = (compReq.result as Component[]) || []; };
+    const evReq = tx.objectStore(STORES.EVENTS).getAll();
+    evReq.onsuccess = () => { snap.events = (evReq.result as ComponentEvent[]) || []; };
+    const upReq = tx.objectStore(STORES.UPGRADES).getAll();
+    upReq.onsuccess = () => { snap.upgrades = (upReq.result as Upgrade[]) || []; };
+    const cpReq = tx.objectStore(STORES.CHECKPOINTS).getAll();
+    cpReq.onsuccess = () => { snap.checkpoints = (cpReq.result as Checkpoint[]) || []; };
+    const metaReq = tx.objectStore(STORES.METADATA).getAll();
+    metaReq.onsuccess = () => { snap.metadata = (metaReq.result as Array<{ key: string; value: unknown }>) || []; };
+
+    if (hasReceipts) {
+      const rReq = tx.objectStore(STORES.RECEIPTS).getAll();
+      rReq.onsuccess = () => { snap.receipts = (rReq.result as ComponentReceipt[]) || []; };
+    }
+    if (hasMaint) {
+      const mReq = tx.objectStore(STORES.MAINTENANCE).getAll();
+      mReq.onsuccess = () => { snap.maintenance = (mReq.result as MaintenanceEntry[]) || []; };
+    }
+    if (hasTuning) {
+      const tReq = tx.objectStore(STORES.TUNING).getAll();
+      tReq.onsuccess = () => { snap.tuningProfiles = (tReq.result as TuningProfile[]) || []; };
+    }
+    if (hasOpt) {
+      const oReq = tx.objectStore(STORES.OPTIMIZATION_HISTORY).getAll();
+      oReq.onsuccess = () => { snap.optimizationHistory = (oReq.result as OptimizationExecutionRecord[]) || []; };
+    }
+
+    tx.oncomplete = () => resolve(snap);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB readonly snapshot aborted'));
+  });
+}
+
+/**
+ * Atomically checks component existence and saves an event inside a single readwrite transaction (ST-MED-1).
+ */
+export async function saveEventAtomic(
+  event: ComponentEvent,
+  locale: SupportedLocale = 'it'
+): Promise<void> {
+  const db = await openDatabase(locale);
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction([STORES.COMPONENTS, STORES.EVENTS], 'readwrite');
+    const compStore = tx.objectStore(STORES.COMPONENTS);
+    const eventStore = tx.objectStore(STORES.EVENTS);
+    let refMissing = false;
+
+    const checkReq = compStore.get(event.componentId);
+    checkReq.onsuccess = () => {
+      if (!checkReq.result) {
+        refMissing = true;
+        tx.abort();
+        return;
+      }
+      eventStore.put(event);
+    };
+    checkReq.onerror = () => {
+      tx.abort();
+    };
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => {
+      if (refMissing) {
+        reject(new Error(translate(locale, 'storage_err_ref_integrity_comp', { id: event.componentId })));
+      } else {
+        reject(tx.error || new Error('IndexedDB saveEvent transaction aborted'));
+      }
+    };
+  });
+}
+
+/**
+ * Atomically deletes a single event and clears weak references in CHECKPOINTS and RECEIPTS (ST-CRIT-2).
+ */
+export async function deleteEventCascade(eventId: string): Promise<void> {
+  const db = await openDatabase();
+  const hasCheckpoints = db.objectStoreNames.contains(STORES.CHECKPOINTS);
+  const hasReceipts = db.objectStoreNames.contains(STORES.RECEIPTS);
+  const storeNames: StoreName[] = [STORES.EVENTS];
+  if (hasCheckpoints) storeNames.push(STORES.CHECKPOINTS);
+  if (hasReceipts) storeNames.push(STORES.RECEIPTS);
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeNames, 'readwrite');
+    tx.objectStore(STORES.EVENTS).delete(eventId);
+
+    if (hasCheckpoints) {
+      const cpReq = tx.objectStore(STORES.CHECKPOINTS).openCursor();
+      cpReq.onsuccess = () => {
+        const cursor = cpReq.result;
+        if (cursor) {
+          const cp = cursor.value as Checkpoint;
+          if (cp.anchorEventId === eventId) {
+            cursor.update({ ...cp, anchorEventId: null });
+          }
+          cursor.continue();
+        }
+      };
+    }
+
+    if (hasReceipts) {
+      const rReq = tx.objectStore(STORES.RECEIPTS).openCursor();
+      rReq.onsuccess = () => {
+        const cursor = rReq.result;
+        if (cursor) {
+          const rec = cursor.value as ComponentReceipt;
+          if (rec.eventId === eventId) {
+            const updated = { ...rec };
+            delete updated.eventId;
+            cursor.update(updated);
+          }
+          cursor.continue();
+        }
+      };
+    }
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB deleteEventCascade aborted'));
+  });
+}
+
+/**
+ * Elimina un componente, tutti i suoi eventi/upgrade/ricevute collegati e ripulisce
+ * i riferimenti deboli in CHECKPOINTS (senza toccare snapshot congelati), MAINTENANCE,
+ * TUNING e settings.maintenanceRoutines in un'unica transazione atomica multi-store.
  */
 export async function deleteComponentCascade(componentId: string): Promise<void> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const storeNames: StoreName[] = [STORES.COMPONENTS, STORES.EVENTS, STORES.UPGRADES];
     const hasReceiptsStore = db.objectStoreNames.contains(STORES.RECEIPTS);
-    if (hasReceiptsStore) {
-      storeNames.push(STORES.RECEIPTS);
-    }
+    const hasCheckpointsStore = db.objectStoreNames.contains(STORES.CHECKPOINTS);
+    const hasMaintenanceStore = db.objectStoreNames.contains(STORES.MAINTENANCE);
+    const hasTuningStore = db.objectStoreNames.contains(STORES.TUNING);
+    const hasMetadataStore = db.objectStoreNames.contains(STORES.METADATA);
+
+    const storeNames: StoreName[] = [STORES.COMPONENTS, STORES.EVENTS, STORES.UPGRADES];
+    if (hasReceiptsStore) storeNames.push(STORES.RECEIPTS);
+    if (hasCheckpointsStore) storeNames.push(STORES.CHECKPOINTS);
+    if (hasMaintenanceStore) storeNames.push(STORES.MAINTENANCE);
+    if (hasTuningStore) storeNames.push(STORES.TUNING);
+    if (hasMetadataStore) storeNames.push(STORES.METADATA);
+
     const tx = db.transaction(storeNames, 'readwrite');
     const componentStore = tx.objectStore(STORES.COMPONENTS);
     const eventStore = tx.objectStore(STORES.EVENTS);
     const upgradeStore = tx.objectStore(STORES.UPGRADES);
 
-    // Elimina il componente
     componentStore.delete(componentId);
 
-    // Elimina a cascata tutte le ricevute associate
+    const deletedEventIds = new Set<string>();
+    const deletedUpgradeIds = new Set<string>();
+    let pendingScans = 2;
+
+    const cleanCheckpointsAfterScans = () => {
+      pendingScans--;
+      if (pendingScans > 0 || !hasCheckpointsStore) return;
+      if (deletedEventIds.size === 0 && deletedUpgradeIds.size === 0) return;
+
+      const cpReq = tx.objectStore(STORES.CHECKPOINTS).openCursor();
+      cpReq.onsuccess = () => {
+        const cursor = cpReq.result;
+        if (cursor) {
+          const cp = cursor.value as Checkpoint;
+          let changed = false;
+          const nextCp: Checkpoint = { ...cp };
+          if (nextCp.anchorEventId && deletedEventIds.has(nextCp.anchorEventId)) {
+            nextCp.anchorEventId = null;
+            changed = true;
+          }
+          if (nextCp.relatedUpgradeId && deletedUpgradeIds.has(nextCp.relatedUpgradeId)) {
+            nextCp.relatedUpgradeId = null;
+            changed = true;
+          }
+          if (changed) {
+            cursor.update(nextCp);
+          }
+          cursor.continue();
+        }
+      };
+    };
+
     if (hasReceiptsStore) {
       const receiptStore = tx.objectStore(STORES.RECEIPTS);
       const receiptIndex = receiptStore.index('componentId');
@@ -278,35 +495,101 @@ export async function deleteComponentCascade(componentId: string): Promise<void>
       };
     }
 
-    // Elimina a cascata tutti gli eventi associati tramite indice 'componentId'
     const eventIndex = eventStore.index('componentId');
     const eventCursorRequest = eventIndex.openCursor(IDBKeyRange.only(componentId));
-
     eventCursorRequest.onsuccess = () => {
       const cursor = eventCursorRequest.result;
       if (cursor) {
+        const ev = cursor.value as ComponentEvent;
+        deletedEventIds.add(ev.id);
         cursor.delete();
         cursor.continue();
+      } else {
+        cleanCheckpointsAfterScans();
       }
     };
 
-    // Elimina a cascata tutti gli Upgrade dove il componente compare come oldComponentId o newComponentId.
-    // Lo store upgrades non ha indici su questi campi, quindi usiamo un full-store cursor scan.
     const upgradeCursorRequest = upgradeStore.openCursor();
-
     upgradeCursorRequest.onsuccess = () => {
       const cursor = upgradeCursorRequest.result;
       if (cursor) {
         const upgrade = cursor.value as Upgrade;
         if (upgrade.oldComponentId === componentId || upgrade.newComponentId === componentId) {
+          deletedUpgradeIds.add(upgrade.id);
           cursor.delete();
         }
         cursor.continue();
+      } else {
+        cleanCheckpointsAfterScans();
       }
     };
 
+    if (hasMaintenanceStore) {
+      const mReq = tx.objectStore(STORES.MAINTENANCE).openCursor();
+      mReq.onsuccess = () => {
+        const cursor = mReq.result;
+        if (cursor) {
+          const entry = cursor.value as MaintenanceEntry;
+          if (Array.isArray(entry.componentIds) && entry.componentIds.includes(componentId)) {
+            const filtered = entry.componentIds.filter((id) => id !== componentId);
+            const nextEntry: MaintenanceEntry = { ...entry };
+            if (filtered.length > 0) {
+              nextEntry.componentIds = filtered;
+            } else {
+              delete nextEntry.componentIds;
+            }
+            cursor.update(nextEntry);
+          }
+          cursor.continue();
+        }
+      };
+    }
+
+    if (hasTuningStore) {
+      const tReq = tx.objectStore(STORES.TUNING).openCursor();
+      tReq.onsuccess = () => {
+        const cursor = tReq.result;
+        if (cursor) {
+          const profile = cursor.value as TuningProfile;
+          if (profile.componentId === componentId) {
+            const nextProfile: TuningProfile = { ...profile };
+            delete nextProfile.componentId;
+            cursor.update(nextProfile);
+          }
+          cursor.continue();
+        }
+      };
+    }
+
+    if (hasMetadataStore) {
+      const metaStore = tx.objectStore(STORES.METADATA);
+      const settingsReq = metaStore.get('settings');
+      settingsReq.onsuccess = () => {
+        const row = settingsReq.result as { key: string; value: AppSettings } | undefined;
+        const routines = row?.value?.maintenanceRoutines;
+        if (row && Array.isArray(routines) && routines.length > 0) {
+          let changed = false;
+          const nextRoutines = routines.map((r) => {
+            if (Array.isArray(r.componentIds) && r.componentIds.includes(componentId)) {
+              changed = true;
+              const filtered = r.componentIds.filter((id) => id !== componentId);
+              const nextR = { ...r };
+              if (filtered.length > 0) nextR.componentIds = filtered;
+              else delete nextR.componentIds;
+              return nextR;
+            }
+            return r;
+          });
+          if (changed) {
+            metaStore.put({ key: 'settings', value: { ...row.value, maintenanceRoutines: nextRoutines } });
+          }
+        }
+      };
+    }
+
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB deleteComponentCascade aborted'));
   });
 }
 
@@ -538,6 +821,10 @@ export async function resetDatabaseAtomic(locale: SupportedLocale = 'it'): Promi
     if (hasTuningStore) {
       storeNames.push(STORES.TUNING);
     }
+    const hasOptHistoryStore = db.objectStoreNames.contains(STORES.OPTIMIZATION_HISTORY);
+    if (hasOptHistoryStore) {
+      storeNames.push(STORES.OPTIMIZATION_HISTORY);
+    }
 
     const tx = db.transaction(storeNames, 'readwrite');
     const compStore = tx.objectStore(STORES.COMPONENTS);
@@ -565,6 +852,9 @@ export async function resetDatabaseAtomic(locale: SupportedLocale = 'it'): Promi
       }
       if (hasTuningStore) {
         tx.objectStore(STORES.TUNING).clear();
+      }
+      if (hasOptHistoryStore) {
+        tx.objectStore(STORES.OPTIMIZATION_HISTORY).clear();
       }
 
       metaStore.put({ key: 'initialized', value: true });
@@ -616,19 +906,24 @@ export async function deleteCheckpointAtomic(id: string): Promise<void> {
 export interface SaveComponentWithEventsAtomicParams {
   component: Component;
   events?: ComponentEvent[];
+  receipt?: ComponentReceipt;
 }
 
 /**
- * Salva un componente e i suoi eventi correlati (es. PURCHASE iniziale) in una singola transazione IDB multi-store.
- * Garantisce che componente ed evento siano persistiti insieme in modo atomico o entrambi assenti in caso di errore.
+ * Salva un componente, i suoi eventi correlati (es. PURCHASE iniziale) e un'eventuale ricevuta
+ * in una singola transazione IDB multi-store (tutto o niente).
  */
 export async function saveComponentWithEventsAtomic(
   params: SaveComponentWithEventsAtomicParams,
   locale: SupportedLocale = 'it'
 ): Promise<void> {
   const db = await openDatabase(locale);
+  const hasReceiptsStore = Boolean(params.receipt && db.objectStoreNames.contains(STORES.RECEIPTS));
+  const storeNames: StoreName[] = [STORES.COMPONENTS, STORES.EVENTS];
+  if (hasReceiptsStore) storeNames.push(STORES.RECEIPTS);
+
   return new Promise((resolve, reject) => {
-    const tx = db.transaction([STORES.COMPONENTS, STORES.EVENTS], 'readwrite');
+    const tx = db.transaction(storeNames, 'readwrite');
     const compStore = tx.objectStore(STORES.COMPONENTS);
     const eventStore = tx.objectStore(STORES.EVENTS);
 
@@ -642,6 +937,9 @@ export async function saveComponentWithEventsAtomic(
         for (const ev of params.events) {
           eventStore.put(ev);
         }
+      }
+      if (hasReceiptsStore && params.receipt) {
+        tx.objectStore(STORES.RECEIPTS).put(params.receipt);
       }
     } catch (err) {
       tx.abort();
@@ -766,6 +1064,7 @@ export async function deleteReceiptsByComponentId(componentId: string): Promise<
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB deleteReceiptsByComponentId aborted'));
   });
 }
 
@@ -882,10 +1181,10 @@ export async function clearOptimizationHistoryAtomic(): Promise<void> {
     const tx = db.transaction(STORES.OPTIMIZATION_HISTORY, 'readwrite');
     const store = tx.objectStore(STORES.OPTIMIZATION_HISTORY);
     const req = store.clear();
-    req.onsuccess = () => resolve();
     req.onerror = () => reject(req.error);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('IndexedDB clearOptimizationHistory aborted'));
   });
 }
 
@@ -921,6 +1220,10 @@ export async function applyAiPatchAtomic(
     if (hasMaintenanceStore) storeNames.push(STORES.MAINTENANCE);
     const hasTuningStore = db.objectStoreNames.contains(STORES.TUNING);
     if (hasTuningStore) storeNames.push(STORES.TUNING);
+    const hasCheckpointsStore = params.mode === 'replace_rig_data' && db.objectStoreNames.contains(STORES.CHECKPOINTS);
+    if (hasCheckpointsStore) storeNames.push(STORES.CHECKPOINTS);
+    const hasReceiptsStore = params.mode === 'replace_rig_data' && db.objectStoreNames.contains(STORES.RECEIPTS);
+    if (hasReceiptsStore) storeNames.push(STORES.RECEIPTS);
 
     const tx = db.transaction(storeNames, 'readwrite');
     const compStore = tx.objectStore(STORES.COMPONENTS);
@@ -934,9 +1237,130 @@ export async function applyAiPatchAtomic(
 
     try {
       if (params.mode === 'replace_rig_data') {
+        const validCompIds = new Set(params.componentsToPut.map((c) => c.id));
+        const validEventIds = new Set(params.eventsToPut.map((e) => e.id));
+        const validUpgradeIds = new Set(params.upgradesToPut.map((u) => u.id));
+
         compStore.clear();
         eventStore.clear();
         upgradeStore.clear();
+
+        if (hasCheckpointsStore) {
+          const cpReq = tx.objectStore(STORES.CHECKPOINTS).openCursor();
+          cpReq.onsuccess = () => {
+            const cursor = cpReq.result;
+            if (cursor) {
+              const cp = cursor.value as Checkpoint;
+              let changed = false;
+              const nextCp: Checkpoint = { ...cp };
+              if (nextCp.anchorEventId && !validEventIds.has(nextCp.anchorEventId)) {
+                nextCp.anchorEventId = null;
+                changed = true;
+              }
+              if (nextCp.relatedUpgradeId && !validUpgradeIds.has(nextCp.relatedUpgradeId)) {
+                nextCp.relatedUpgradeId = null;
+                changed = true;
+              }
+              if (changed) {
+                cursor.update(nextCp);
+              }
+              cursor.continue();
+            }
+          };
+        }
+
+        if (hasReceiptsStore) {
+          const rReq = tx.objectStore(STORES.RECEIPTS).openCursor();
+          rReq.onsuccess = () => {
+            const cursor = rReq.result;
+            if (cursor) {
+              const rec = cursor.value as ComponentReceipt;
+              if (!validCompIds.has(rec.componentId)) {
+                cursor.delete();
+              } else if (rec.eventId && !validEventIds.has(rec.eventId)) {
+                const nextRec = { ...rec };
+                delete nextRec.eventId;
+                cursor.update(nextRec);
+              }
+              cursor.continue();
+            }
+          };
+        }
+
+        if (hasMaintenanceStore) {
+          const mReq = tx.objectStore(STORES.MAINTENANCE).openCursor();
+          mReq.onsuccess = () => {
+            const cursor = mReq.result;
+            if (cursor) {
+              const entry = cursor.value as MaintenanceEntry;
+              if (Array.isArray(entry.componentIds)) {
+                const filtered = entry.componentIds.filter((id) => validCompIds.has(id));
+                if (filtered.length !== entry.componentIds.length) {
+                  const nextEntry = { ...entry };
+                  if (filtered.length > 0) nextEntry.componentIds = filtered;
+                  else delete nextEntry.componentIds;
+                  cursor.update(nextEntry);
+                }
+              }
+              cursor.continue();
+            }
+          };
+        }
+
+        if (hasTuningStore) {
+          const tReq = tx.objectStore(STORES.TUNING).openCursor();
+          tReq.onsuccess = () => {
+            const cursor = tReq.result;
+            if (cursor) {
+              const profile = cursor.value as TuningProfile;
+              if (profile.componentId && !validCompIds.has(profile.componentId)) {
+                const nextProfile = { ...profile };
+                delete nextProfile.componentId;
+                cursor.update(nextProfile);
+              }
+              cursor.continue();
+            }
+          };
+        }
+
+        const sanitizeRoutineComponentIds = (settingsObj: AppSettings): { updated: AppSettings; changed: boolean } => {
+          const routines = settingsObj?.maintenanceRoutines;
+          if (!Array.isArray(routines) || routines.length === 0) {
+            return { updated: settingsObj, changed: false };
+          }
+          let changed = false;
+          const nextRoutines = routines.map((r) => {
+            if (!Array.isArray(r.componentIds)) return r;
+            const filtered = r.componentIds.filter((id) => validCompIds.has(id));
+            if (filtered.length !== r.componentIds.length) {
+              changed = true;
+              const nextR = { ...r };
+              if (filtered.length > 0) nextR.componentIds = filtered;
+              else delete nextR.componentIds;
+              return nextR;
+            }
+            return r;
+          });
+          return changed
+            ? { updated: { ...settingsObj, maintenanceRoutines: nextRoutines }, changed: true }
+            : { updated: settingsObj, changed: false };
+        };
+
+        if (params.settingsToSave) {
+          const { updated } = sanitizeRoutineComponentIds(params.settingsToSave);
+          metaStore.put({ key: 'settings', value: updated });
+        } else {
+          const settingsReq = metaStore.get('settings');
+          settingsReq.onsuccess = () => {
+            const row = settingsReq.result as { key: string; value: AppSettings } | undefined;
+            if (row?.value) {
+              const { updated, changed } = sanitizeRoutineComponentIds(row.value);
+              if (changed) {
+                metaStore.put({ key: 'settings', value: updated });
+              }
+            }
+          };
+        }
       }
 
       for (const comp of params.componentsToPut) {
@@ -963,7 +1387,7 @@ export async function applyAiPatchAtomic(
         }
       }
 
-      if (params.settingsToSave) {
+      if (params.settingsToSave && params.mode !== 'replace_rig_data') {
         metaStore.put({ key: 'settings', value: params.settingsToSave });
       }
       metaStore.put({ key: 'initialized', value: true });

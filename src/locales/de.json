@@ -4208,5 +4208,10 @@
   "settings_views_navigation_group": "Navigation & Dashboard",
   "settings_views_archive_group": "Hardware-Archiv",
   "settings_search_results_heading": "Suchergebnisse ({count})",
-  "whats_new_select_version_aria": "Version auswählen"
+  "whats_new_select_version_aria": "Version auswählen",
+  "ai_err_replace_empty_components": "Der Modus replace_rig_data erfordert mindestens eine ausgewählte Komponente.",
+  "ai_err_invalid_item": "Ungültiges Element in der Liste (JSON-Objekt erwartet).",
+  "ai_err_invalid_number": "Ungültiger Zahlenwert: {value}.",
+  "idb_err_blocked": "Das Öffnen von IndexedDB wird durch ein anderes Fenster oder einen anderen Tab blockiert.",
+  "bkp_warn_orphan_receipt_skipped": "Verwaiste Quittung \"{fileName}\" ({id}) übersprungen, da die referenzierte Komponente ({componentId}) im Backup fehlt."
 }

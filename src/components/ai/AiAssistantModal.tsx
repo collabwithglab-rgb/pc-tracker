@@ -19,6 +19,7 @@ import { Modal } from '../common/Modal';
 import {
   AiInboxPatchFile,
   AiPatchPlanResult,
+  AiPatchValidationIssue,
   AiPromptScenario,
   McpBridgeStatus,
   McpPendingPatchProposal,
@@ -112,9 +113,19 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   const [activeInboxFileName, setActiveInboxFileName] = useState<string | null>(null);
   const [activeMcpProposalId, setActiveMcpProposalId] = useState<string | null>(null);
   const [planResult, setPlanResult] = useState<AiPatchPlanResult | null>(null);
+  const [selectionIssues, setSelectionIssues] = useState<AiPatchValidationIssue[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [isApplying, setIsApplying] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const copyPromptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyRepairTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyPromptTimerRef.current) clearTimeout(copyPromptTimerRef.current);
+      if (copyRepairTimerRef.current) clearTimeout(copyRepairTimerRef.current);
+    };
+  }, []);
 
   const patchContextState = useMemo(
     () => ({
@@ -134,6 +145,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
     setActiveTab(initialTab);
     setScenario(initialScenario);
     setPlanResult(null);
+    setSelectionIssues([]);
     setActiveInboxFileName(null);
     setActiveMcpProposalId(initialImportPayload?.mcpProposalId || null);
     setHasCopiedPrompt(false);
@@ -211,7 +223,8 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
     try {
       await navigator.clipboard.writeText(generatedPrompt);
       setHasCopiedPrompt(true);
-      setTimeout(() => setHasCopiedPrompt(false), 2000);
+      if (copyPromptTimerRef.current) clearTimeout(copyPromptTimerRef.current);
+      copyPromptTimerRef.current = setTimeout(() => setHasCopiedPrompt(false), 2000);
       showNotification('success', t('ai_toast_prompt_copied'));
     } catch {
       showNotification('error', t('ai_toast_patch_error', { error: 'Clipboard unavailable' }));
@@ -226,6 +239,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
     setRawImportText(text);
     setActiveInboxFileName(inboxFileName);
     setActiveMcpProposalId(mcpProposalId);
+    setSelectionIssues([]);
     const res = planAiPatch(text, patchContextState, { locale: currentLocale });
     setPlanResult(res);
     if (res.isValid) {
@@ -270,7 +284,8 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
     try {
       await navigator.clipboard.writeText(repairText);
       setHasCopiedRepair(true);
-      setTimeout(() => setHasCopiedRepair(false), 2000);
+      if (copyRepairTimerRef.current) clearTimeout(copyRepairTimerRef.current);
+      copyRepairTimerRef.current = setTimeout(() => setHasCopiedRepair(false), 2000);
       showNotification('success', t('ai_toast_repair_copied'));
     } catch {
       showNotification('error', t('ai_toast_patch_error', { error: 'Clipboard unavailable' }));
@@ -278,6 +293,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
   };
 
   const handleToggleItem = (key: string) => {
+    setSelectionIssues([]);
     setSelectedKeys((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
@@ -294,9 +310,10 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
         locale: currentLocale,
       });
       if (!compiled.isValid) {
-        setPlanResult(compiled);
+        setSelectionIssues(compiled.issues);
         return;
       }
+      setSelectionIssues([]);
 
       await applyAiPatch(compiled.commitPayload);
 
@@ -308,6 +325,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
       }
 
       setPlanResult(null);
+      setSelectionIssues([]);
       setRawImportText('');
       setActiveInboxFileName(null);
       setActiveMcpProposalId(null);
@@ -521,10 +539,20 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
               <AiPatchPreviewView
                 plan={planResult}
                 selectedKeys={selectedKeys}
+                selectionIssues={selectionIssues}
                 onToggleItem={handleToggleItem}
-                onSelectAll={() => setSelectedKeys(new Set(planResult.items.map((i) => i.itemKey)))}
-                onDeselectAll={() => setSelectedKeys(new Set())}
-                onBackToPaste={() => setPlanResult(null)}
+                onSelectAll={() => {
+                  setSelectionIssues([]);
+                  setSelectedKeys(new Set(planResult.items.map((i) => i.itemKey)));
+                }}
+                onDeselectAll={() => {
+                  setSelectionIssues([]);
+                  setSelectedKeys(new Set());
+                }}
+                onBackToPaste={() => {
+                  setSelectionIssues([]);
+                  setPlanResult(null);
+                }}
                 onConfirmApply={handleConfirmApply}
                 isApplying={isApplying}
               />

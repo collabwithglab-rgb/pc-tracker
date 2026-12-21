@@ -112,6 +112,7 @@ export interface ImportPreview {
     currencySymbol?: string;
     currency?: SupportedCurrency;
   };
+  warnings?: string[];
   parsedData: DatabaseSchema;
 }
 

@@ -4208,5 +4208,10 @@
   "settings_views_navigation_group": "导航与仪表盘",
   "settings_views_archive_group": "硬件档案",
   "settings_search_results_heading": "搜索结果 ({count})",
-  "whats_new_select_version_aria": "选择版本"
+  "whats_new_select_version_aria": "选择版本",
+  "ai_err_replace_empty_components": "replace_rig_data 模式至少需要选中一个配件。",
+  "ai_err_invalid_item": "数组中的项目无效（应为 JSON 对象）。",
+  "ai_err_invalid_number": "无效的数值：{value}。",
+  "idb_err_blocked": "IndexedDB 打开操作被其他窗口或标签页阻塞。",
+  "bkp_warn_orphan_receipt_skipped": "已跳过孤立凭据“{fileName}”({id})，因为引用的配件 ({componentId}) 不在备份中。"
 }

@@ -29,6 +29,7 @@ import {
   inferCurrencyFromSymbol,
   DEFAULT_CURRENCY,
 } from '../locales/currencyRegistry';
+import * as idbModule from './indexedDB';
 import {
   STORES,
   getAllFromStore,
@@ -36,11 +37,24 @@ import {
   putItem,
   replaceAllDataAtomic,
 } from './indexedDB';
+
+function getOptionalReadAllSnapshot(): typeof idbModule.readAllStoresSnapshot | undefined {
+  try {
+    const candidate = (idbModule as unknown as Record<string, unknown>)['readAllStoresSnapshot'];
+    return typeof candidate === 'function'
+      ? (candidate as typeof idbModule.readAllStoresSnapshot)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
 import { CURRENT_SCHEMA_VERSION, migrateDatabase } from './migrations';
 import { APP_VERSION } from '../constants/version';
-import { validateLifecycleSequence, isValidISODateString } from '../domain/validators';
+import { validateLifecycleSequence, isValidISODateString, VALID_CATEGORIES } from '../domain/validators';
 import { computeComponentStatus, computeDaysInUse } from '../domain/lifecycleEngine';
 import { computeComponentNetCost } from '../domain/financialEngine';
+import { validateMaintenanceEntry } from '../domain/maintenanceEngine';
+import { validateTuningProfile } from '../domain/tuningEngine';
 import {
   validateCheckpoint,
   sortCheckpointsChronologically,
@@ -48,6 +62,20 @@ import {
   isRelatedUpgradeValid,
 } from '../domain/checkpointEngine';
 import { normalizeSettings } from './storageService';
+
+const VALID_EVENT_TYPES = new Set<string>([
+  'PURCHASE',
+  'INSTALL',
+  'UNINSTALL',
+  'SALE',
+  'EXTRA_EXPENSE',
+  'GIFT',
+  'DISPOSAL',
+]);
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return Boolean(v && typeof v === 'object' && !Array.isArray(v));
+}
 
 /**
  * Recupera il timestamp ISO dell'ultimo export effettuato con successo dall'applicazione,
@@ -173,51 +201,71 @@ export function sortDataDeterministically(data: {
  * dell'ultimo export eseguito.
  */
 export async function exportDatabaseToJSON(): Promise<string> {
-  const [components, events, upgrades, checkpoints, metadataList] = await Promise.all([
-    getAllFromStore<Component>(STORES.COMPONENTS),
-    getAllFromStore<ComponentEvent>(STORES.EVENTS),
-    getAllFromStore<Upgrade>(STORES.UPGRADES),
-    getAllFromStore<Checkpoint>(STORES.CHECKPOINTS),
-    getAllFromStore<{ key: string; value: unknown }>(STORES.METADATA),
-  ]);
-
-  // Recupero sicuro delle ricevute (con fallback retrocompatibile per mock nei test)
+  let components: Component[] = [];
+  let events: ComponentEvent[] = [];
+  let upgrades: Upgrade[] = [];
+  let checkpoints: Checkpoint[] = [];
+  let metadataList: Array<{ key: string; value: unknown }> = [];
   let receipts: ComponentReceipt[] = [];
-  if (STORES.RECEIPTS) {
-    try {
-      receipts = await getAllFromStore<ComponentReceipt>(STORES.RECEIPTS);
-    } catch {
-      receipts = [];
-    }
-  }
-
-  // Recupero sicuro della manutenzione (con fallback retrocompatibile per mock nei test)
   let maintenance: MaintenanceEntry[] = [];
-  if (STORES.MAINTENANCE) {
-    try {
-      maintenance = await getAllFromStore<MaintenanceEntry>(STORES.MAINTENANCE);
-    } catch {
-      maintenance = [];
-    }
-  }
-
-  // Recupero sicuro dei profili di tuning (con fallback retrocompatibile per mock nei test)
   let tuningProfiles: TuningProfile[] = [];
-  if (STORES.TUNING) {
-    try {
-      tuningProfiles = await getAllFromStore<TuningProfile>(STORES.TUNING);
-    } catch {
-      tuningProfiles = [];
-    }
-  }
-
-  // Recupero sicuro dello storico ottimizzazioni (con fallback retrocompatibile per mock nei test)
   let optimizationHistory: OptimizationExecutionRecord[] = [];
-  if (STORES.OPTIMIZATION_HISTORY) {
-    try {
-      optimizationHistory = await getAllFromStore<OptimizationExecutionRecord>(STORES.OPTIMIZATION_HISTORY);
-    } catch {
-      optimizationHistory = [];
+
+  const readSnapshot = getOptionalReadAllSnapshot();
+  if (readSnapshot) {
+    const snap = await readSnapshot();
+    components = snap.components;
+    events = snap.events;
+    upgrades = snap.upgrades;
+    checkpoints = snap.checkpoints;
+    metadataList = snap.metadata;
+    receipts = snap.receipts;
+    maintenance = snap.maintenance;
+    tuningProfiles = snap.tuningProfiles;
+    optimizationHistory = snap.optimizationHistory;
+  } else {
+    [components, events, upgrades, checkpoints, metadataList] = await Promise.all([
+      getAllFromStore<Component>(STORES.COMPONENTS),
+      getAllFromStore<ComponentEvent>(STORES.EVENTS),
+      getAllFromStore<Upgrade>(STORES.UPGRADES),
+      getAllFromStore<Checkpoint>(STORES.CHECKPOINTS),
+      getAllFromStore<{ key: string; value: unknown }>(STORES.METADATA),
+    ]);
+
+    // Recupero sicuro delle ricevute (con fallback retrocompatibile per mock nei test)
+    if (STORES.RECEIPTS) {
+      try {
+        receipts = await getAllFromStore<ComponentReceipt>(STORES.RECEIPTS);
+      } catch {
+        receipts = [];
+      }
+    }
+
+    // Recupero sicuro della manutenzione (con fallback retrocompatibile per mock nei test)
+    if (STORES.MAINTENANCE) {
+      try {
+        maintenance = await getAllFromStore<MaintenanceEntry>(STORES.MAINTENANCE);
+      } catch {
+        maintenance = [];
+      }
+    }
+
+    // Recupero sicuro dei profili di tuning (con fallback retrocompatibile per mock nei test)
+    if (STORES.TUNING) {
+      try {
+        tuningProfiles = await getAllFromStore<TuningProfile>(STORES.TUNING);
+      } catch {
+        tuningProfiles = [];
+      }
+    }
+
+    // Recupero sicuro dello storico ottimizzazioni (con fallback retrocompatibile per mock nei test)
+    if (STORES.OPTIMIZATION_HISTORY) {
+      try {
+        optimizationHistory = await getAllFromStore<OptimizationExecutionRecord>(STORES.OPTIMIZATION_HISTORY);
+      } catch {
+        optimizationHistory = [];
+      }
     }
   }
 
@@ -264,11 +312,17 @@ export async function exportDatabaseToJSON(): Promise<string> {
  * Restituisce `ImportPreview` in caso di successo (con conteggi e metadati)
  * oppure `ImportError` con messaggio dettagliato del motivo di rifiuto.
  */
+export interface ValidateImportOptions {
+  stripOrphanReceipts?: boolean;
+}
+
 export function validateImportJSON(
   jsonString: string,
-  locale: SupportedLocale = 'it'
+  locale: SupportedLocale = 'it',
+  options?: ValidateImportOptions
 ): ImportValidationResult {
   try {
+    const warnings: string[] = [];
     // Protezione incondizionata contro Prototype Pollution (CWE-1321)
     const rawData = JSON.parse(jsonString, (key, value) => {
       if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
@@ -277,13 +331,13 @@ export function validateImportJSON(
       return value;
     }) as Record<string, unknown>;
 
-    if (!rawData || typeof rawData !== 'object') {
+    if (!isPlainObject(rawData)) {
       return { isValid: false, error: translate(locale, 'bkp_err_invalid_json') };
     }
 
     // 1. Version checking
     if (rawData.schemaVersion !== undefined) {
-      if (typeof rawData.schemaVersion !== 'number' || isNaN(rawData.schemaVersion) || rawData.schemaVersion < 1) {
+      if (typeof rawData.schemaVersion !== 'number' || !Number.isFinite(rawData.schemaVersion) || rawData.schemaVersion < 1) {
         return { isValid: false, error: translate(locale, 'bkp_err_schema_invalid') };
       }
       if (rawData.schemaVersion > CURRENT_SCHEMA_VERSION) {
@@ -327,11 +381,25 @@ export function validateImportJSON(
     // 3. Unicità e validità ID Componenti
     const compIds = new Set<string>();
     for (const comp of migratedData.components) {
-      if (!comp.id || typeof comp.id !== 'string' || comp.id.trim().length === 0) {
+      if (!isPlainObject(comp) || !comp.id || typeof comp.id !== 'string' || comp.id.trim().length === 0) {
         return { isValid: false, error: translate(locale, 'bkp_err_comp_no_id') };
       }
       if (compIds.has(comp.id)) {
         return { isValid: false, error: translate(locale, 'bkp_err_comp_dup_id', { id: comp.id }) };
+      }
+      if (typeof comp.name !== 'string' || comp.name.trim().length === 0) {
+        return {
+          isValid: false,
+          error: translate(locale, 'bkp_err_validation_exception', {
+            error: translate(locale, 'val_component_name_required'),
+          }),
+        };
+      }
+      if (typeof comp.category !== 'string' || !(VALID_CATEGORIES as string[]).includes(comp.category)) {
+        return {
+          isValid: false,
+          error: translate(locale, 'ai_err_invalid_category', { value: String(comp.category ?? '') }),
+        };
       }
       compIds.add(comp.id);
     }
@@ -339,13 +407,20 @@ export function validateImportJSON(
     // 4. Unicità ID Eventi, Integrità Referenziale e Formato Date ISO
     const eventIds = new Set<string>();
     for (const ev of migratedData.events) {
-      if (!ev.id || typeof ev.id !== 'string' || ev.id.trim().length === 0) {
+      if (!isPlainObject(ev) || !ev.id || typeof ev.id !== 'string' || ev.id.trim().length === 0) {
         return { isValid: false, error: translate(locale, 'bkp_err_ev_no_id') };
       }
       if (eventIds.has(ev.id)) {
         return { isValid: false, error: translate(locale, 'bkp_err_ev_dup_id', { id: ev.id }) };
       }
       eventIds.add(ev.id);
+
+      if (typeof ev.type !== 'string' || !VALID_EVENT_TYPES.has(ev.type)) {
+        return {
+          isValid: false,
+          error: translate(locale, 'ai_err_invalid_event_type', { value: String(ev.type ?? '') }),
+        };
+      }
 
       if (!ev.componentId || !compIds.has(ev.componentId)) {
         return {
@@ -363,12 +438,25 @@ export function validateImportJSON(
           error: translate(locale, 'bkp_err_ev_invalid_date', { id: ev.id, date: ev.date }),
         };
       }
+
+      const evRecord = ev as unknown as Record<string, unknown>;
+      for (const numField of ['price', 'amount', 'shippingCost', 'fees'] as const) {
+        const val = evRecord[numField];
+        if (val !== undefined && val !== null) {
+          if (typeof val !== 'number' || !Number.isFinite(val) || val < 0) {
+            return {
+              isValid: false,
+              error: translate(locale, 'ai_err_invalid_number', { value: String(val) }),
+            };
+          }
+        }
+      }
     }
 
     // 5. Unicità ID Upgrade, Integrità Referenziale e Date
     const upgradeIds = new Set<string>();
     for (const up of migratedData.upgrades || []) {
-      if (!up.id || typeof up.id !== 'string' || up.id.trim().length === 0) {
+      if (!isPlainObject(up) || !up.id || typeof up.id !== 'string' || up.id.trim().length === 0) {
         return { isValid: false, error: translate(locale, 'bkp_err_upg_no_id') };
       }
       if (upgradeIds.has(up.id)) {
@@ -394,6 +482,18 @@ export function validateImportJSON(
           }),
         };
       }
+      if (up.oldComponentId === up.newComponentId) {
+        return {
+          isValid: false,
+          error: translate(locale, 'ai_err_upgrade_same_component'),
+        };
+      }
+      if (up.category !== undefined && !(VALID_CATEGORIES as string[]).includes(String(up.category))) {
+        return {
+          isValid: false,
+          error: translate(locale, 'ai_err_invalid_category', { value: String(up.category) }),
+        };
+      }
 
       if (!isValidISODateString(up.date)) {
         return {
@@ -407,7 +507,7 @@ export function validateImportJSON(
     const checkpointIds = new Set<string>();
 
     for (const cp of migratedData.checkpoints || []) {
-      if (!cp.id || typeof cp.id !== 'string' || cp.id.trim().length === 0) {
+      if (!isPlainObject(cp) || !cp.id || typeof cp.id !== 'string' || cp.id.trim().length === 0) {
         return { isValid: false, error: translate(locale, 'bkp_err_chk_no_id') };
       }
       if (checkpointIds.has(cp.id)) {
@@ -493,11 +593,12 @@ export function validateImportJSON(
     }
 
     const receiptIds = new Set<string>();
+    const keptReceipts: ComponentReceipt[] = [];
     let totalReceiptsBytes = 0;
     let totalReceiptsDataUrlChars = 0;
 
     for (const r of migratedData.receipts || []) {
-      if (!r.id || typeof r.id !== 'string' || r.id.trim().length === 0) {
+      if (!isPlainObject(r) || !r.id || typeof r.id !== 'string' || r.id.trim().length === 0) {
         return { isValid: false, error: translate(locale, 'bkp_err_rec_no_id') };
       }
       if (receiptIds.has(r.id)) {
@@ -506,11 +607,30 @@ export function validateImportJSON(
       receiptIds.add(r.id);
 
       if (!r.componentId || !compIds.has(r.componentId)) {
+        if (options?.stripOrphanReceipts) {
+          warnings.push(
+            translate(locale, 'bkp_warn_orphan_receipt_skipped', {
+              fileName: typeof r.fileName === 'string' && r.fileName.trim() ? r.fileName : r.id,
+              id: r.id,
+              componentId: String(r.componentId ?? ''),
+            })
+          );
+          continue;
+        }
         return {
           isValid: false,
           error: translate(locale, 'bkp_err_rec_ref_missing', {
             id: r.id,
             componentId: r.componentId,
+          }),
+        };
+      }
+
+      if (typeof r.uploadedAt !== 'string' || r.uploadedAt.trim().length === 0) {
+        return {
+          isValid: false,
+          error: translate(locale, 'bkp_err_validation_exception', {
+            error: `receipt "${r.id}" missing uploadedAt`,
           }),
         };
       }
@@ -575,6 +695,10 @@ export function validateImportJSON(
           error: translate(locale, 'bkp_err_rec_total_dataurl_too_large'),
         };
       }
+      keptReceipts.push(r);
+    }
+    if (migratedData.receipts) {
+      migratedData.receipts = keptReceipts;
     }
 
     // 9. Validazione Manutenzione (Sessione 4)
@@ -586,7 +710,7 @@ export function validateImportJSON(
     }
     const maintIds = new Set<string>();
     for (const m of migratedData.maintenance || []) {
-      if (!m.id || typeof m.id !== 'string' || m.id.trim().length === 0) {
+      if (!isPlainObject(m) || !m.id || typeof m.id !== 'string' || m.id.trim().length === 0) {
         return { isValid: false, error: translate(locale, 'bkp_err_maint_no_id') };
       }
       if (maintIds.has(m.id)) {
@@ -599,6 +723,15 @@ export function validateImportJSON(
       if (!m.title || typeof m.title !== 'string' || m.title.trim().length === 0) {
         return { isValid: false, error: translate(locale, 'bkp_err_maint_no_title', { id: m.id }) };
       }
+      const mVal = validateMaintenanceEntry(m, locale);
+      if (!mVal.isValid) {
+        return {
+          isValid: false,
+          error: translate(locale, 'bkp_err_validation_exception', {
+            error: Object.values(mVal.errors)[0] || m.id,
+          }),
+        };
+      }
     }
 
     // 10. Validazione Tuning Profiles (Sessione 4)
@@ -610,7 +743,7 @@ export function validateImportJSON(
     }
     const tuningIds = new Set<string>();
     for (const t of migratedData.tuningProfiles || []) {
-      if (!t.id || typeof t.id !== 'string' || t.id.trim().length === 0) {
+      if (!isPlainObject(t) || !t.id || typeof t.id !== 'string' || t.id.trim().length === 0) {
         return { isValid: false, error: translate(locale, 'bkp_err_tuning_no_id') };
       }
       if (tuningIds.has(t.id)) {
@@ -623,6 +756,15 @@ export function validateImportJSON(
       if (!t.name || typeof t.name !== 'string' || t.name.trim().length === 0) {
         return { isValid: false, error: translate(locale, 'bkp_err_tuning_no_name', { id: t.id }) };
       }
+      const tVal = validateTuningProfile(t, locale);
+      if (!tVal.isValid) {
+        return {
+          isValid: false,
+          error: translate(locale, 'bkp_err_validation_exception', {
+            error: Object.values(tVal.errors)[0] || t.id,
+          }),
+        };
+      }
     }
 
     // 11. Validazione Storico Ottimizzazioni (Tranche 4)
@@ -634,7 +776,7 @@ export function validateImportJSON(
     }
     const optIds = new Set<string>();
     for (const opt of migratedData.optimizationHistory || []) {
-      if (!opt.id || typeof opt.id !== 'string' || opt.id.trim().length === 0) {
+      if (!isPlainObject(opt) || !opt.id || typeof opt.id !== 'string' || opt.id.trim().length === 0) {
         return { isValid: false, error: translate(locale, 'bkp_err_opt_no_id') };
       }
       if (optIds.has(opt.id)) {
@@ -648,6 +790,17 @@ export function validateImportJSON(
 
     // Estrazione metadati opzionali di sintesi per la preview
     const rawSettings = (migratedData.settings || {}) as unknown as Record<string, unknown>;
+    if (rawSettings.customCategories !== undefined) {
+      if (
+        !Array.isArray(rawSettings.customCategories) ||
+        !rawSettings.customCategories.every((c) => typeof c === 'string')
+      ) {
+        return {
+          isValid: false,
+          error: translate(locale, 'bkp_err_section_not_array', { section: 'settings.customCategories' }),
+        };
+      }
+    }
     let inferredCurrency: SupportedCurrency = DEFAULT_CURRENCY;
     if (isSupportedCurrency(rawSettings.currency)) {
       inferredCurrency = rawSettings.currency;
@@ -685,6 +838,7 @@ export function validateImportJSON(
         optimizationHistory: (migratedData.optimizationHistory || []).length,
       },
       settingsSummary,
+      ...(warnings.length > 0 ? { warnings } : {}),
       parsedData: migratedData,
     };
   } catch (err) {
@@ -763,10 +917,14 @@ export function escapeCSVCell(value: unknown): string {
   let str = String(value);
 
   // Protezione contro CSV Formula Injection (CWE-1236):
-  // Se una cella testuale inizia con caratteri suscettibili di esecuzione formula in Excel/Calc (=, +, -, @, \t, \r),
-  // anteponiamo un apice singolo per neutralizzarne l'esecuzione e forzare il rendering testuale.
-  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
+  // Se una cella testuale inizia (anche dopo whitespace) con caratteri formula (=, +, -, @, \t, \r)
+  // o contiene una nuova riga seguita da caratteri formula, anteponiamo un apice singolo per forzare
+  // il rendering testuale. I valori numerici con segno validi (es. -12.50) restano intatti.
+  if (typeof value === 'string') {
+    const isPlainSignedNumber = /^-?\d+(?:\.\d+)?$/.test(str);
+    if (!isPlainSignedNumber && (/^\s*[=+\-@\t\r]/.test(str) || /[\r\n]\s*[=+\-@]/.test(str))) {
+      str = `'${str}`;
+    }
   }
 
   if (str.includes('"') || str.includes(',') || str.includes('\n') || str.includes('\r')) {
@@ -974,5 +1132,5 @@ export function downloadFile(fileName: string, content: string, mimeType: string
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

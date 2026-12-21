@@ -4208,5 +4208,10 @@
   "settings_views_navigation_group": "Navigation & Dashboard",
   "settings_views_archive_group": "Hardware Archive",
   "settings_search_results_heading": "Search results ({count})",
-  "whats_new_select_version_aria": "Select version"
+  "whats_new_select_version_aria": "Select version",
+  "ai_err_replace_empty_components": "replace_rig_data mode requires at least one selected component.",
+  "ai_err_invalid_item": "Invalid item in array (expected a JSON object).",
+  "ai_err_invalid_number": "Invalid numeric value: {value}.",
+  "idb_err_blocked": "Opening IndexedDB is blocked by another open window or tab.",
+  "bkp_warn_orphan_receipt_skipped": "Orphan receipt \"{fileName}\" ({id}) skipped because referenced component ({componentId}) does not exist in this backup."
 }

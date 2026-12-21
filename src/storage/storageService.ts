@@ -1,6 +1,7 @@
 import {
   Component,
   ComponentEvent,
+  ComponentReceipt,
   Upgrade,
   Checkpoint,
   DatabaseSchema,
@@ -17,6 +18,7 @@ import {
   AiPatchCommitPayload,
 } from '../types';
 import { APP_VERSION } from '../constants/version';
+import * as idbModule from './indexedDB';
 import {
   STORES,
   getAllFromStore,
@@ -33,6 +35,15 @@ import {
   BatchComponentWithEventsItem,
   applyAiPatchAtomic,
 } from './indexedDB';
+
+function getOptionalIdbFn<T extends (...args: never[]) => unknown>(name: string): T | undefined {
+  try {
+    const candidate = (idbModule as unknown as Record<string, unknown>)[name];
+    return typeof candidate === 'function' ? (candidate as T) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 import { CURRENT_SCHEMA_VERSION } from './migrations';
 import {
   normalizeSchedulerSettings,
@@ -180,7 +191,11 @@ export function normalizeSettings(rawSettings: unknown): AppSettings {
       ? { aiWorkspacePath: s.aiWorkspacePath.trim() }
       : {}),
     mcpBridgeEnabled: typeof s.mcpBridgeEnabled === 'boolean' ? s.mcpBridgeEnabled : true,
-    customCategories: Array.isArray(s.customCategories) ? s.customCategories : undefined,
+    customCategories: Array.isArray(s.customCategories)
+      ? s.customCategories
+          .filter((c): c is string => typeof c === 'string' && c.trim().length > 0)
+          .map((c) => c.trim())
+      : undefined,
   };
 }
 
@@ -206,38 +221,57 @@ export async function resetSettings(): Promise<AppSettings> {
  * Carica l'intero database da IndexedDB (Single Source of Truth).
  */
 export async function loadFullDatabase(): Promise<DatabaseSchema> {
-  const [components, events, upgrades, checkpoints, metadataList] = await Promise.all([
-    getAllFromStore<Component>(STORES.COMPONENTS),
-    getAllFromStore<ComponentEvent>(STORES.EVENTS),
-    getAllFromStore<Upgrade>(STORES.UPGRADES),
-    getAllFromStore<Checkpoint>(STORES.CHECKPOINTS),
-    getAllFromStore<{ key: string; value: unknown }>(STORES.METADATA),
-  ]);
-
+  let components: Component[] = [];
+  let events: ComponentEvent[] = [];
+  let upgrades: Upgrade[] = [];
+  let checkpoints: Checkpoint[] = [];
+  let metadataList: Array<{ key: string; value: unknown }> = [];
   let maintenance: MaintenanceEntry[] = [];
-  if (STORES.MAINTENANCE) {
-    try {
-      maintenance = await getAllFromStore<MaintenanceEntry>(STORES.MAINTENANCE);
-    } catch {
-      maintenance = [];
-    }
-  }
-
   let tuningProfiles: TuningProfile[] = [];
-  if (STORES.TUNING) {
-    try {
-      tuningProfiles = await getAllFromStore<TuningProfile>(STORES.TUNING);
-    } catch {
-      tuningProfiles = [];
-    }
-  }
-
   let optimizationHistory: OptimizationExecutionRecord[] = [];
-  if (STORES.OPTIMIZATION_HISTORY) {
-    try {
-      optimizationHistory = await getAllFromStore<OptimizationExecutionRecord>(STORES.OPTIMIZATION_HISTORY);
-    } catch {
-      optimizationHistory = [];
+
+  const readSnapshot = getOptionalIdbFn<typeof idbModule.readAllStoresSnapshot>('readAllStoresSnapshot');
+  if (readSnapshot) {
+    const snap = await readSnapshot();
+    components = snap.components;
+    events = snap.events;
+    upgrades = snap.upgrades;
+    checkpoints = snap.checkpoints;
+    metadataList = snap.metadata;
+    maintenance = snap.maintenance;
+    tuningProfiles = snap.tuningProfiles;
+    optimizationHistory = snap.optimizationHistory;
+  } else {
+    [components, events, upgrades, checkpoints, metadataList] = await Promise.all([
+      getAllFromStore<Component>(STORES.COMPONENTS),
+      getAllFromStore<ComponentEvent>(STORES.EVENTS),
+      getAllFromStore<Upgrade>(STORES.UPGRADES),
+      getAllFromStore<Checkpoint>(STORES.CHECKPOINTS),
+      getAllFromStore<{ key: string; value: unknown }>(STORES.METADATA),
+    ]);
+
+    if (STORES.MAINTENANCE) {
+      try {
+        maintenance = await getAllFromStore<MaintenanceEntry>(STORES.MAINTENANCE);
+      } catch {
+        maintenance = [];
+      }
+    }
+
+    if (STORES.TUNING) {
+      try {
+        tuningProfiles = await getAllFromStore<TuningProfile>(STORES.TUNING);
+      } catch {
+        tuningProfiles = [];
+      }
+    }
+
+    if (STORES.OPTIMIZATION_HISTORY) {
+      try {
+        optimizationHistory = await getAllFromStore<OptimizationExecutionRecord>(STORES.OPTIMIZATION_HISTORY);
+      } catch {
+        optimizationHistory = [];
+      }
     }
   }
 
@@ -281,6 +315,11 @@ export async function saveEvent(
   event: ComponentEvent,
   locale: SupportedLocale = 'it'
 ): Promise<void> {
+  const saveAtomic = getOptionalIdbFn<typeof idbModule.saveEventAtomic>('saveEventAtomic');
+  if (saveAtomic) {
+    await saveAtomic(event, locale);
+    return;
+  }
   const existingComponent = await getByIdFromStore<Component>(STORES.COMPONENTS, event.componentId);
   if (!existingComponent) {
     throw new Error(
@@ -320,9 +359,10 @@ export async function commitEventsAtomic(events: ComponentEvent[]): Promise<void
  */
 export async function commitComponentWithEventsAtomic(
   component: Component,
-  events: ComponentEvent[] = []
+  events: ComponentEvent[] = [],
+  receipt?: ComponentReceipt
 ): Promise<void> {
-  await saveComponentWithEventsAtomic({ component, events });
+  await saveComponentWithEventsAtomic({ component, events, receipt });
 }
 
 /**
@@ -363,6 +403,11 @@ export async function deleteComponent(componentId: string): Promise<void> {
  * Elimina un singolo evento da IndexedDB.
  */
 export async function deleteEvent(eventId: string): Promise<void> {
+  const deleteCascade = getOptionalIdbFn<typeof idbModule.deleteEventCascade>('deleteEventCascade');
+  if (deleteCascade) {
+    await deleteCascade(eventId);
+    return;
+  }
   await deleteItemFromStore(STORES.EVENTS, eventId);
 }
 

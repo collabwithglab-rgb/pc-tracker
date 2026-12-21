@@ -4208,5 +4208,10 @@
   "settings_views_navigation_group": "Navigation et Tableau de Bord",
   "settings_views_archive_group": "Archive Matérielle",
   "settings_search_results_heading": "Résultats de recherche ({count})",
-  "whats_new_select_version_aria": "Sélectionner la version"
+  "whats_new_select_version_aria": "Sélectionner la version",
+  "ai_err_replace_empty_components": "Le mode replace_rig_data nécessite au moins un composant sélectionné.",
+  "ai_err_invalid_item": "Élément invalide dans la liste (objet JSON attendu).",
+  "ai_err_invalid_number": "Valeur numérique invalide : {value}.",
+  "idb_err_blocked": "L’ouverture d’IndexedDB est bloquée par une autre fenêtre ou un autre onglet.",
+  "bkp_warn_orphan_receipt_skipped": "Reçu orphelin \"{fileName}\" ({id}) ignoré car le composant référencé ({componentId}) est absent de la sauvegarde."
 }

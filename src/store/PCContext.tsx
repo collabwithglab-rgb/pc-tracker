@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useMemo, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useRef, ReactNode } from 'react';
 import {
   Component,
   ComponentCategory,
@@ -358,6 +358,22 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [notification, setNotification] = useState<StoreNotification | null>(null);
+  const loadSeqRef = useRef<number>(0);
+  const latestDataRef = useRef<DatabaseSchema>(data);
+  const mutationQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+
+  useEffect(() => {
+    latestDataRef.current = data;
+  }, [data]);
+
+  const enqueueMutation = <T,>(fn: () => Promise<T>): Promise<T> => {
+    const run = mutationQueueRef.current.then(fn, fn);
+    mutationQueueRef.current = run.then(
+      () => undefined,
+      () => undefined
+    );
+    return run;
+  };
 
   const dismissNotification = () => setNotification(null);
   const showNotification = (type: 'success' | 'error', message: string) =>
@@ -368,9 +384,13 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const lang = data.settings.language ?? detectSystemLocale();
   const tr = (key: TranslationKey, params?: TranslationParams): string => translate(lang, key, params);
 
-  const reloadFromDB = async () => {
+  const reloadFromDB = async (opts?: { showLoading?: boolean }) => {
+    const seq = ++loadSeqRef.current;
+    const showLoading = Boolean(opts?.showLoading);
     try {
-      setIsLoading(true);
+      if (showLoading) {
+        setIsLoading(true);
+      }
       setError(null);
       const initialized = await isDatabaseInitialized();
       const dbData = await loadFullDatabase();
@@ -380,19 +400,28 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         await setDatabaseInitialized(true);
       }
 
+      if (seq !== loadSeqRef.current) {
+        return;
+      }
+      latestDataRef.current = dbData;
       setData(dbData);
     } catch (err) {
+      if (seq !== loadSeqRef.current) {
+        return;
+      }
       const msg = tr('store_load_error', { error: (err as Error).message });
       setError(msg);
       setNotification({ type: 'error', message: msg });
       throw err;
     } finally {
-      setIsLoading(false);
+      if (showLoading && seq === loadSeqRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    reloadFromDB().catch(() => {});
+    reloadFromDB({ showLoading: true }).catch(() => {});
   }, []);
 
   /**
@@ -449,6 +478,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       };
     }
 
+    let receiptToSave: ComponentReceipt | undefined = undefined;
     if (purchaseInput?.initialReceipt) {
       const check = validateReceiptPayload(purchaseInput.initialReceipt);
       if (!check.valid) {
@@ -467,15 +497,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         showNotification('error', errMsg);
         throw new Error(errMsg);
       }
-    }
-
-    await commitComponentWithEventsAtomic(
-      newComponent,
-      purchaseEvent ? [purchaseEvent] : []
-    );
-
-    if (purchaseInput?.initialReceipt) {
-      const receiptToSave: ComponentReceipt = {
+      receiptToSave = {
         id: generateId(),
         componentId: newComponent.id,
         eventId: purchaseEvent?.id,
@@ -486,8 +508,13 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         uploadedAt: now,
         notes: purchaseInput.initialReceipt.notes?.trim() || undefined,
       };
-      await saveReceiptAtomic(receiptToSave);
     }
+
+    await commitComponentWithEventsAtomic(
+      newComponent,
+      purchaseEvent ? [purchaseEvent] : [],
+      receiptToSave
+    );
 
     await reloadFromDB();
     setNotification({
@@ -1220,13 +1247,17 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
    * Aggiorna le impostazioni dell'applicazione in modo atomico e le persiste su IndexedDB.
    */
   const updateSettings = async (updates: Partial<AppSettings>) => {
-    const updated = normalizeSettings({ ...data.settings, ...updates });
-    await saveSettings(updated);
-    setData((prev) => ({
-      ...prev,
-      settings: updated,
-      lastModified: new Date().toISOString(),
-    }));
+    await enqueueMutation(async () => {
+      const updated = normalizeSettings({ ...latestDataRef.current.settings, ...updates });
+      await saveSettings(updated);
+      const nextState: DatabaseSchema = {
+        ...latestDataRef.current,
+        settings: updated,
+        lastModified: new Date().toISOString(),
+      };
+      latestDataRef.current = nextState;
+      setData(nextState);
+    });
   };
 
   /**
@@ -1808,18 +1839,23 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   };
 
   const updateSchedulerSettings = async (updates: Partial<SchedulerSettings>): Promise<void> => {
-    const currentScheduler = normalizeSchedulerSettings(data.settings.scheduler);
-    const mergedScheduler = normalizeSchedulerSettings({ ...currentScheduler, ...updates });
-    const updatedSettings: AppSettings = {
-      ...data.settings,
-      scheduler: mergedScheduler,
-    };
-    await saveSettings(updatedSettings);
-    setData((prev) => ({
-      ...prev,
-      settings: updatedSettings,
-      lastModified: new Date().toISOString(),
-    }));
+    await enqueueMutation(async () => {
+      const currentSettings = latestDataRef.current.settings;
+      const currentScheduler = normalizeSchedulerSettings(currentSettings.scheduler);
+      const mergedScheduler = normalizeSchedulerSettings({ ...currentScheduler, ...updates });
+      const updatedSettings: AppSettings = {
+        ...currentSettings,
+        scheduler: mergedScheduler,
+      };
+      await saveSettings(updatedSettings);
+      const nextState: DatabaseSchema = {
+        ...latestDataRef.current,
+        settings: updatedSettings,
+        lastModified: new Date().toISOString(),
+      };
+      latestDataRef.current = nextState;
+      setData(nextState);
+    });
   };
 
   const setReminderSnooze = async (reminderId: string, snoozedUntil: string): Promise<void> => {
@@ -1830,47 +1866,57 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       throw new Error(tr('store_snooze_date_invalid', { date: snoozedUntil }));
     }
 
-    const currentInteractions = normalizeReminderInteractions(data.settings.reminderInteractions);
-    const existingInteraction = currentInteractions[reminderId] || { reminderId };
-    const updatedInteractions: Record<string, ReminderInteraction> = {
-      ...currentInteractions,
-      [reminderId]: {
-        ...existingInteraction,
-        reminderId,
-        snoozedUntil,
-      },
-    };
+    await enqueueMutation(async () => {
+      const currentSettings = latestDataRef.current.settings;
+      const currentInteractions = normalizeReminderInteractions(currentSettings.reminderInteractions);
+      const existingInteraction = currentInteractions[reminderId] || { reminderId };
+      const updatedInteractions: Record<string, ReminderInteraction> = {
+        ...currentInteractions,
+        [reminderId]: {
+          ...existingInteraction,
+          reminderId,
+          snoozedUntil,
+        },
+      };
 
-    const updatedSettings: AppSettings = {
-      ...data.settings,
-      reminderInteractions: updatedInteractions,
-    };
-    await saveSettings(updatedSettings);
-    setData((prev) => ({
-      ...prev,
-      settings: updatedSettings,
-      lastModified: new Date().toISOString(),
-    }));
+      const updatedSettings: AppSettings = {
+        ...currentSettings,
+        reminderInteractions: updatedInteractions,
+      };
+      await saveSettings(updatedSettings);
+      const nextState: DatabaseSchema = {
+        ...latestDataRef.current,
+        settings: updatedSettings,
+        lastModified: new Date().toISOString(),
+      };
+      latestDataRef.current = nextState;
+      setData(nextState);
+    });
   };
 
   const clearReminderInteraction = async (reminderId: string): Promise<void> => {
     if (!reminderId) return;
-    const currentInteractions = normalizeReminderInteractions(data.settings.reminderInteractions);
-    if (!currentInteractions[reminderId]) return;
+    await enqueueMutation(async () => {
+      const currentSettings = latestDataRef.current.settings;
+      const currentInteractions = normalizeReminderInteractions(currentSettings.reminderInteractions);
+      if (!currentInteractions[reminderId]) return;
 
-    const updatedInteractions = { ...currentInteractions };
-    delete updatedInteractions[reminderId];
+      const updatedInteractions = { ...currentInteractions };
+      delete updatedInteractions[reminderId];
 
-    const updatedSettings: AppSettings = {
-      ...data.settings,
-      reminderInteractions: updatedInteractions,
-    };
-    await saveSettings(updatedSettings);
-    setData((prev) => ({
-      ...prev,
-      settings: updatedSettings,
-      lastModified: new Date().toISOString(),
-    }));
+      const updatedSettings: AppSettings = {
+        ...currentSettings,
+        reminderInteractions: updatedInteractions,
+      };
+      await saveSettings(updatedSettings);
+      const nextState: DatabaseSchema = {
+        ...latestDataRef.current,
+        settings: updatedSettings,
+        lastModified: new Date().toISOString(),
+      };
+      latestDataRef.current = nextState;
+      setData(nextState);
+    });
   };
 
   const markReminderNotified = async (
@@ -1885,28 +1931,33 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       ? notifiedDate
       : extractLocalDateString(new Date().toISOString());
 
-    const currentInteractions = normalizeReminderInteractions(data.settings.reminderInteractions);
-    const existingInteraction = currentInteractions[reminderId] || { reminderId };
-    const updatedInteractions: Record<string, ReminderInteraction> = {
-      ...currentInteractions,
-      [reminderId]: {
-        ...existingInteraction,
-        reminderId,
-        lastNotifiedDate: dateToSet,
-        ...(cycleExecutionId ? { cycleExecutionId } : {}),
-      },
-    };
+    await enqueueMutation(async () => {
+      const currentSettings = latestDataRef.current.settings;
+      const currentInteractions = normalizeReminderInteractions(currentSettings.reminderInteractions);
+      const existingInteraction = currentInteractions[reminderId] || { reminderId };
+      const updatedInteractions: Record<string, ReminderInteraction> = {
+        ...currentInteractions,
+        [reminderId]: {
+          ...existingInteraction,
+          reminderId,
+          lastNotifiedDate: dateToSet,
+          ...(cycleExecutionId ? { cycleExecutionId } : {}),
+        },
+      };
 
-    const updatedSettings: AppSettings = {
-      ...data.settings,
-      reminderInteractions: updatedInteractions,
-    };
-    await saveSettings(updatedSettings);
-    setData((prev) => ({
-      ...prev,
-      settings: updatedSettings,
-      lastModified: new Date().toISOString(),
-    }));
+      const updatedSettings: AppSettings = {
+        ...currentSettings,
+        reminderInteractions: updatedInteractions,
+      };
+      await saveSettings(updatedSettings);
+      const nextState: DatabaseSchema = {
+        ...latestDataRef.current,
+        settings: updatedSettings,
+        lastModified: new Date().toISOString(),
+      };
+      latestDataRef.current = nextState;
+      setData(nextState);
+    });
   };
 
   const contextValue: PCStoreState = useMemo(
