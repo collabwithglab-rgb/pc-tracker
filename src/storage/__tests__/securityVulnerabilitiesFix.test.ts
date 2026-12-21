@@ -24,17 +24,12 @@ describe('Security & Vulnerability Fixes Suite', () => {
 
   describe('Prototype Pollution Defense in Backup Import (CWE-1321)', () => {
     it('should prevent prototype pollution from malicious JSON payloads', () => {
-      const maliciousJson = JSON.stringify({
-        schemaVersion: 1,
-        appVersion: '0.1.0',
-        components: [],
-        events: [],
-        __proto__: { polluted: 'true' },
-      });
+      const maliciousJson =
+        '{"schemaVersion":1,"appVersion":"0.1.0","components":[],"events":[],"__proto__":{"polluted":"true"},"constructor":{"prototype":{"ctorPolluted":"true"}}}';
 
       const result = validateImportJSON(maliciousJson);
-      // The result should not pollute Object.prototype
       expect((Object.prototype as unknown as Record<string, unknown>).polluted).toBeUndefined();
+      expect((Object.prototype as unknown as Record<string, unknown>).ctorPolluted).toBeUndefined();
       expect(result.isValid).toBe(true);
     });
   });

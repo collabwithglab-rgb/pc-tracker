@@ -21,21 +21,21 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: 'npm'
 
       - name: Install Rust Toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: x86_64-pc-windows-msvc
 
       - name: Rust Cache
-        uses: swatinem/rust-cache@v2
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: 'src-tauri'
 
@@ -44,6 +44,9 @@ jobs:
 
       - name: Run Domain Test Suite
         run: npm test -- --run
+
+      - name: Run Native Rust Test Suite
+        run: cargo test --manifest-path src-tauri/Cargo.toml
 
       - name: Run TypeScript Strict Typecheck
         run: node ./node_modules/typescript/bin/tsc --noEmit
@@ -63,19 +66,33 @@ jobs:
           } elseif ($env:GITHUB_REF_NAME) {
             $env:GITHUB_REF_NAME.Trim()
           } else {
-            "v0.1.1"
+            "v1.1.0"
           }
           if (-not $targetTag.StartsWith('v')) {
             $targetTag = "v$targetTag"
           }
           $rawVersion = $targetTag.TrimStart('v')
 
+          $pkgJson = Get-Content "package.json" -Raw | ConvertFrom-Json
           $tauriJson = Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
-          if ($tauriJson.version -ne $rawVersion) {
-            Write-Error "CRITICAL: Version mismatch! Release target is '$rawVersion' but src-tauri/tauri.conf.json is '$($tauriJson.version)'. Please align versions before publishing."
+          $cargoToml = Get-Content "src-tauri/Cargo.toml" -Raw
+          $cargoMatch = [regex]::Match($cargoToml, '(?m)^version\s*=\s*"([^"]+)"')
+          $cargoVersion = if ($cargoMatch.Success) { $cargoMatch.Groups[1].Value } else { "" }
+          $verTs = Get-Content "src/constants/version.ts" -Raw
+          $tsMatch = [regex]::Match($verTs, "export const APP_VERSION\s*=\s*'([^']+)'")
+          $tsVersion = if ($tsMatch.Success) { $tsMatch.Groups[1].Value } else { "" }
+
+          $mismatches = @()
+          if ($pkgJson.version -ne $rawVersion) { $mismatches += "package.json=$($pkgJson.version)" }
+          if ($tauriJson.version -ne $rawVersion) { $mismatches += "src-tauri/tauri.conf.json=$($tauriJson.version)" }
+          if ($cargoVersion -ne $rawVersion) { $mismatches += "src-tauri/Cargo.toml=$cargoVersion" }
+          if ($tsVersion -ne $rawVersion) { $mismatches += "src/constants/version.ts=$tsVersion" }
+
+          if ($mismatches.Count -gt 0) {
+            Write-Error "CRITICAL: Version mismatch! Expected '$rawVersion', found: $($mismatches -join ', ')."
             exit 1
           }
-          Write-Output "Release target verified: Tag $targetTag | Version $rawVersion"
+          Write-Output "Release target verified across all 4 version sources: Tag $targetTag | Version $rawVersion"
           "versionTag=$targetTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           "rawVersion=$rawVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
         env:
@@ -97,9 +114,12 @@ jobs:
       - name: Calculate Checksums (SHA-256) & Generate latest.json Manifest
         id: checksums
         shell: pwsh
+        env:
+          VERSION_TAG: ${{ steps.version_meta.outputs.versionTag }}
+          RAW_VERSION: ${{ steps.version_meta.outputs.rawVersion }}
         run: |
-          $versionTag = "${{ steps.version_meta.outputs.versionTag }}"
-          $rawVersion = "${{ steps.version_meta.outputs.rawVersion }}"
+          $versionTag = $env:VERSION_TAG
+          $rawVersion = $env:RAW_VERSION
 
           # Cerca sia nel percorso predefinito repo sia nella directory temporanea di build
           $searchDirs = @(
@@ -182,7 +202,7 @@ jobs:
           }
 
       - name: Create GitHub Release & Upload Assets
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: "PC Tracker ${{ steps.version_meta.outputs.versionTag }}"
           tag_name: ${{ steps.version_meta.outputs.versionTag }}

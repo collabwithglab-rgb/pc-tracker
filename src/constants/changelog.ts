@@ -35,6 +35,69 @@ export interface ReleaseChangelog {
 
 export const APP_CHANGELOG: ReleaseChangelog[] = [
   {
+    version: '1.1.0',
+    date: '2026-12-21',
+    title: 'PC Tracker 1.1.0 — Hardening Sicurezza, Privacy Zero-Telemetry & Integrità Dati',
+    summary:
+      'Release consolidata di qualità che recepisce integralmente la code review: hardening Win32/MCP, font locali con CSP rigorosa, invarianti di dominio e integrità referenziale completa di backup e IndexedDB.',
+    wikiArticleId: 'release-v1.1.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Font Locali Self-Hosted & CSP Rigorosa',
+        description:
+          'Inter, Outfit e JetBrains Mono sono ora inclusi nel bundle locale tramite @fontsource senza chiamate esterne a Google Fonts, protetti da una Content Security Policy restrittiva.',
+        tag: 'Privacy',
+      },
+      {
+        title: 'Test di Integrazione Reali su IndexedDB & CI Dual-OS',
+        description:
+          'Nuova suite di integrazione su IndexedDB reale (fake-indexeddb), test Rust nativi eseguiti automaticamente su Windows in CI e GitHub Actions bloccate su SHA verificati.',
+        tag: 'Qualità',
+      },
+    ],
+    improved: [
+      {
+        title: 'Isolamento Accesso Filesystem AI Workspace',
+        description:
+          'Rimosso lo scope wildcard fs:scope globale; le operazioni su AI Workspace passano ora attraverso comandi Rust dedicati con verifica canonica della cartella radice e blocco traversal.',
+        tag: 'Sicurezza',
+      },
+      {
+        title: 'Concorrenza & Durabilità dello Store Locale',
+        description:
+          'Coda atomica delle mutazioni impostazioni/promemoria in PCContext, reload silenziosi senza flicker e salvataggio in un’unica transazione di componente, eventi e ricevuta iniziale.',
+        tag: 'Affidabilità',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Hardening Win32 FFI, PowerShell UAC, NVML/ADL & MCP Pipe',
+        description:
+          'Caricamento librerie solo da System32, comandi elevati via -EncodedCommand UTF-16LE e file temporanei CSPRNG, SDDL per singolo SID sulla Named Pipe MCP e rimozione prezzi quando disattivati.',
+        tag: 'Sicurezza',
+      },
+      {
+        title: 'Invarianti Ciclo di Vita, Checkpoint & Validatori',
+        description:
+          'Risolto l’ordinamento degli eventi nello stesso giorno, rilevamento discrepanze sui costi nei Checkpoint, validazione URL http/https sicuri e rimozione di tutti gli import circolari da src/domain/.',
+        tag: 'Dominio',
+      },
+      {
+        title: 'Integrità Referenziale Backup JSON & CSV Formula Safe',
+        description:
+          'Validazione profonda di ogni sezione dei backup, pulizia a cascata dei riferimenti deboli in eliminazioni e replace_rig_data, difesa prototype pollution verificata e CSV sicuro per Excel.',
+        tag: 'Backup',
+      },
+      {
+        title: 'Hardening Ricevute, Modali & Parser Patch AI',
+        description:
+          'Anteprima PDF in iframe sandbox senza script, gestione z-index e scroll-lock per modali annidate, parsing numerico EU/US rigoroso e selezione sicura di più blocchi JSON.',
+        tag: 'UI & AI',
+      },
+    ],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-20',
     title: 'PC Tracker 1.0.2 — Link X e GitHub nei Crediti',

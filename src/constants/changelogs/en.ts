@@ -2,6 +2,69 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_EN: ReleaseChangelog[] = [
   {
+    version: '1.1.0',
+    date: '2026-12-21',
+    title: 'PC Tracker 1.1.0 — Security Hardening, Zero-Telemetry Fonts & Data Integrity',
+    summary:
+      'Consolidated quality release addressing the full code review: Win32/MCP hardening, self-hosted fonts with strict CSP, domain invariants, and full backup and IndexedDB referential integrity.',
+    wikiArticleId: 'release-v1.1.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Self-Hosted Local Fonts & Strict CSP',
+        description:
+          'Inter, Outfit, and JetBrains Mono are now bundled locally via @fontsource with zero external Google Fonts requests, backed by a restrictive Content Security Policy.',
+        tag: 'Privacy',
+      },
+      {
+        title: 'Real IndexedDB Integration Tests & Dual-OS CI',
+        description:
+          'Added a real IndexedDB integration suite (fake-indexeddb), automated Windows Rust tests in CI, and pinned GitHub Actions to verified commit SHAs.',
+        tag: 'Quality',
+      },
+    ],
+    improved: [
+      {
+        title: 'Scoped AI Workspace Filesystem Access',
+        description:
+          'Removed the global wildcard fs:scope permission; AI Workspace operations now run through dedicated Rust commands with canonical root checks and traversal protection.',
+        tag: 'Security',
+      },
+      {
+        title: 'Local Store Concurrency & Durability',
+        description:
+          'Serialized settings/reminder mutations in PCContext, eliminated loading flicker on post-mutation reloads, and committed initial receipts atomically with components and events.',
+        tag: 'Reliability',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Win32 FFI, PowerShell UAC, NVML/ADL & MCP Pipe Hardening',
+        description:
+          'System32-only DLL loading, UTF-16LE -EncodedCommand elevation with CSPRNG temp scripts, per-SID SDDL security descriptors on the MCP Named Pipe, and strict price stripping when hidden.',
+        tag: 'Security',
+      },
+      {
+        title: 'Lifecycle, Checkpoint & Validator Invariants',
+        description:
+          'Fixed same-day event ordering, checkpoint cost discrepancy detection, safe http/https URL validation, and removed all upward imports from src/domain/.',
+        tag: 'Domain',
+      },
+      {
+        title: 'JSON Backup Integrity & CSV Formula Defense',
+        description:
+          'Deep validation across all backup sections, cascade cleanup of weak references on deletes and replace_rig_data, verified prototype pollution defense, and safe CSV escaping.',
+        tag: 'Backup',
+      },
+      {
+        title: 'Receipt Vault, Modals & AI Patch Parser Hardening',
+        description:
+          'Sandboxed PDF receipt previews without scripts, stacked modal z-index and scroll-lock refcounting, strict EU/US number parsing, and multi-block JSON candidate extraction.',
+        tag: 'UI & AI',
+      },
+    ],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-20',
     title: 'PC Tracker 1.0.2 — X & GitHub Links in Credits',

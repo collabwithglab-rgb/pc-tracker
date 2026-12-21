@@ -154,8 +154,15 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
   });
 
   describe('4. Predisposizione Mini-Wiki & Contenuti Release Attuale', () => {
-    it('include nella release corrente v1.0.2 i link X e GitHub nei crediti', () => {
+    it('include nella release corrente v1.1.0 hardening sicurezza, font locali e integrità dati', () => {
       const current = getChangelogForVersion(APP_VERSION);
+      expect(current.version).toBe('1.1.0');
+      expect(current.wikiArticleId).toBe('release-v1.1.0');
+      expect(current.added.map((a) => a.title)).toContain('Font Locali Self-Hosted & CSP Rigorosa');
+    });
+
+    it('include nella release v1.0.2 i link X e GitHub nei crediti', () => {
+      const current = getChangelogForVersion('1.0.2');
       expect(current.version).toBe('1.0.2');
       expect(current.wikiArticleId).toBe('release-v1.0.2');
       expect(current.added.map((a) => a.title)).toContain('Collegamenti X e GitHub nei Crediti');
@@ -287,8 +294,8 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
         });
       }
 
-      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.0.0) e le precedenti (v0.9.0..v0.6.0)
-      for (const ver of ['1.0.0', '0.9.0', '0.8.0', '0.7.0', '0.6.0']) {
+      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.1.0) e le precedenti
+      for (const ver of ['1.1.0', '1.0.2', '1.0.0', '0.9.0', '0.8.0', '0.7.0', '0.6.0']) {
         const titles = locales.map((l) => getChangelogForVersion(ver, l).title);
         const summaries = locales.map((l) => getChangelogForVersion(ver, l).summary);
         expect(new Set(titles).size).toBe(6);

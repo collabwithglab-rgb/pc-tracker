@@ -2,6 +2,69 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
   {
+    version: '1.1.0',
+    date: '2026-12-21',
+    title: 'PC Tracker 1.1.0 — 安全加固、零遥测本地字体与数据完整性',
+    summary:
+      '全面落实代码审查结果的综合质量版本：强化 Win32/MCP 安全性、内置本地字体与严格 CSP、完善领域不变量，并全面保障备份与 IndexedDB 的引用完整性。',
+    wikiArticleId: 'release-v1.1.0',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: '内置本地字体与严格 CSP 策略',
+        description:
+          'Inter、Outfit 与 JetBrains Mono 现已通过 @fontsource 本地打包，彻底消除对 Google Fonts 的外部请求，并启用严格的 Content Security Policy。',
+        tag: '隐私',
+      },
+      {
+        title: '真实 IndexedDB 集成测试与双系统 CI',
+        description:
+          '新增基于 fake-indexeddb 的真实 IndexedDB 集成测试套件，在 CI 中自动运行 Windows 原生 Rust 测试，并将 GitHub Actions 锁定至已验证的 SHA。',
+        tag: '质量',
+      },
+    ],
+    improved: [
+      {
+        title: 'AI Workspace 文件系统权限最小化',
+        description:
+          '移除全局通配符 fs:scope 权限；AI Workspace 操作改为通过专属 Rust 命令执行，并进行规范根目录校验与路径穿越防护。',
+        tag: '安全',
+      },
+      {
+        title: '本地状态并发控制与持久性',
+        description:
+          '在 PCContext 中串行化设置与提醒更新，避免刷新闪烁，并将组件、事件与初始凭证合并为单次原子事务提交。',
+        tag: '可靠性',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Win32 FFI、PowerShell UAC、NVML/ADL 与 MCP 管道加固',
+        description:
+          '仅从 System32 加载系统库，使用 UTF-16LE -EncodedCommand 与 CSPRNG 临时脚本提权，为 MCP 命名管道配置单用户 SID SDDL，并在隐藏价格时彻底剥离金额字段。',
+        tag: '安全',
+      },
+      {
+        title: '生命周期、快照与校验器不变量',
+        description:
+          '修复同日事件排序与快照成本差异检测，新增安全的 http/https URL 校验，并彻底移除 src/domain/ 中的所有反向依赖导入。',
+        tag: '领域',
+      },
+      {
+        title: 'JSON 备份引用完整性与 CSV 公式注入防护',
+        description:
+          '对备份各分区执行深度校验，在删除与 replace_rig_data 时级联清理弱引用，验证原型污染防御，并加固 CSV 转义。',
+        tag: '备份',
+      },
+      {
+        title: '凭证保险库、弹窗与 AI 补丁解析器加固',
+        description:
+          'PDF 预览改用无脚本沙盒 iframe，完善嵌套弹窗 z-index 与滚动锁计数，支持严格的欧/美数字格式解析与多 JSON 块候选提取。',
+        tag: '界面与 AI',
+      },
+    ],
+  },
+  {
     version: '1.0.2',
     date: '2026-12-20',
     title: 'PC Tracker 1.0.2 — 在制作信息中新增 X 与 GitHub 链接',
