@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, ChevronUp } from 'lucide-react';
+import { ExternalLink, ChevronUp, Globe } from 'lucide-react';
 import { useOptionalTranslation } from '../../locales/i18nContext';
 
 export const CREATOR_HANDLE = 'giuseppz';
@@ -24,6 +24,11 @@ export const CREATOR_SOCIAL_LINKS = {
     platform: 'GitHub',
     handle: 'collabwithglab-rgb',
     url: 'https://github.com/collabwithglab-rgb',
+  },
+  website: {
+    platform: 'Website',
+    handle: 'giuseppz.vercel.app',
+    url: 'https://giuseppz.vercel.app',
   },
 } as const;
 
@@ -246,6 +251,26 @@ export const CreatorSocialBadge: React.FC<CreatorSocialBadgeProps> = ({
                 <span className="creator-social-meta">
                   <span className="creator-social-platform">{t('social_github_profile')}</span>
                   <span className="creator-social-handle">{CREATOR_SOCIAL_LINKS.github.handle}</span>
+                </span>
+              </span>
+              <ExternalLink size={12} className="creator-social-ext" aria-hidden="true" />
+            </a>
+
+            <a
+              href={CREATOR_SOCIAL_LINKS.website.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="creator-social-link"
+              aria-label={t('social_open_website')}
+              onClick={() => setIsOpen(false)}
+            >
+              <span className="creator-social-link-left">
+                <span className="creator-social-icon is-website">
+                  <Globe size={14} aria-hidden="true" />
+                </span>
+                <span className="creator-social-meta">
+                  <span className="creator-social-platform">{t('social_website')}</span>
+                  <span className="creator-social-handle">{CREATOR_SOCIAL_LINKS.website.handle}</span>
                 </span>
               </span>
               <ExternalLink size={12} className="creator-social-ext" aria-hidden="true" />

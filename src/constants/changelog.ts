@@ -35,6 +35,32 @@ export interface ReleaseChangelog {
 
 export const APP_CHANGELOG: ReleaseChangelog[] = [
   {
+    version: '1.1.1',
+    date: '2026-12-21',
+    title: 'PC Tracker 1.1.1 — Sito Web nei Crediti & Badge Instagram Fucsia',
+    summary:
+      'Piccolo aggiornamento che aggiunge il sito ufficiale giuseppz.vercel.app tra i canali del creatore e distingue visivamente Instagram in fucsia rispetto al rosso di YouTube.',
+    wikiArticleId: 'release-v1.1.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Sito Web nei Crediti',
+        description:
+          'Il pannello crediti @giuseppz ora include il collegamento rapido al sito ufficiale giuseppz.vercel.app, localizzato in tutte e 6 le lingue.',
+        tag: 'Crediti & UI',
+      },
+    ],
+    improved: [
+      {
+        title: 'Icona Instagram Fucsia',
+        description:
+          'Aggiornato il colore dell’icona Instagram da rosso a fucsia (#e879f9) per distinguerla subito dal canale YouTube.',
+        tag: 'UI',
+      },
+    ],
+    fixed: [],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-21',
     title: 'PC Tracker 1.1.0 — Hardening Sicurezza, Privacy Zero-Telemetry & Integrità Dati',

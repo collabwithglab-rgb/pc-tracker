@@ -2878,6 +2878,8 @@
   "social_open_github": "Abrir GitHub (collabwithglab-rgb)",
   "social_x_profile": "Perfil de X",
   "social_github_profile": "Perfil de GitHub",
+  "social_open_website": "Abrir Sitio Web (giuseppz.vercel.app)",
+  "social_website": "Sitio Web",
   "sidebar_collapse_tooltip": "Contraer barra lateral (Ctrl+B)",
   "sidebar_expand_tooltip": "Expandir barra lateral (Ctrl+B)",
   "sched_routine_overdue": "{title} vencida hace {count} días",

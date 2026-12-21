@@ -7298,9 +7298,9 @@ html[data-ui-mode="overview"] .app-main-content {
 }
 
 .creator-social-icon.is-instagram {
-  background: rgba(244, 63, 94, 0.11);
-  border-color: rgba(244, 63, 94, 0.28);
-  color: #fb7185;
+  background: rgba(217, 70, 239, 0.14);
+  border-color: rgba(217, 70, 239, 0.34);
+  color: #e879f9;
 }
 
 .creator-social-icon.is-youtube {
@@ -7319,6 +7319,12 @@ html[data-ui-mode="overview"] .app-main-content {
   background: rgba(129, 140, 248, 0.12);
   border-color: rgba(129, 140, 248, 0.28);
   color: #a5b4fc;
+}
+
+.creator-social-icon.is-website {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.28);
+  color: #38bdf8;
 }
 
 .creator-social-meta {

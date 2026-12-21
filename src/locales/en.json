@@ -2878,6 +2878,8 @@
   "social_open_github": "Open GitHub (collabwithglab-rgb)",
   "social_x_profile": "X Profile",
   "social_github_profile": "GitHub Profile",
+  "social_open_website": "Open Website (giuseppz.vercel.app)",
+  "social_website": "Website",
   "sidebar_collapse_tooltip": "Collapse sidebar (Ctrl+B)",
   "sidebar_expand_tooltip": "Expand sidebar (Ctrl+B)",
   "sched_routine_overdue": "{title} overdue by {count} days",

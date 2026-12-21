@@ -2,6 +2,32 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_DE: ReleaseChangelog[] = [
   {
+    version: '1.1.1',
+    date: '2026-12-21',
+    title: 'PC Tracker 1.1.1 — Website-Link in den Credits & Fuchsia-Instagram-Icon',
+    summary:
+      'Kleines Update, das die offizielle Website giuseppz.vercel.app zu den Creator-Kanälen hinzufügt und Instagram in Fuchsia deutlich vom YouTube-Rot abhebt.',
+    wikiArticleId: 'release-v1.1.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: 'Website-Link in den Credits',
+        description:
+          'Das @giuseppz-Credits-Popover enthält nun einen Schnelllink zur offiziellen Website giuseppz.vercel.app, lokalisiert in allen 6 Sprachen.',
+        tag: 'Credits & UI',
+      },
+    ],
+    improved: [
+      {
+        title: 'Fuchsia-Instagram-Icon',
+        description:
+          'Die Akzentfarbe des Instagram-Icons wurde von Rot auf Fuchsia (#e879f9) umgestellt, um es klar von YouTube zu unterscheiden.',
+        tag: 'UI',
+      },
+    ],
+    fixed: [],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-21',
     title: 'PC Tracker 1.1.0 — Sicherheits-Hardening, Lokale Schriften & Datenintegrität',

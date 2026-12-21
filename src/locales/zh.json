@@ -2878,6 +2878,8 @@
   "social_open_github": "打开 GitHub (collabwithglab-rgb)",
   "social_x_profile": "X 主页",
   "social_github_profile": "GitHub 主页",
+  "social_open_website": "打开个人网站 (giuseppz.vercel.app)",
+  "social_website": "个人网站",
   "sidebar_collapse_tooltip": "收起侧边栏 (Ctrl+B)",
   "sidebar_expand_tooltip": "展开侧边栏 (Ctrl+B)",
   "sched_routine_overdue": "{title} 已逾期 {count} 天",

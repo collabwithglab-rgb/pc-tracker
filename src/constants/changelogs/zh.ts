@@ -2,6 +2,32 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
   {
+    version: '1.1.1',
+    date: '2026-12-21',
+    title: 'PC Tracker 1.1.1 — 制作信息新增个人网站与紫红色 Instagram 图标',
+    summary:
+      '小型更新：在作者频道弹窗中新增个人网站 giuseppz.vercel.app，并将 Instagram 图标调整为紫红色以区分于 YouTube 的红色。',
+    wikiArticleId: 'release-v1.1.1',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [
+      {
+        title: '制作信息新增个人网站',
+        description:
+          '@giuseppz 制作信息弹窗现已加入官方个人网站 giuseppz.vercel.app 的快捷链接，并完成全部 6 种语言的本地化。',
+        tag: '制作信息与界面',
+      },
+    ],
+    improved: [
+      {
+        title: '紫红色 Instagram 图标',
+        description:
+          '将 Instagram 图标配色由红色调整为紫红色 (#e879f9)，与 YouTube 频道图标形成清晰区分。',
+        tag: '界面',
+      },
+    ],
+    fixed: [],
+  },
+  {
     version: '1.1.0',
     date: '2026-12-21',
     title: 'PC Tracker 1.1.0 — 安全加固、零遥测本地字体与数据完整性',
