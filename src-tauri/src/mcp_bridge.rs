@@ -1,10 +1,15 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::win32_util::{
+    is_valid_mcp_pipe_name, read_bounded_line, validate_restore_point_description, BoundedLine,
+};
 use crate::{diagnostics, hardware, monitoring, windows_tools};
+
+pub const MCP_MAX_CONCURRENT_WORKERS: usize = 16;
 
 pub type BridgeEventCallback = Arc<dyn Fn(&str, Value) + Send + Sync>;
 
@@ -144,6 +149,8 @@ pub struct McpBridgeCore {
     pub event_sink: Mutex<Option<BridgeEventCallback>>,
     #[cfg(target_os = "windows")]
     listener_thread: Mutex<Option<std::thread::JoinHandle<()>>>,
+    #[cfg(target_os = "windows")]
+    active_workers: AtomicUsize,
 }
 
 #[derive(Clone)]
@@ -225,7 +232,7 @@ pub fn sanitize_user_slug(raw: &str) -> String {
 pub fn default_pipe_name() -> String {
     if let Ok(custom) = std::env::var("PC_TRACKER_MCP_PIPE") {
         let trimmed = custom.trim();
-        if trimmed.starts_with(r"\\.\pipe\") && trimmed.len() > 9 {
+        if is_valid_mcp_pipe_name(trimmed) {
             return trimmed.to_string();
         }
     }
@@ -236,7 +243,8 @@ pub fn default_pipe_name() -> String {
     format!(r"\\.\pipe\pc-tracker-mcp-{}", slug)
 }
 
-/// Costruisce una stringa SDDL che autorizza esclusivamente il SID dell'utente corrente e SYSTEM.
+/// Costruisce una stringa SDDL protetta con Mandatory Integrity Label (Medium) che autorizza
+/// esclusivamente il SID dell'utente corrente e SYSTEM.
 pub fn build_user_pipe_sddl(user_sid: &str) -> Option<String> {
     let trimmed = user_sid.trim();
     if !trimmed.starts_with("S-1-") || trimmed.len() < 8 {
@@ -248,7 +256,7 @@ pub fn build_user_pipe_sddl(user_sid: &str) -> Option<String> {
     {
         return None;
     }
-    Some(format!("D:(A;;GA;;;{})(A;;GA;;;SY)", trimmed))
+    Some(format!("D:P(A;;GA;;;{})(A;;GA;;;SY)S:(ML;;NW;;;ME)", trimmed))
 }
 
 /// Rimuove ricorsivamente chiavi pericolose (CWE-1321 prototype pollution) da qualsiasi JSON in ingresso.
@@ -433,7 +441,7 @@ impl McpBridgeCore {
     pub fn new(pipe_name: String) -> Arc<Self> {
         Arc::new(Self {
             pipe_name,
-            enabled: AtomicBool::new(true),
+            enabled: AtomicBool::new(false),
             running: AtomicBool::new(false),
             listening: AtomicBool::new(false),
             total_requests_served: AtomicU64::new(0),
@@ -446,6 +454,8 @@ impl McpBridgeCore {
             event_sink: Mutex::new(None),
             #[cfg(target_os = "windows")]
             listener_thread: Mutex::new(None),
+            #[cfg(target_os = "windows")]
+            active_workers: AtomicUsize::new(0),
         })
     }
 
@@ -779,7 +789,24 @@ impl McpBridgeCore {
                     }
                 }
                 if include_events {
-                    obj["events"] = json!(c.events.clone().unwrap_or_default());
+                    let events = c.events.clone().unwrap_or_default();
+                    let sanitized_events: Vec<Value> = if include_prices {
+                        events
+                    } else {
+                        events
+                            .into_iter()
+                            .map(|mut ev| {
+                                if let Some(ev_obj) = ev.as_object_mut() {
+                                    ev_obj.remove("price");
+                                    ev_obj.remove("amount");
+                                    ev_obj.remove("shippingCost");
+                                    ev_obj.remove("fees");
+                                }
+                                ev
+                            })
+                            .collect()
+                    };
+                    obj["events"] = json!(sanitized_events);
                 }
                 obj
             })
@@ -797,7 +824,7 @@ impl McpBridgeCore {
             .get("includeExtendedProbes")
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
-        let snap = diagnostics::get_system_diagnostics_snapshot();
+        let snap = diagnostics::get_system_diagnostics_snapshot_native();
         let mut val = serde_json::to_value(snap).map_err(|e| e.to_string())?;
         if include_extended {
             val["extendedProbes"] = windows_tools::collect_readonly_probes_json();
@@ -877,19 +904,10 @@ impl McpBridgeCore {
             _ => None,
         };
 
-        let description = obj
-            .get("description")
-            .and_then(|v| v.as_str())
-            .map(|s| {
-                s.chars()
-                    .filter(|c| !c.is_control())
-                    .collect::<String>()
-                    .trim()
-                    .chars()
-                    .take(100)
-                    .collect::<String>()
-            })
-            .filter(|s| !s.is_empty());
+        let description = match obj.get("description").and_then(|v| v.as_str()) {
+            Some(s) if !s.trim().is_empty() => Some(validate_restore_point_description(s)?),
+            _ => None,
+        };
 
         let enabled = obj.get("enabled").and_then(|v| v.as_bool());
         let agent_name = obj
@@ -946,7 +964,7 @@ impl McpBridgeCore {
 pub mod windows_pipe {
     use super::*;
     use std::ffi::c_void;
-    use std::io::{BufRead, BufReader, Read, Write};
+    use std::io::{BufReader, Read, Write};
     use std::ptr::null_mut;
 
     type Handle = *mut c_void;
@@ -1059,24 +1077,29 @@ pub mod windows_pipe {
             }
             let mut needed: u32 = 0;
             GetTokenInformation(token, TOKEN_USER_CLASS, null_mut(), 0, &mut needed);
-            if needed == 0 {
+            const MAX_TOKEN_USER_BYTES: u32 = 4096;
+            if needed == 0 || needed > MAX_TOKEN_USER_BYTES {
                 CloseHandle(token);
                 return None;
             }
-            let mut buf = vec![0u8; needed as usize];
+            let mut buf_u64 = vec![0u64; ((needed as usize) + 7) / 8];
+            let buf_bytes = buf_u64.len() * std::mem::size_of::<u64>();
             let ok = GetTokenInformation(
                 token,
                 TOKEN_USER_CLASS,
-                buf.as_mut_ptr() as *mut c_void,
-                needed,
+                buf_u64.as_mut_ptr() as *mut c_void,
+                buf_bytes as u32,
                 &mut needed,
             );
             CloseHandle(token);
-            if ok == 0 || buf.len() < std::mem::size_of::<*const c_void>() {
+            if ok == 0 || buf_bytes < std::mem::size_of::<*const c_void>() {
                 return None;
             }
 
-            let sid_ptr = *(buf.as_ptr() as *const *const c_void);
+            let sid_ptr = *(buf_u64.as_ptr() as *const *const c_void);
+            if sid_ptr.is_null() {
+                return None;
+            }
             let mut str_sid: *mut u16 = null_mut();
             if ConvertSidToStringSidW(sid_ptr, &mut str_sid) == 0 || str_sid.is_null() {
                 return None;
@@ -1212,17 +1235,15 @@ pub mod windows_pipe {
 
     fn create_pipe_instance(pipe_name: &str, first_instance: bool) -> Result<Handle, String> {
         let wide_name = to_wide_null(pipe_name);
-        let sd_guard = build_per_user_security_descriptor();
+        // Fail-closed: refuse to create pipe if per-user security descriptor cannot be built.
+        let sd_guard = build_per_user_security_descriptor()
+            .ok_or_else(|| "Failed to build per-user pipe security descriptor (fail-closed).".to_string())?;
         let mut sa = SecurityAttributes {
             n_length: std::mem::size_of::<SecurityAttributes>() as u32,
-            lp_security_descriptor: sd_guard.as_ref().map(|g| g.sd).unwrap_or(null_mut()),
+            lp_security_descriptor: sd_guard.sd,
             b_inherit_handle: 0,
         };
-        let sa_ptr = if sd_guard.is_some() {
-            &mut sa as *const SecurityAttributes
-        } else {
-            null_mut()
-        };
+        let sa_ptr = &mut sa as *const SecurityAttributes;
 
         let open_mode = PIPE_ACCESS_DUPLEX
             | if first_instance {
@@ -1252,15 +1273,37 @@ pub mod windows_pipe {
         }
     }
 
-    fn handle_pipe_connection(core: Arc<McpBridgeCore>, mut stream: PipeStream) {
-        let mut line = String::new();
+    struct WorkerPermit {
+        core: Arc<McpBridgeCore>,
+    }
+
+    impl WorkerPermit {
+        fn try_acquire(core: &Arc<McpBridgeCore>) -> Option<Self> {
+            let prev = core.active_workers.fetch_add(1, Ordering::SeqCst);
+            if prev >= MCP_MAX_CONCURRENT_WORKERS {
+                core.active_workers.fetch_sub(1, Ordering::SeqCst);
+                None
+            } else {
+                Some(Self {
+                    core: Arc::clone(core),
+                })
+            }
+        }
+    }
+
+    impl Drop for WorkerPermit {
+        fn drop(&mut self) {
+            self.core.active_workers.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
+
+    fn handle_pipe_connection(core: Arc<McpBridgeCore>, mut stream: PipeStream, _permit: WorkerPermit) {
         {
             let mut reader = BufReader::new(&mut stream);
             loop {
-                line.clear();
-                match reader.read_line(&mut line) {
-                    Ok(0) => break,
-                    Ok(n) if n > MCP_MAX_PAYLOAD_BYTES * 2 => {
+                match read_bounded_line(&mut reader, MCP_MAX_PAYLOAD_BYTES * 2) {
+                    Ok(BoundedLine::Eof) => break,
+                    Ok(BoundedLine::Overflow) => {
                         let resp = PipeIpcResponse {
                             id: String::new(),
                             ok: false,
@@ -1272,7 +1315,7 @@ pub mod windows_pipe {
                         let _ = reader.get_mut().flush();
                         break;
                     }
-                    Ok(_) => {
+                    Ok(BoundedLine::Line(line)) => {
                         let trimmed = line.trim();
                         if trimmed.is_empty() {
                             continue;
@@ -1361,10 +1404,13 @@ pub mod windows_pipe {
 
                     if ok {
                         let stream = PipeStream::new_server(h);
-                        let worker_core = Arc::clone(&core_clone);
-                        let _ = std::thread::Builder::new()
-                            .name("pc-tracker-mcp-conn".to_string())
-                            .spawn(move || handle_pipe_connection(worker_core, stream));
+                        if let Some(permit) = WorkerPermit::try_acquire(&core_clone) {
+                            let worker_core = Arc::clone(&core_clone);
+                            let _ = std::thread::Builder::new()
+                                .name("pc-tracker-mcp-conn".to_string())
+                                .spawn(move || handle_pipe_connection(worker_core, stream, permit));
+                        }
+                        // If at worker cap, `stream` drops immediately and closes the connection cleanly.
                     } else {
                         unsafe {
                             CloseHandle(h);
@@ -1372,8 +1418,23 @@ pub mod windows_pipe {
                     }
                 }
                 core_clone.listening.store(false, Ordering::SeqCst);
-            })
-            .map_err(|e| format!("Failed to spawn MCP pipe thread: {}", e))?;
+            });
+
+        let handle = match handle {
+            Ok(jh) => jh,
+            Err(e) => {
+                unsafe {
+                    CloseHandle(first_handle);
+                }
+                core.running.store(false, Ordering::SeqCst);
+                core.listening.store(false, Ordering::SeqCst);
+                let msg = format!("Failed to spawn MCP pipe thread: {}", e);
+                if let Ok(mut err_guard) = core.last_error.lock() {
+                    *err_guard = Some(msg.clone());
+                }
+                return Err(msg);
+            }
+        };
 
         if let Ok(mut guard) = core.listener_thread.lock() {
             *guard = Some(handle);
@@ -1385,32 +1446,36 @@ pub mod windows_pipe {
     pub fn stop_server(core: &Arc<McpBridgeCore>) {
         core.enabled.store(false, Ordering::SeqCst);
         let was_running = core.running.swap(false, Ordering::SeqCst);
-        core.listening.store(false, Ordering::SeqCst);
-
         if was_running {
-            // Wake ConnectNamedPipe with a transient local client open.
+            // Take the JoinHandle BEFORE joining so we never hold the mutex across join().
+            let join_opt = core.listener_thread.lock().ok().and_then(|mut g| g.take());
             let wide_name = to_wide_null(&core.pipe_name);
-            unsafe {
-                let h = CreateFileW(
-                    wide_name.as_ptr(),
-                    GENERIC_READ | GENERIC_WRITE,
-                    0,
-                    null_mut(),
-                    OPEN_EXISTING,
-                    0,
-                    null_mut(),
-                );
-                if h != INVALID_HANDLE_VALUE && !h.is_null() {
-                    CloseHandle(h);
+            // Send wake pulse(s) while the accept thread is still alive (before clearing `listening`).
+            for attempt in 0..5 {
+                if attempt > 0 && !core.listening.load(Ordering::SeqCst) {
+                    break;
                 }
+                unsafe {
+                    let h = CreateFileW(
+                        wide_name.as_ptr(),
+                        GENERIC_READ | GENERIC_WRITE,
+                        0,
+                        null_mut(),
+                        OPEN_EXISTING,
+                        0,
+                        null_mut(),
+                    );
+                    if h != INVALID_HANDLE_VALUE && !h.is_null() {
+                        CloseHandle(h);
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
             }
-
-            if let Ok(mut guard) = core.listener_thread.lock() {
-                if let Some(join_handle) = guard.take() {
-                    let _ = join_handle.join();
-                }
+            if let Some(join_handle) = join_opt {
+                let _ = join_handle.join();
             }
         }
+        core.listening.store(false, Ordering::SeqCst);
         core.emit_status_event();
     }
 
@@ -1462,10 +1527,16 @@ pub mod windows_pipe {
             .map_err(|e| format!("Failed writing to PC Tracker pipe: {}", e))?;
 
         let mut reader = BufReader::new(stream);
-        let mut resp_line = String::new();
-        reader
-            .read_line(&mut resp_line)
-            .map_err(|e| format!("Failed reading from PC Tracker pipe: {}", e))?;
+        let resp_line = match read_bounded_line(&mut reader, MCP_MAX_PAYLOAD_BYTES * 2) {
+            Ok(BoundedLine::Line(s)) => s,
+            Ok(BoundedLine::Overflow) => {
+                return Err("IPC response exceeded maximum allowed size.".to_string());
+            }
+            Ok(BoundedLine::Eof) => {
+                return Err("PC Tracker closed the IPC pipe without sending a response.".to_string());
+            }
+            Err(e) => return Err(format!("Failed reading from PC Tracker pipe: {}", e)),
+        };
 
         let trimmed = resp_line.trim();
         if trimmed.is_empty() {
@@ -1575,7 +1646,7 @@ mod tests {
 
         assert_eq!(
             build_user_pipe_sddl("S-1-5-21-100-200-300-1001").as_deref(),
-            Some("D:(A;;GA;;;S-1-5-21-100-200-300-1001)(A;;GA;;;SY)")
+            Some("D:P(A;;GA;;;S-1-5-21-100-200-300-1001)(A;;GA;;;SY)S:(ML;;NW;;;ME)")
         );
         assert_eq!(build_user_pipe_sddl("invalid-sid"), None);
         assert_eq!(build_user_pipe_sddl("S-1-5-21;bad"), None);
@@ -1699,7 +1770,10 @@ mod tests {
                     purchase_price: Some(499.0),
                     power_rating: Some(120.0),
                     notes: None,
-                    events: Some(vec![json!({ "type": "INSTALL", "date": "2026-01-11" })]),
+                    events: Some(vec![
+                        json!({ "type": "INSTALL", "date": "2026-01-11" }),
+                        json!({ "type": "PURCHASE", "date": "2026-01-10", "price": 499.0, "amount": 10.0, "shippingCost": 5.0, "fees": 2.0 }),
+                    ]),
                 },
                 McpSyncedComponent {
                     id: "gpu-old".to_string(),
@@ -1735,12 +1809,61 @@ mod tests {
         let filtered = core
             .dispatch_tool(
                 "list_components",
-                json!({ "status": "IN_USE", "includeEvents": true }),
+                json!({ "status": "IN_USE", "includeEvents": true, "includePrices": false }),
             )
             .unwrap();
         assert_eq!(filtered["total"], 1);
         assert_eq!(filtered["components"][0]["id"], "cpu-1");
-        assert_eq!(filtered["components"][0]["events"].as_array().unwrap().len(), 1);
+        let events = filtered["components"][0]["events"].as_array().unwrap();
+        assert_eq!(events.len(), 2);
+        assert!(events[1].get("price").is_none());
+        assert!(events[1].get("amount").is_none());
+        assert!(events[1].get("shippingCost").is_none());
+        assert!(events[1].get("fees").is_none());
+    }
+
+    #[test]
+    fn test_propose_windows_action_rejects_injection_description() {
+        let core = McpBridgeCore::new(test_pipe_name("desc_sec"));
+        let err1 = core.dispatch_tool(
+            "propose_windows_action",
+            json!({
+                "action": "create_restore_point",
+                "reason": "Safety snapshot",
+                "description": "$(calc)"
+            }),
+        );
+        assert!(err1.is_err());
+
+        let err2 = core.dispatch_tool(
+            "propose_windows_action",
+            json!({
+                "action": "create_restore_point",
+                "reason": "Safety snapshot",
+                "description": "\"; whoami"
+            }),
+        );
+        assert!(err2.is_err());
+
+        let err3 = core.dispatch_tool(
+            "propose_windows_action",
+            json!({
+                "action": "create_restore_point",
+                "reason": "Safety snapshot",
+                "description": "A".repeat(65)
+            }),
+        );
+        assert!(err3.is_err());
+
+        let ok = core.dispatch_tool(
+            "propose_windows_action",
+            json!({
+                "action": "create_restore_point",
+                "reason": "Safety snapshot",
+                "description": "Before Driver Update 2026-12"
+            }),
+        );
+        assert!(ok.is_ok());
     }
 
     #[cfg(target_os = "windows")]

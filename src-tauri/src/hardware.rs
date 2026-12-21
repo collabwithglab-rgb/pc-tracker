@@ -86,14 +86,14 @@ mod windows_impl {
         }
     }
 
-    fn clean_cpu_name(raw: &str) -> (String, String) {
+    pub(crate) fn clean_cpu_name(raw: &str) -> (String, String) {
         let mut name = clean_string(raw);
         name = name.replace("(R)", "").replace("(TM)", "").replace(" CPU", "");
         
         if let Some(idx) = name.find('@') {
             name = name[..idx].trim().to_string();
         }
-        if let Some(idx) = name.to_uppercase().find("PROCESSOR") {
+        if let Some(idx) = name.to_ascii_uppercase().find("PROCESSOR") {
             let prefix = &name[..idx];
             if let Some(dash_idx) = prefix.rfind('-') {
                 if let Some(space_idx) = prefix[..dash_idx].rfind(' ') {
@@ -438,6 +438,21 @@ pub fn detect_hardware_sync() -> Vec<DetectedComponent> {
 /// Comando Tauri invocabile dal frontend React
 #[tauri::command]
 pub async fn detect_hardware() -> Result<Vec<DetectedComponent>, String> {
-    Ok(detect_hardware_sync())
+    tauri::async_runtime::spawn_blocking(detect_hardware_sync)
+        .await
+        .map_err(|e| format!("Hardware detection task failed: {}", e))
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod tests {
+    use super::windows_impl::clean_cpu_name;
+
+    #[test]
+    fn test_clean_cpu_name_non_ascii_safe() {
+        // 'ß' uppercases to 'SS' (2 bytes) under to_uppercase(), which used to panic slice indexing.
+        let (brand, name) = clean_cpu_name("AMD ß Ryzen 7 7800X3D 8-Core Processor");
+        assert_eq!(brand, "AMD");
+        assert!(name.contains("Ryzen 7 7800X3D"));
+    }
 }
 

@@ -1,9 +1,14 @@
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::mcp_bridge::{
-    default_pipe_name, windows_pipe, ALLOWED_WINDOWS_ACTIONS, MCP_SERVER_NAME, PipeIpcRequest,
+    default_pipe_name, windows_pipe, ALLOWED_WINDOWS_ACTIONS, MCP_MAX_PAYLOAD_BYTES,
+    MCP_SERVER_NAME, PipeIpcRequest,
 };
+use crate::win32_util::{is_valid_mcp_pipe_name, read_bounded_line, BoundedLine};
+
+static IPC_REQ_SEQ: AtomicU64 = AtomicU64::new(1);
 
 const SUPPORTED_PROTOCOL_VERSIONS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
 const DEFAULT_PROTOCOL_VERSION: &str = "2024-11-05";
@@ -252,6 +257,15 @@ where
         ));
     };
 
+    if obj.get("jsonrpc").and_then(|v| v.as_str()) != Some("2.0") {
+        let id_val = obj.get("id").cloned().unwrap_or(Value::Null);
+        return Some(jsonrpc_err(
+            id_val,
+            -32600,
+            "Invalid Request: 'jsonrpc' must be '2.0'.",
+        ));
+    }
+
     let id_opt = obj.get("id").cloned();
     let method = match obj.get("method").and_then(|v| v.as_str()) {
         Some(m) => m,
@@ -340,14 +354,31 @@ where
     }
 }
 
-pub fn serve_stdio<R, W, F>(reader: R, mut writer: W, dispatch: F) -> io::Result<()>
+pub fn serve_stdio<R, W, F>(mut reader: R, mut writer: W, dispatch: F) -> io::Result<()>
 where
     R: BufRead,
     W: Write,
     F: Fn(&str, Value) -> Result<Value, String>,
 {
-    for line_res in reader.lines() {
-        let line = line_res?;
+    let max_line = MCP_MAX_PAYLOAD_BYTES * 2;
+    loop {
+        let line = match read_bounded_line(&mut reader, max_line)? {
+            BoundedLine::Eof => break,
+            BoundedLine::Overflow => {
+                let resp = jsonrpc_err(
+                    Value::Null,
+                    -32600,
+                    "Invalid Request: payload size limit exceeded.",
+                );
+                let serialized = serde_json::to_string(&resp)
+                    .map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
+                writer.write_all(serialized.as_bytes())?;
+                writer.write_all(b"\n")?;
+                writer.flush()?;
+                break;
+            }
+            BoundedLine::Line(s) => s,
+        };
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
@@ -364,13 +395,21 @@ where
 }
 
 pub fn pipe_tool_dispatcher(pipe_name: &str, tool_name: &str, arguments: Value) -> Result<Value, String> {
+    let seq = IPC_REQ_SEQ.fetch_add(1, Ordering::Relaxed);
+    let req_id = format!("mcp-{}-{}", std::process::id(), seq);
     let req = PipeIpcRequest {
-        id: format!("mcp-{}", std::process::id()),
+        id: req_id.clone(),
         method: "tool_call".to_string(),
         tool: Some(tool_name.to_string()),
         arguments,
     };
     let resp = windows_pipe::send_ipc_request(pipe_name, &req)?;
+    if resp.id != req_id {
+        return Err(format!(
+            "IPC response ID mismatch (expected '{}', got '{}').",
+            req_id, resp.id
+        ));
+    }
     if resp.ok {
         Ok(resp.result.unwrap_or_else(|| json!({})))
     } else {
@@ -390,8 +429,11 @@ pub fn run_stdio_server_from_args(args: &[String]) -> i32 {
         if arg == "--pipe" {
             if let Some(val) = iter.next() {
                 let trimmed = val.trim();
-                if trimmed.starts_with(r"\\.\pipe\") && trimmed.len() > 9 {
+                if is_valid_mcp_pipe_name(trimmed) {
                     pipe_name = trimmed.to_string();
+                } else {
+                    let _ = writeln!(io::stderr(), "[pc-tracker-mcp] invalid --pipe argument rejected");
+                    return 2;
                 }
             }
         }
@@ -609,5 +651,21 @@ mod tests {
             .as_str()
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn test_jsonrpc_version_validation_and_bounded_stdio() {
+        let bad_ver = json!({ "jsonrpc": "1.0", "id": 1, "method": "ping" }).to_string();
+        let mut out = Vec::new();
+        serve_stdio(Cursor::new(bad_ver.as_bytes()), &mut out, |_, _| Ok(json!({}))).unwrap();
+        let resp: Value = serde_json::from_slice(&out).unwrap();
+        assert_eq!(resp["error"]["code"], -32600);
+
+        let oversized = "x".repeat(MCP_MAX_PAYLOAD_BYTES * 2 + 128);
+        let mut out2 = Vec::new();
+        serve_stdio(Cursor::new(oversized.as_bytes()), &mut out2, |_, _| Ok(json!({}))).unwrap();
+        let resp2: Value = serde_json::from_slice(&out2).unwrap();
+        assert_eq!(resp2["error"]["code"], -32600);
+        assert!(resp2["error"]["message"].as_str().unwrap().contains("size limit"));
     }
 }

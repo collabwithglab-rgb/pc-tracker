@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-use std::time::Instant;
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -708,13 +707,153 @@ pub fn parse_ping_output(
     }
 }
 
+    pub fn is_valid_host(raw: &str) -> bool {
+        let host = raw.trim();
+        if host.is_empty() || host.len() > 253 || host.starts_with('-') {
+            return false;
+        }
+        if host.parse::<std::net::IpAddr>().is_ok() {
+            return true;
+        }
+        if host.contains(':') {
+            return false;
+        }
+        let trimmed = host.strip_suffix('.').unwrap_or(host);
+        if trimmed.is_empty() {
+            return false;
+        }
+        for label in trimmed.split('.') {
+            if label.is_empty() || label.len() > 63 {
+                return false;
+            }
+            if label.starts_with('-') || label.ends_with('-') {
+                return false;
+            }
+            if !label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+                return false;
+            }
+        }
+        true
+    }
+
+    pub fn count_pending_file_rename_operations(raw_bytes: &[u8]) -> u32 {
+        if raw_bytes.is_empty() {
+            return 0;
+        }
+        let units: Vec<u16> = raw_bytes
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .collect();
+        let non_empty_strings = units.split(|&u| u == 0).filter(|s| !s.is_empty()).count();
+        if non_empty_strings == 0 {
+            0
+        } else {
+            ((non_empty_strings + 1) / 2) as u32
+        }
+    }
+
+    pub fn parse_winget_upgrade_output(stdout: &str) -> Vec<WinGetUpdateItem> {
+        let mut updates = Vec::new();
+        let lines: Vec<&str> = stdout.lines().collect();
+        let mut header_idx: Option<usize> = None;
+        let mut id_col: Option<usize> = None;
+        let mut ver_col: Option<usize> = None;
+        let mut avail_col: Option<usize> = None;
+        let mut source_col: Option<usize> = None;
+
+        for (i, line) in lines.iter().enumerate() {
+            let trimmed = line.trim();
+            if (trimmed.starts_with("Name") || trimmed.starts_with("Nome"))
+                && (trimmed.contains("Id") || trimmed.contains("ID"))
+            {
+                header_idx = Some(i);
+                id_col = line.find("Id").or_else(|| line.find("ID"));
+                ver_col = line.find("Version").or_else(|| line.find("Versione"));
+                avail_col = line.find("Available").or_else(|| line.find("Disponibile"));
+                source_col = line.find("Source").or_else(|| line.find("Origine"));
+                break;
+            }
+        }
+
+        let start_row = match header_idx {
+            Some(idx) => idx + 1,
+            None => return updates,
+        };
+
+        for line in &lines[start_row..] {
+            let trimmed = line.trim();
+            if trimmed.is_empty()
+                || trimmed.chars().all(|c| c == '-' || c == ' ')
+                || matches!(trimmed, "-" | "\\" | "|" | "/")
+            {
+                continue;
+            }
+            let lower = trimmed.to_ascii_lowercase();
+            if lower.contains("upgrades available")
+                || lower.contains("upgrade available")
+                || lower.contains("aggiornamenti disponibili")
+                || lower.contains("aggiornamento disponibile")
+                || lower.starts_with("no installed package")
+                || lower.starts_with("nessun pacchetto")
+            {
+                break;
+            }
+
+            if let (Some(c_id), Some(c_ver), Some(c_avail)) = (id_col, ver_col, avail_col) {
+                let slice_col = |start: usize, end: Option<usize>| -> String {
+                    let chars: Vec<char> = line.chars().collect();
+                    if start >= chars.len() {
+                        return String::new();
+                    }
+                    let e = end.unwrap_or(chars.len()).min(chars.len());
+                    if e <= start {
+                        return String::new();
+                    }
+                    chars[start..e].iter().collect::<String>().trim().to_string()
+                };
+                let name = slice_col(0, Some(c_id));
+                let id = slice_col(c_id, Some(c_ver));
+                let installed = slice_col(c_ver, Some(c_avail));
+                let available = slice_col(c_avail, source_col);
+                if !name.is_empty() && !id.is_empty() && !installed.is_empty() && !available.is_empty() {
+                    updates.push(WinGetUpdateItem {
+                        name,
+                        id,
+                        installed_version: installed,
+                        available_version: available,
+                    });
+                    continue;
+                }
+            }
+
+            // Fallback whitespace split only if header columns could not be sliced
+            let parts: Vec<&str> = trimmed.split_whitespace().collect();
+            if parts.len() >= 4 {
+                updates.push(WinGetUpdateItem {
+                    name: parts[0].to_string(),
+                    id: parts[1].to_string(),
+                    installed_version: parts[2].to_string(),
+                    available_version: parts[3].to_string(),
+                });
+            }
+        }
+        updates
+    }
+
 #[cfg(target_os = "windows")]
 mod windows_native {
     use super::*;
+    use std::io::Write as _;
     use std::os::windows::process::CommandExt;
     use std::process::Command;
+    use std::time::Instant;
     use winreg::enums::*;
     use winreg::RegKey;
+    use crate::win32_util::{encode_utf16le_base64, validate_restore_point_description};
+    use crate::win32_util::windows::{
+        generate_random_hex_nonce, load_system_library, powershell_exe, shell_execute_open,
+        system32_exe,
+    };
 
     const CREATE_NO_WINDOW: u32 = 0x08000000;
 
@@ -733,7 +872,6 @@ mod windows_native {
             return_length: *mut u32,
         ) -> i32;
         fn CloseHandle(handle: *mut std::ffi::c_void) -> i32;
-        fn LoadLibraryA(lp_lib_file_name: *const i8) -> *mut std::ffi::c_void;
         fn GetProcAddress(
             h_module: *mut std::ffi::c_void,
             lp_proc_name: *const i8,
@@ -764,35 +902,77 @@ mod windows_native {
         false
     }
 
-    /// Esegue un comando PowerShell standard con output nascosto
+    /// Esegue un comando PowerShell standard con output nascosto usando percorso assoluto System32
     pub fn run_powershell_hidden(command_str: &str) -> std::io::Result<std::process::Output> {
-        Command::new("powershell.exe")
+        Command::new(powershell_exe())
             .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", command_str])
             .creation_flags(CREATE_NO_WINDOW)
             .output()
     }
 
-    /// Esegue un'operazione con richiesta esplicita di elevazione UAC Windows tramite PowerShell Start-Process -Verb RunAs
+    /// Crea una sottodirectory dedicata per file temporanei UAC e un file univoco con create_new(true) + CSPRNG nonce.
+    fn create_uac_temp_output_file() -> std::io::Result<std::path::PathBuf> {
+        let base = std::env::var_os("LOCALAPPDATA")
+            .map(std::path::PathBuf::from)
+            .map(|p| p.join("PC Tracker").join("uac_tmp"))
+            .unwrap_or_else(|| std::env::temp_dir().join("pc_tracker_uac"));
+        std::fs::create_dir_all(&base)?;
+
+        for _ in 0..8 {
+            let nonce = generate_random_hex_nonce();
+            let candidate = base.join(format!("uac_{}_{}.txt", std::process::id(), nonce));
+            match std::fs::OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .open(&candidate)
+            {
+                Ok(mut f) => {
+                    let _ = f.flush();
+                    return Ok(candidate);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e),
+            }
+        }
+        Err(std::io::Error::new(
+            std::io::ErrorKind::AlreadyExists,
+            "Unable to create unique UAC temp output file",
+        ))
+    }
+
+    /// Esegue un'operazione con richiesta esplicita di elevazione UAC Windows tramite PowerShell
+    /// usando `-EncodedCommand` UTF-16LE Base64 (zero interpolazione tra doppi apici / zero espansione prematura).
     pub fn run_powershell_elevated_uac(command_str: &str) -> (String, String, String, i32) {
-        let temp_dir = std::env::temp_dir();
-        let out_file = temp_dir.join(format!("pctracker_uac_out_{}.txt", std::process::id()));
-        let out_path_str = out_file.to_string_lossy().replace('\\', "/");
+        let out_file = match create_uac_temp_output_file() {
+            Ok(p) => p,
+            Err(e) => {
+                return (
+                    "failed".to_string(),
+                    format!("Impossibile creare file temporaneo sicuro per UAC: {}", e),
+                    String::new(),
+                    1,
+                );
+            }
+        };
 
-        // Crea script che scrive l'output nel file temporaneo
-        let escaped_cmd = command_str.replace('"', "\"\"");
-        let uac_script = format!(
-            "$res = try {{ & {{ {} }} *>&1 }} catch {{ $_.Exception.Message }}; Set-Content -Path '{}' -Value $res -Encoding UTF8",
-            escaped_cmd,
-            out_path_str
+        let out_path_ps = out_file.to_string_lossy().replace('\'', "''");
+        let ps_exe = powershell_exe();
+        let ps_exe_ps = ps_exe.to_string_lossy().replace('\'', "''");
+
+        let inner_script = format!(
+            "$res = try {{ & {{ {} }} *>&1 }} catch {{ $_.Exception.Message }}; Set-Content -LiteralPath '{}' -Value $res -Encoding UTF8",
+            command_str, out_path_ps
         );
+        let encoded_inner = encode_utf16le_base64(&inner_script);
 
-        let uac_cmd = format!(
-            "try {{ $p = Start-Process powershell.exe -Verb RunAs -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-Command',\"{}\" -PassThru -Wait; exit $p.ExitCode }} catch [System.ComponentModel.Win32Exception] {{ exit 1223 }} catch {{ exit 1 }}",
-            uac_script.replace('"', "\"\"")
+        let outer_script = format!(
+            "try {{ $p = Start-Process -FilePath '{}' -Verb RunAs -WindowStyle Hidden -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand','{}' -PassThru -Wait; exit $p.ExitCode }} catch [System.ComponentModel.Win32Exception] {{ exit 1223 }} catch {{ exit 1 }}",
+            ps_exe_ps, encoded_inner
         );
+        let encoded_outer = encode_utf16le_base64(&outer_script);
 
-        let res = Command::new("powershell.exe")
-            .args(["-NoProfile", "-NonInteractive", "-Command", &uac_cmd])
+        let res = Command::new(&ps_exe)
+            .args(["-NoProfile", "-NonInteractive", "-EncodedCommand", &encoded_outer])
             .creation_flags(CREATE_NO_WINDOW)
             .output();
 
@@ -895,13 +1075,26 @@ mod windows_native {
             vec![]
         };
 
-        // 2. Query dischi fisici per MediaType e BusType (SSD vs HDD)
-        let disk_cmd = "Get-PhysicalDisk | Select-Object DeviceId, FriendlyName, MediaType, BusType | ConvertTo-Json -Compress";
-        let disk_out = run_powershell_hidden(disk_cmd).ok();
-        let disk_stdout = disk_out.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+        // 2. Associazione per singolo volume -> partizione -> disco fisico (MediaType/BusType reali per volume)
+        let map_cmd = r#"$res = Get-Volume | Where-Object DriveLetter | ForEach-Object {
+  $dl = $_.DriveLetter
+  $disk = try { Get-Partition -DriveLetter $dl -ErrorAction Stop | Get-Disk -ErrorAction Stop } catch { $null }
+  $pd = if ($disk) { try { Get-PhysicalDisk | Where-Object DeviceId -eq "$($disk.Number)" | Select-Object -First 1 } catch { $null } } else { $null }
+  [PSCustomObject]@{
+    DriveLetter = "$dl"
+    FriendlyName = if ($pd) { $pd.FriendlyName } elseif ($disk) { $disk.FriendlyName } else { $null }
+    MediaType = if ($pd) { "$($pd.MediaType)" } else { $null }
+    BusType = if ($pd) { "$($pd.BusType)" } elseif ($disk) { "$($disk.BusType)" } else { $null }
+  }
+}
+$res | ConvertTo-Json -Compress"#;
+        let map_out = run_powershell_hidden(map_cmd).ok();
+        let map_stdout = map_out.map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
 
         #[derive(Deserialize)]
-        struct RawDisk {
+        struct RawVolumeDisk {
+            #[serde(rename = "DriveLetter")]
+            drive_letter: Option<String>,
             #[serde(rename = "FriendlyName")]
             friendly_name: Option<String>,
             #[serde(rename = "MediaType")]
@@ -910,10 +1103,10 @@ mod windows_native {
             bus_type: Option<String>,
         }
 
-        let raw_disks: Vec<RawDisk> = if disk_stdout.starts_with('[') {
-            serde_json::from_str(&disk_stdout).unwrap_or_default()
-        } else if disk_stdout.starts_with('{') {
-            serde_json::from_str::<RawDisk>(&disk_stdout).map(|d| vec![d]).unwrap_or_default()
+        let raw_volume_disks: Vec<RawVolumeDisk> = if map_stdout.starts_with('[') {
+            serde_json::from_str(&map_stdout).unwrap_or_default()
+        } else if map_stdout.starts_with('{') {
+            serde_json::from_str::<RawVolumeDisk>(&map_stdout).map(|d| vec![d]).unwrap_or_default()
         } else {
             vec![]
         };
@@ -926,17 +1119,28 @@ mod windows_native {
                     continue;
                 }
 
-                // Cerca corrispondenza su dischi fisici
-                let matched_disk = raw_disks.iter().find(|d| {
-                    let mt = d.media_type.as_deref().unwrap_or_default().to_uppercase();
-                    let bt = d.bus_type.as_deref().unwrap_or_default().to_uppercase();
-                    mt.contains("SSD") || bt.contains("NVME")
+                let matched_disk = raw_volume_disks.iter().find(|d| {
+                    d.drive_letter
+                        .as_deref()
+                        .map(|s| s.trim().eq_ignore_ascii_case(&letter))
+                        .unwrap_or(false)
                 });
 
-                let is_ssd = matched_disk.is_some() || letter == "C";
-                let media_type = if is_ssd { "SSD".to_string() } else { "HDD".to_string() };
-                let friendly_name = matched_disk.and_then(|d| d.friendly_name.clone());
-                let bus_type = matched_disk.and_then(|d| d.bus_type.clone());
+                let (is_ssd, media_type, friendly_name, bus_type) = if let Some(d) = matched_disk {
+                    let mt = d.media_type.as_deref().unwrap_or_default().to_uppercase();
+                    let bt = d.bus_type.as_deref().unwrap_or_default().to_uppercase();
+                    let ssd = mt.contains("SSD") || bt.contains("NVME");
+                    let mtype = if ssd {
+                        "SSD".to_string()
+                    } else if mt.contains("HDD") {
+                        "HDD".to_string()
+                    } else {
+                        "UNKNOWN".to_string()
+                    };
+                    (ssd, mtype, d.friendly_name.clone(), d.bus_type.clone())
+                } else {
+                    (false, "UNKNOWN".to_string(), None, None)
+                };
 
                 drives.push(VolumeDriveInfo {
                     drive_letter: format!("{}:", letter),
@@ -968,7 +1172,7 @@ mod windows_native {
     /// Query non-distruttiva dello stato globale TRIM di Windows
     pub fn query_trim_config_native() -> WindowsToolResult<TrimConfigStatus> {
         let start = Instant::now();
-        let cmd = Command::new("fsutil.exe")
+        let cmd = Command::new(system32_exe("fsutil.exe"))
             .args(["behavior", "query", "DisableDeleteNotify"])
             .creation_flags(CREATE_NO_WINDOW)
             .output();
@@ -1186,8 +1390,10 @@ mod windows_native {
             }
         }
 
-        // Verifica dimensione effettiva di C:\hiberfil.sys se esistente
-        let hiber_path = std::path::Path::new("C:\\hiberfil.sys");
+        // Verifica dimensione effettiva di %SystemDrive%\hiberfil.sys se esistente
+        let sys_drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
+        let hiber_path_buf = std::path::PathBuf::from(format!("{}\\hiberfil.sys", sys_drive.trim_end_matches('\\')));
+        let hiber_path = hiber_path_buf.as_path();
         let file_size_gb = if hiber_path.exists() {
             if let Ok(meta) = std::fs::metadata(hiber_path) {
                 Some(meta.len() as f64 / (1024.0 * 1024.0 * 1024.0))
@@ -1227,11 +1433,16 @@ mod windows_native {
     /// Abilita o disabilita l'ibernazione di Windows (powercfg /hibernate on|off) con UAC
     pub fn set_hibernate_enabled_native(enable: bool) -> WindowsToolResult<String> {
         let start = Instant::now();
-        let cmd_str = if enable { "powercfg.exe /hibernate on" } else { "powercfg.exe /hibernate off" };
+        let powercfg = system32_exe("powercfg.exe");
+        let cmd_str = if enable {
+            format!("& '{}' /hibernate on", powercfg.to_string_lossy().replace('\'', "''"))
+        } else {
+            format!("& '{}' /hibernate off", powercfg.to_string_lossy().replace('\'', "''"))
+        };
         let is_admin = is_current_process_elevated();
 
         if is_admin {
-            let output = match Command::new("powercfg.exe")
+            let output = match Command::new(&powercfg)
                 .arg("/hibernate")
                 .arg(if enable { "on" } else { "off" })
                 .creation_flags(CREATE_NO_WINDOW)
@@ -1275,7 +1486,7 @@ mod windows_native {
                 }
             }
         } else {
-            let (status, msg, details, _code) = run_powershell_elevated_uac(cmd_str);
+            let (status, msg, details, _code) = run_powershell_elevated_uac(&cmd_str);
             WindowsToolResult {
                 status,
                 message: msg,
@@ -1290,7 +1501,7 @@ mod windows_native {
     /// Avvia lo strumento nativo di sistema Pulizia Disco di Windows (cleanmgr.exe)
     pub fn open_cleanmgr_native() -> WindowsToolResult<String> {
         let start = Instant::now();
-        match Command::new("cleanmgr.exe").spawn() {
+        match Command::new(system32_exe("cleanmgr.exe")).spawn() {
             Ok(_) => WindowsToolResult {
                 status: "success".to_string(),
                 message: "Strumento Pulizia disco di Windows avviato con successo.".to_string(),
@@ -1315,8 +1526,9 @@ mod windows_native {
         let start = Instant::now();
         let is_admin = is_current_process_elevated();
 
+        let sfc_exe = system32_exe("sfc.exe");
         if is_admin {
-            let output = match Command::new("sfc.exe")
+            let output = match Command::new(&sfc_exe)
                 .arg("/verifyonly")
                 .creation_flags(CREATE_NO_WINDOW)
                 .output()
@@ -1351,7 +1563,8 @@ mod windows_native {
                 requires_elevation: true,
             }
         } else {
-            let (status, msg, details, _code) = run_powershell_elevated_uac("sfc.exe /verifyonly");
+            let sfc_cmd = format!("& '{}' /verifyonly", sfc_exe.to_string_lossy().replace('\'', "''"));
+            let (status, msg, details, _code) = run_powershell_elevated_uac(&sfc_cmd);
             WindowsToolResult {
                 status,
                 message: msg,
@@ -1379,10 +1592,11 @@ mod windows_native {
         }
 
         let is_admin = is_current_process_elevated();
-        let cmd_str = format!("chkdsk.exe {}: /scan", clean_letter);
+        let chkdsk_exe = system32_exe("chkdsk.exe");
+        let cmd_str = format!("& '{}' {}: /scan", chkdsk_exe.to_string_lossy().replace('\'', "''"), clean_letter);
 
         if is_admin {
-            let output = match Command::new("chkdsk.exe")
+            let output = match Command::new(&chkdsk_exe)
                 .args([&format!("{}:", clean_letter), "/scan"])
                 .creation_flags(CREATE_NO_WINDOW)
                 .output()
@@ -1431,15 +1645,27 @@ mod windows_native {
     /// Crea un punto di ripristino di sistema 1-click prima di qualsiasi modifica
     pub fn create_restore_point_native(description: &str) -> WindowsToolResult<String> {
         let start = Instant::now();
-        let desc = if description.trim().is_empty() {
+        let raw_desc = if description.trim().is_empty() {
             "PC Tracker Safety Point"
         } else {
-            description.trim()
+            description
         };
-        let escaped_desc = desc.replace('\'', "''");
+        let desc = match validate_restore_point_description(raw_desc) {
+            Ok(valid) => valid,
+            Err(err) => {
+                return WindowsToolResult {
+                    status: "failed".to_string(),
+                    message: err,
+                    details: None,
+                    data: None,
+                    duration_ms: start.elapsed().as_millis() as u64,
+                    requires_elevation: true,
+                };
+            }
+        };
         let cmd = format!(
             "Checkpoint-Computer -Description '{}' -RestorePointType 'MODIFY_SETTINGS'",
-            escaped_desc
+            desc
         );
         let (status, msg, details, exit_code) = run_powershell_elevated_uac(&cmd);
         WindowsToolResult {
@@ -1450,7 +1676,7 @@ mod windows_native {
                 msg
             },
             details: Some(details),
-            data: if exit_code == 0 { Some(desc.to_string()) } else { None },
+            data: if exit_code == 0 { Some(desc) } else { None },
             duration_ms: start.elapsed().as_millis() as u64,
             requires_elevation: true,
         }
@@ -1692,8 +1918,12 @@ $res | ConvertTo-Json -Compress"#;
     /// Sblocca e attiva lo schema Prestazioni Eccellenti (Ultimate Performance)
     pub fn enable_ultimate_performance_native() -> WindowsToolResult<String> {
         let start = Instant::now();
-        let cmd = "powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61; powercfg /setactive e9a42b02-d5df-448d-aa00-03f14749eb61";
-        let (status, msg, details, exit_code) = run_powershell_elevated_uac(cmd);
+        let powercfg_ps = system32_exe("powercfg.exe").to_string_lossy().replace('\'', "''");
+        let cmd = format!(
+            "& '{}' -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61; & '{}' /setactive e9a42b02-d5df-448d-aa00-03f14749eb61",
+            powercfg_ps, powercfg_ps
+        );
+        let (status, msg, details, exit_code) = run_powershell_elevated_uac(&cmd);
         WindowsToolResult {
             status,
             message: if exit_code == 0 {
@@ -1775,8 +2005,9 @@ foreach ($p in $paths) {
     /// Esegue la pulizia profonda del repository pacchetti Windows WinSxS Component Store
     pub fn clean_component_store_native() -> WindowsToolResult<String> {
         let start = Instant::now();
-        let cmd = "DISM.exe /Online /Cleanup-Image /StartComponentCleanup";
-        let (status, msg, details, exit_code) = run_powershell_elevated_uac(cmd);
+        let dism_ps = system32_exe("DISM.exe").to_string_lossy().replace('\'', "''");
+        let cmd = format!("& '{}' /Online /Cleanup-Image /StartComponentCleanup", dism_ps);
+        let (status, msg, details, exit_code) = run_powershell_elevated_uac(&cmd);
         WindowsToolResult {
             status,
             message: if exit_code == 0 {
@@ -1794,8 +2025,9 @@ foreach ($p in $paths) {
     /// Riavvia il computer direttamente nel firmware BIOS/UEFI
     pub fn reboot_to_uefi_native() -> WindowsToolResult<String> {
         let start = Instant::now();
-        let cmd = "shutdown.exe /r /fw /t 0";
-        let (status, msg, details, exit_code) = run_powershell_elevated_uac(cmd);
+        let shutdown_ps = system32_exe("shutdown.exe").to_string_lossy().replace('\'', "''");
+        let cmd = format!("& '{}' /r /fw /t 0", shutdown_ps);
+        let (status, msg, details, exit_code) = run_powershell_elevated_uac(&cmd);
         WindowsToolResult {
             status,
             message: if exit_code == 0 {
@@ -1817,26 +2049,7 @@ foreach ($p in $paths) {
         match run_powershell_hidden(cmd) {
             Ok(output) => {
                 let stdout = String::from_utf8_lossy(&output.stdout).to_string();
-                let mut updates = Vec::new();
-                for line in stdout.lines() {
-                    let trimmed = line.trim();
-                    if trimmed.is_empty() || trimmed.starts_with("Name") || trimmed.starts_with("Nome") || trimmed.starts_with('-') {
-                        continue;
-                    }
-                    let parts: Vec<&str> = trimmed.split_whitespace().collect();
-                    if parts.len() >= 4 {
-                        let name = parts[0];
-                        let id = parts[1];
-                        let installed = parts[2];
-                        let available = parts[3];
-                        updates.push(WinGetUpdateItem {
-                            name: name.to_string(),
-                            id: id.to_string(),
-                            installed_version: installed.to_string(),
-                            available_version: available.to_string(),
-                        });
-                    }
-                }
+                let updates = parse_winget_upgrade_output(&stdout);
                 WindowsToolResult {
                     status: "success".to_string(),
                     message: format!("Rilevati {} aggiornamenti disponibili con WinGet.", updates.len()),
@@ -1953,10 +2166,7 @@ foreach ($p in $paths) {
     /// Apre l'interfaccia nativa ufficiale "App di avvio" di Windows
     pub fn open_startup_settings_native() -> WindowsToolResult<String> {
         let start = Instant::now();
-        let res = Command::new("cmd.exe")
-            .args(["/c", "start", "ms-settings:startupapps"])
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn();
+        let res = shell_execute_open("ms-settings:startupapps");
 
         match res {
             Ok(_) => WindowsToolResult {
@@ -1984,11 +2194,7 @@ foreach ($p in $paths) {
         let host = target.unwrap_or_else(|| "1.1.1.1".to_string()).trim().to_string();
         let host = if host.is_empty() { "1.1.1.1".to_string() } else { host };
 
-        let is_valid_host = !host.is_empty()
-            && host.len() <= 255
-            && host.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == ':');
-
-        if !is_valid_host {
+        if !is_valid_host(&host) {
             return NetworkDiagnosticsResult {
                 target_host: host,
                 sent_packets: 0,
@@ -2007,7 +2213,7 @@ foreach ($p in $paths) {
         }
 
         let sent_packets = 4;
-        let res = Command::new("ping.exe")
+        let res = Command::new(system32_exe("ping.exe"))
             .args(["-n", &sent_packets.to_string(), "-w", "1000", &host])
             .creation_flags(CREATE_NO_WINDOW)
             .output();
@@ -2067,9 +2273,8 @@ foreach ($p in $paths) {
             KEY_READ,
         ) {
             if let Ok(raw_val) = sm_key.get_raw_value("PendingFileRenameOperations") {
-                if !raw_val.bytes.is_empty() {
-                    let op_count = raw_val.bytes.windows(2).filter(|w| w[0] == 0 && w[1] == 0).count() as u32;
-                    let count = if op_count == 0 { 1 } else { op_count };
+                let count = count_pending_file_rename_operations(&raw_val.bytes);
+                if count > 0 {
                     pending_file_rename_count = count;
                     reboot_sources.push(format!("SessionManager: PendingFileRenameOperations ({} file)", count));
                 }
@@ -2149,21 +2354,18 @@ foreach ($p in $paths) {
     }
 
     #[repr(C)]
-    struct DEVMODEW {
+    pub(crate) struct DEVMODEW {
         dm_device_name: [u16; 32],
         dm_spec_version: u16,
         dm_driver_version: u16,
         dm_size: u16,
         dm_driver_extra: u16,
         dm_fields: u32,
-        dm_orientation: i16,
-        dm_paper_size: i16,
-        dm_paper_length: i16,
-        dm_paper_width: i16,
-        dm_scale: i16,
-        dm_copies: i16,
-        dm_default_source: i16,
-        dm_print_quality: i16,
+        // Display union (exact Win32 layout, offset 76..92)
+        dm_position_x: i32,
+        dm_position_y: i32,
+        pub(crate) dm_display_orientation: u32,
+        dm_display_fixed_output: u32,
         dm_color: i16,
         dm_duplex: i16,
         dm_y_resolution: i16,
@@ -2221,7 +2423,7 @@ foreach ($p in $paths) {
     /// Rileva tutti i monitor attivi con risoluzione, refresh rate corrente, massimo supportato e DPI
     pub fn query_display_diagnostics_native() -> DisplayDiagnosticsSnapshot {
         unsafe {
-            let user32 = LoadLibraryA(b"user32.dll\0".as_ptr() as *const i8);
+            let user32 = load_system_library("user32.dll");
             if user32.is_null() {
                 return DisplayDiagnosticsSnapshot {
                     availability: "error".to_string(),
@@ -2251,7 +2453,7 @@ foreach ($p in $paths) {
                 if p.is_null() { None } else { Some(std::mem::transmute(p)) }
             };
 
-            let shcore = LoadLibraryA(b"shcore.dll\0".as_ptr() as *const i8);
+            let shcore = load_system_library("shcore.dll");
             let fn_get_dpi: Option<GetDpiForMonitorFn> = if !shcore.is_null() {
                 let p = GetProcAddress(shcore, b"GetDpiForMonitor\0".as_ptr() as *const i8);
                 if p.is_null() { None } else { Some(std::mem::transmute(p)) }
@@ -2328,12 +2530,17 @@ foreach ($p in $paths) {
                     0xFFFFFFFF,
                     &mut current_dm,
                 ) != 0 {
-                    let orient_str = match current_dm.dm_orientation {
-                        0 => "landscape",
-                        1 => "portrait",
-                        2 => "landscape_flipped",
-                        3 => "portrait_flipped",
-                        _ => "unknown",
+                    const DM_DISPLAYORIENTATION: u32 = 0x0000_0080;
+                    let orient_str = if (current_dm.dm_fields & DM_DISPLAYORIENTATION) != 0 {
+                        match current_dm.dm_display_orientation {
+                            0 => "landscape",
+                            1 => "portrait",
+                            2 => "landscape_flipped",
+                            3 => "portrait_flipped",
+                            _ => "unknown",
+                        }
+                    } else {
+                        "landscape"
                     };
                     (
                         MonitorResolution {
@@ -2585,9 +2792,9 @@ foreach ($p in $paths) {
 
     fn check_audio_services_status() -> (bool, bool) {
         unsafe {
-            let advapi32 = LoadLibraryA(b"advapi32.dll\0".as_ptr() as *const i8);
+            let advapi32 = load_system_library("advapi32.dll");
             if advapi32.is_null() {
-                return (true, true);
+                return (false, false);
             }
 
             type OpenSCManagerWFn = unsafe extern "system" fn(*const u16, *const u16, u32) -> *mut std::ffi::c_void;
@@ -2602,7 +2809,7 @@ foreach ($p in $paths) {
 
             if p_open_scm.is_null() || p_open_svc.is_null() || p_query_stat.is_null() || p_close.is_null() {
                 FreeLibrary(advapi32);
-                return (true, true);
+                return (false, false);
             }
 
             let fn_open_scm: OpenSCManagerWFn = std::mem::transmute(p_open_scm);
@@ -2613,7 +2820,7 @@ foreach ($p in $paths) {
             let scm = fn_open_scm(std::ptr::null(), std::ptr::null(), 0x0001); // SC_MANAGER_CONNECT
             if scm.is_null() {
                 FreeLibrary(advapi32);
-                return (true, true);
+                return (false, false);
             }
 
             let check_svc = |name: &str| -> bool {
@@ -2648,10 +2855,7 @@ foreach ($p in $paths) {
     /// Apre l'interfaccia nativa ufficiale "Impostazioni schermo avanzate" di Windows
     pub fn open_display_settings_native() -> WindowsToolResult<String> {
         let start = Instant::now();
-        let res = Command::new("cmd.exe")
-            .args(["/c", "start", "ms-settings:display-advanced"])
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn();
+        let res = shell_execute_open("ms-settings:display-advanced");
 
         match res {
             Ok(_) => WindowsToolResult {
@@ -2676,10 +2880,7 @@ foreach ($p in $paths) {
     /// Apre l'interfaccia nativa ufficiale "Impostazioni audio" di Windows
     pub fn open_sound_settings_native() -> WindowsToolResult<String> {
         let start = Instant::now();
-        let res = Command::new("cmd.exe")
-            .args(["/c", "start", "ms-settings:sound"])
-            .creation_flags(CREATE_NO_WINDOW)
-            .spawn();
+        let res = shell_execute_open("ms-settings:sound");
 
         match res {
             Ok(_) => WindowsToolResult {
@@ -2770,61 +2971,76 @@ foreach ($p in $paths) {
         let mut gateway = None;
         let dhcp_enabled = true;
 
-        // 1. Interrogazione FFI Win32 IP Helper (iphlpapi.dll -> GetAdaptersAddresses)
+        // 1. Interrogazione FFI Win32 IP Helper (iphlpapi.dll -> GetAdaptersAddresses, 8-byte aligned buffer + bounds checks)
         unsafe {
-            let iphlpapi = LoadLibraryA(b"iphlpapi.dll\0".as_ptr() as *const i8);
+            let iphlpapi = load_system_library("iphlpapi.dll");
             if !iphlpapi.is_null() {
                 let p_get_adapters = GetProcAddress(iphlpapi, b"GetAdaptersAddresses\0".as_ptr() as *const i8);
                 if !p_get_adapters.is_null() {
+                    const MAX_ADAPTER_BUF_BYTES: usize = 4 * 1024 * 1024;
                     let fn_get_adapters: GetAdaptersAddressesFn = std::mem::transmute(p_get_adapters);
                     let mut buf_len: u32 = 16384;
-                    let mut buffer: Vec<u8> = vec![0u8; buf_len as usize];
+                    let mut buffer_u64: Vec<u64> = vec![0u64; (buf_len as usize + 7) / 8];
 
                     let mut ret = fn_get_adapters(
                         0, // AF_UNSPEC
                         0x0080 | 0x0010, // GAA_FLAG_INCLUDE_GATEWAYS | GAA_FLAG_INCLUDE_ALL_INTERFACES
                         std::ptr::null_mut(),
-                        buffer.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH,
+                        buffer_u64.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH,
                         &mut buf_len,
                     );
 
-                    if ret == 111 { // ERROR_BUFFER_OVERFLOW
-                        buffer = vec![0u8; buf_len as usize];
+                    if ret == 111 && (buf_len as usize) <= MAX_ADAPTER_BUF_BYTES { // ERROR_BUFFER_OVERFLOW
+                        buffer_u64 = vec![0u64; (buf_len as usize + 7) / 8];
+                        buf_len = (buffer_u64.len() * std::mem::size_of::<u64>()) as u32;
                         ret = fn_get_adapters(
                             0,
                             0x0080 | 0x0010,
                             std::ptr::null_mut(),
-                            buffer.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH,
+                            buffer_u64.as_mut_ptr() as *mut IP_ADAPTER_ADDRESSES_LH,
                             &mut buf_len,
                         );
                     }
 
-                    if ret == 0 { // NO_ERROR
-                        let mut curr = buffer.as_ptr() as *const IP_ADAPTER_ADDRESSES_LH;
-                        while !curr.is_null() {
+                    let total_bytes = buffer_u64.len() * std::mem::size_of::<u64>();
+                    let min_struct = std::mem::size_of::<IP_ADAPTER_ADDRESSES_LH>();
+                    if ret == 0 && total_bytes >= min_struct { // NO_ERROR
+                        let base = buffer_u64.as_ptr() as usize;
+                        let end = base + total_bytes;
+                        let mut curr = base as *const IP_ADAPTER_ADDRESSES_LH;
+                        let mut guard_steps = 0usize;
+                        while !curr.is_null() && guard_steps < 512 {
+                            guard_steps += 1;
+                            let addr = curr as usize;
+                            if addr < base || addr + min_struct > end || addr % std::mem::align_of::<IP_ADAPTER_ADDRESSES_LH>() != 0 {
+                                break;
+                            }
                             let item = &*curr;
                             // Filtriamo interfacce fisiche Ethernet (6) o Wi-Fi (71)
                             if (item.if_type == 6 || item.if_type == 71) && item.oper_status == 1 {
-                                // Nome amichevole
-                                if !item.friendly_name.is_null() {
-                                    let mut len = 0;
-                                    while *item.friendly_name.add(len) != 0 { len += 1; }
-                                    let slice = std::slice::from_raw_parts(item.friendly_name, len);
-                                    let f_name = String::from_utf16_lossy(slice);
-                                    if !f_name.trim().is_empty() {
-                                        adapter_name = f_name.trim().to_string();
+                                let read_bounded_wstr = |ptr: *const u16| -> Option<String> {
+                                    let p = ptr as usize;
+                                    if ptr.is_null() || p < base || p >= end || p % std::mem::align_of::<u16>() != 0 {
+                                        return None;
                                     }
+                                    let max_u16 = (end - p) / std::mem::size_of::<u16>();
+                                    let mut len = 0usize;
+                                    while len < max_u16 && *ptr.add(len) != 0 {
+                                        len += 1;
+                                    }
+                                    let slice = std::slice::from_raw_parts(ptr, len);
+                                    let s = String::from_utf16_lossy(slice).trim().to_string();
+                                    if s.is_empty() { None } else { Some(s) }
+                                };
+
+                                // Nome amichevole
+                                if let Some(f_name) = read_bounded_wstr(item.friendly_name) {
+                                    adapter_name = f_name;
                                 }
 
                                 // Descrizione hardware
-                                if !item.description.is_null() {
-                                    let mut len = 0;
-                                    while *item.description.add(len) != 0 { len += 1; }
-                                    let slice = std::slice::from_raw_parts(item.description, len);
-                                    let desc = String::from_utf16_lossy(slice);
-                                    if !desc.trim().is_empty() {
-                                        description = desc.trim().to_string();
-                                    }
+                                if let Some(desc) = read_bounded_wstr(item.description) {
+                                    description = desc;
                                 }
 
                                 adapter_type = if item.if_type == 71 { "wifi".to_string() } else { "ethernet".to_string() };
@@ -2855,14 +3071,9 @@ foreach ($p in $paths) {
 
         // 2. Integrazione con Get-NetAdapter -Physical per convalida link speed nominale/negoziato
         if link_speed_mbps == 0 || adapter_name.is_empty() {
-            let res = Command::new("powershell.exe")
-                .args([
-                    "-NoProfile",
-                    "-Command",
-                    "Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | Select-Object -First 1 Name, InterfaceDescription, MediaType, LinkSpeed, MacAddress | ConvertTo-Json",
-                ])
-                .creation_flags(CREATE_NO_WINDOW)
-                .output();
+            let res = run_powershell_hidden(
+                "Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | Select-Object -First 1 Name, InterfaceDescription, MediaType, LinkSpeed, MacAddress | ConvertTo-Json",
+            );
 
             if let Ok(output) = res {
                 let json_str = String::from_utf8_lossy(&output.stdout);
@@ -2896,7 +3107,7 @@ foreach ($p in $paths) {
         }
 
         // 3. Estrazione IPv4 e Gateway da ipconfig
-        let ipcfg_res = Command::new("ipconfig.exe")
+        let ipcfg_res = Command::new(system32_exe("ipconfig.exe"))
             .creation_flags(CREATE_NO_WINDOW)
             .output();
 
@@ -2966,32 +3177,10 @@ foreach ($p in $paths) {
         }
     }
 
-    /// Interroga Windows Native Wifi API (wlanapi.dll) e netsh wlan per rilevare SSID connesso,
+    /// Interroga `netsh wlan show interfaces` per rilevare SSID connesso,
     /// qualità del segnale in percentuale, RSSI, banda e standard Wi-Fi (Wi-Fi 6/6E/7).
     pub fn query_wifi_signal_metrics_native() -> WifiSignalSnapshot {
-        unsafe {
-            let wlanapi = LoadLibraryA(b"wlanapi.dll\0".as_ptr() as *const i8);
-            if !wlanapi.is_null() {
-                type WlanOpenHandleFn = unsafe extern "system" fn(u32, *mut std::ffi::c_void, *mut u32, *mut *mut std::ffi::c_void) -> u32;
-                type WlanCloseHandleFn = unsafe extern "system" fn(*mut std::ffi::c_void, *mut std::ffi::c_void) -> u32;
-
-                let p_open = GetProcAddress(wlanapi, b"WlanOpenHandle\0".as_ptr() as *const i8);
-                let p_close = GetProcAddress(wlanapi, b"WlanCloseHandle\0".as_ptr() as *const i8);
-
-                if !p_open.is_null() && !p_close.is_null() {
-                    let fn_open: WlanOpenHandleFn = std::mem::transmute(p_open);
-                    let fn_close: WlanCloseHandleFn = std::mem::transmute(p_close);
-                    let mut negotiated_ver = 0u32;
-                    let mut client_h = std::ptr::null_mut();
-                    if fn_open(2, std::ptr::null_mut(), &mut negotiated_ver, &mut client_h) == 0 {
-                        fn_close(client_h, std::ptr::null_mut());
-                    }
-                }
-                FreeLibrary(wlanapi);
-            }
-        }
-
-        let res = Command::new("netsh.exe")
+        let res = Command::new(system32_exe("netsh.exe"))
             .args(["wlan", "show", "interfaces"])
             .creation_flags(CREATE_NO_WINDOW)
             .output();
@@ -3024,7 +3213,9 @@ foreach ($p in $paths) {
 pub async fn check_system_elevation() -> Result<bool, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::is_current_process_elevated())
+        tauri::async_runtime::spawn_blocking(windows_native::is_current_process_elevated)
+            .await
+            .map_err(|e| format!("Elevation check failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3036,7 +3227,9 @@ pub async fn check_system_elevation() -> Result<bool, String> {
 pub async fn scan_storage_volumes() -> Result<WindowsToolResult<Vec<VolumeDriveInfo>>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::scan_storage_volumes_native())
+        tauri::async_runtime::spawn_blocking(windows_native::scan_storage_volumes_native)
+            .await
+            .map_err(|e| format!("Storage scan task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3055,7 +3248,9 @@ pub async fn scan_storage_volumes() -> Result<WindowsToolResult<Vec<VolumeDriveI
 pub async fn query_trim_config() -> Result<WindowsToolResult<TrimConfigStatus>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::query_trim_config_native())
+        tauri::async_runtime::spawn_blocking(windows_native::query_trim_config_native)
+            .await
+            .map_err(|e| format!("TRIM config task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3074,7 +3269,9 @@ pub async fn query_trim_config() -> Result<WindowsToolResult<TrimConfigStatus>, 
 pub async fn run_ssd_trim(drive_letter: String) -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::run_ssd_trim_native(&drive_letter))
+        tauri::async_runtime::spawn_blocking(move || windows_native::run_ssd_trim_native(&drive_letter))
+            .await
+            .map_err(|e| format!("SSD TRIM task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3093,7 +3290,9 @@ pub async fn run_ssd_trim(drive_letter: String) -> Result<WindowsToolResult<Stri
 pub async fn query_recycle_bin() -> Result<WindowsToolResult<RecycleBinInfo>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::query_recycle_bin_native())
+        tauri::async_runtime::spawn_blocking(windows_native::query_recycle_bin_native)
+            .await
+            .map_err(|e| format!("Recycle bin query task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3112,7 +3311,9 @@ pub async fn query_recycle_bin() -> Result<WindowsToolResult<RecycleBinInfo>, St
 pub async fn empty_recycle_bin(drive_letter: Option<String>) -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::empty_recycle_bin_native(drive_letter))
+        tauri::async_runtime::spawn_blocking(move || windows_native::empty_recycle_bin_native(drive_letter))
+            .await
+            .map_err(|e| format!("Empty recycle bin task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3131,7 +3332,9 @@ pub async fn empty_recycle_bin(drive_letter: Option<String>) -> Result<WindowsTo
 pub async fn get_hibernate_status() -> Result<WindowsToolResult<HibernateStatus>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::get_hibernate_status_native())
+        tauri::async_runtime::spawn_blocking(windows_native::get_hibernate_status_native)
+            .await
+            .map_err(|e| format!("Hibernate status task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3150,7 +3353,9 @@ pub async fn get_hibernate_status() -> Result<WindowsToolResult<HibernateStatus>
 pub async fn set_hibernate_enabled(enabled: bool) -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::set_hibernate_enabled_native(enabled))
+        tauri::async_runtime::spawn_blocking(move || windows_native::set_hibernate_enabled_native(enabled))
+            .await
+            .map_err(|e| format!("Hibernate toggle task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3169,7 +3374,9 @@ pub async fn set_hibernate_enabled(enabled: bool) -> Result<WindowsToolResult<St
 pub async fn open_disk_cleanup() -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::open_cleanmgr_native())
+        tauri::async_runtime::spawn_blocking(windows_native::open_cleanmgr_native)
+            .await
+            .map_err(|e| format!("Disk cleanup launch failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3188,7 +3395,9 @@ pub async fn open_disk_cleanup() -> Result<WindowsToolResult<String>, String> {
 pub async fn verify_system_files() -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::verify_system_files_native())
+        tauri::async_runtime::spawn_blocking(windows_native::verify_system_files_native)
+            .await
+            .map_err(|e| format!("SFC verify task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3207,7 +3416,9 @@ pub async fn verify_system_files() -> Result<WindowsToolResult<String>, String> 
 pub async fn check_disk_readonly(drive_letter: String) -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::check_disk_readonly_native(&drive_letter))
+        tauri::async_runtime::spawn_blocking(move || windows_native::check_disk_readonly_native(&drive_letter))
+            .await
+            .map_err(|e| format!("CHKDSK scan task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3226,7 +3437,11 @@ pub async fn check_disk_readonly(drive_letter: String) -> Result<WindowsToolResu
 pub async fn create_restore_point(description: Option<String>) -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::create_restore_point_native(&description.unwrap_or_default()))
+        tauri::async_runtime::spawn_blocking(move || {
+            windows_native::create_restore_point_native(&description.unwrap_or_default())
+        })
+        .await
+        .map_err(|e| format!("Restore point task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3245,7 +3460,9 @@ pub async fn create_restore_point(description: Option<String>) -> Result<Windows
 pub async fn query_security_audit() -> Result<WindowsToolResult<SecurityAuditData>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::query_security_audit_native())
+        tauri::async_runtime::spawn_blocking(windows_native::query_security_audit_native)
+            .await
+            .map_err(|e| format!("Security audit task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3264,7 +3481,11 @@ pub async fn query_security_audit() -> Result<WindowsToolResult<SecurityAuditDat
 pub async fn get_storage_smart_health(elevate: Option<bool>) -> Result<WindowsToolResult<Vec<DiskSmartHealth>>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::get_storage_smart_health_native(elevate.unwrap_or(false)))
+        tauri::async_runtime::spawn_blocking(move || {
+            windows_native::get_storage_smart_health_native(elevate.unwrap_or(false))
+        })
+        .await
+        .map_err(|e| format!("SMART health task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3283,7 +3504,9 @@ pub async fn get_storage_smart_health(elevate: Option<bool>) -> Result<WindowsTo
 pub async fn enable_ultimate_performance() -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::enable_ultimate_performance_native())
+        tauri::async_runtime::spawn_blocking(windows_native::enable_ultimate_performance_native)
+            .await
+            .map_err(|e| format!("Ultimate performance task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3302,7 +3525,9 @@ pub async fn enable_ultimate_performance() -> Result<WindowsToolResult<String>, 
 pub async fn clean_gpu_shader_cache() -> Result<WindowsToolResult<ShaderCacheCleanResult>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::clean_gpu_shader_cache_native())
+        tauri::async_runtime::spawn_blocking(windows_native::clean_gpu_shader_cache_native)
+            .await
+            .map_err(|e| format!("Shader cache cleanup task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3321,7 +3546,9 @@ pub async fn clean_gpu_shader_cache() -> Result<WindowsToolResult<ShaderCacheCle
 pub async fn clean_component_store() -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::clean_component_store_native())
+        tauri::async_runtime::spawn_blocking(windows_native::clean_component_store_native)
+            .await
+            .map_err(|e| format!("WinSxS cleanup task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3340,7 +3567,9 @@ pub async fn clean_component_store() -> Result<WindowsToolResult<String>, String
 pub async fn reboot_to_uefi() -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::reboot_to_uefi_native())
+        tauri::async_runtime::spawn_blocking(windows_native::reboot_to_uefi_native)
+            .await
+            .map_err(|e| format!("Reboot to UEFI task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3359,7 +3588,9 @@ pub async fn reboot_to_uefi() -> Result<WindowsToolResult<String>, String> {
 pub async fn check_winget_updates() -> Result<WindowsToolResult<Vec<WinGetUpdateItem>>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::check_winget_updates_native())
+        tauri::async_runtime::spawn_blocking(windows_native::check_winget_updates_native)
+            .await
+            .map_err(|e| format!("WinGet check task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3378,7 +3609,9 @@ pub async fn check_winget_updates() -> Result<WindowsToolResult<Vec<WinGetUpdate
 pub async fn query_startup_apps() -> Result<StartupAppsSnapshot, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::query_startup_apps_native())
+        tauri::async_runtime::spawn_blocking(windows_native::query_startup_apps_native)
+            .await
+            .map_err(|e| format!("Startup apps query failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3390,7 +3623,9 @@ pub async fn query_startup_apps() -> Result<StartupAppsSnapshot, String> {
 pub async fn open_startup_settings() -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::open_startup_settings_native())
+        tauri::async_runtime::spawn_blocking(windows_native::open_startup_settings_native)
+            .await
+            .map_err(|e| format!("Open startup settings failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3409,7 +3644,9 @@ pub async fn open_startup_settings() -> Result<WindowsToolResult<String>, String
 pub async fn run_network_diagnostics(target: Option<String>) -> Result<NetworkDiagnosticsResult, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::run_network_diagnostics_native(target))
+        tauri::async_runtime::spawn_blocking(move || windows_native::run_network_diagnostics_native(target))
+            .await
+            .map_err(|e| format!("Network diagnostics task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3422,7 +3659,9 @@ pub async fn run_network_diagnostics(target: Option<String>) -> Result<NetworkDi
 pub async fn query_windows_update_status() -> Result<WindowsUpdateStatus, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::query_windows_update_status_native())
+        tauri::async_runtime::spawn_blocking(windows_native::query_windows_update_status_native)
+            .await
+            .map_err(|e| format!("Windows Update status query failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3461,7 +3700,9 @@ pub fn query_windows_update_status_mock() -> WindowsUpdateStatus {
 pub async fn query_display_diagnostics() -> Result<DisplayDiagnosticsSnapshot, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::query_display_diagnostics_native())
+        tauri::async_runtime::spawn_blocking(windows_native::query_display_diagnostics_native)
+            .await
+            .map_err(|e| format!("Display diagnostics task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3473,7 +3714,9 @@ pub async fn query_display_diagnostics() -> Result<DisplayDiagnosticsSnapshot, S
 pub async fn detect_audio_glitches_or_status() -> Result<AudioDiagnosticsSnapshot, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::detect_audio_glitches_or_status_native())
+        tauri::async_runtime::spawn_blocking(windows_native::detect_audio_glitches_or_status_native)
+            .await
+            .map_err(|e| format!("Audio diagnostics task failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3485,7 +3728,9 @@ pub async fn detect_audio_glitches_or_status() -> Result<AudioDiagnosticsSnapsho
 pub async fn open_display_settings() -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::open_display_settings_native())
+        tauri::async_runtime::spawn_blocking(windows_native::open_display_settings_native)
+            .await
+            .map_err(|e| format!("Open display settings failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3504,7 +3749,9 @@ pub async fn open_display_settings() -> Result<WindowsToolResult<String>, String
 pub async fn open_sound_settings() -> Result<WindowsToolResult<String>, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::open_sound_settings_native())
+        tauri::async_runtime::spawn_blocking(windows_native::open_sound_settings_native)
+            .await
+            .map_err(|e| format!("Open sound settings failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3524,22 +3771,8 @@ pub fn query_display_diagnostics_mock() -> DisplayDiagnosticsSnapshot {
     DisplayDiagnosticsSnapshot {
         availability: "unsupported".to_string(),
         source: "unsupported_os".to_string(),
-        total_monitors: 1,
-        monitors: vec![MonitorInfo {
-            id: "MOCK_DISPLAY".to_string(),
-            monitor_name: "Generic Display".to_string(),
-            adapter_name: "Mock Adapter".to_string(),
-            current_resolution: MonitorResolution { width: 1920, height: 1080 },
-            current_refresh_rate: 60,
-            max_supported_refresh_rate: 60,
-            supported_refresh_rates: vec![60],
-            bits_per_pixel: 32,
-            orientation: "landscape".to_string(),
-            is_primary: true,
-            virtual_bounds: MonitorVirtualBounds { x: 0, y: 0, width: 1920, height: 1080 },
-            dpi_scale_percent: 100,
-            is_refresh_rate_limited: false,
-        }],
+        total_monitors: 0,
+        monitors: vec![],
         has_high_refresh_rate_mismatch: false,
         has_mixed_refresh_rates: false,
         error_details: Some("Disponibile solo su Windows.".to_string()),
@@ -3551,16 +3784,16 @@ pub fn detect_audio_glitches_or_status_mock() -> AudioDiagnosticsSnapshot {
     AudioDiagnosticsSnapshot {
         availability: "unsupported".to_string(),
         source: "unsupported_os".to_string(),
-        default_device_name: Some("Altoparlanti (Mock)".to_string()),
-        default_sample_rate_hz: Some(48000),
-        default_bit_depth: Some(24),
-        default_channels: Some(2),
+        default_device_name: None,
+        default_sample_rate_hz: None,
+        default_bit_depth: None,
+        default_channels: None,
         devices: vec![],
-        audio_service_running: true,
-        audio_endpoint_builder_running: true,
-        engine_status: "optimal".to_string(),
+        audio_service_running: false,
+        audio_endpoint_builder_running: false,
+        engine_status: "unsupported".to_string(),
         glitch_or_issue_detected: false,
-        issue_summary: Some("Mock audio status".to_string()),
+        issue_summary: None,
         error_details: Some("Disponibile solo su Windows.".to_string()),
     }
 }
@@ -3569,7 +3802,9 @@ pub fn detect_audio_glitches_or_status_mock() -> AudioDiagnosticsSnapshot {
 pub async fn query_network_adapter_details() -> Result<NetworkAdapterSnapshot, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::query_network_adapter_details_native())
+        tauri::async_runtime::spawn_blocking(windows_native::query_network_adapter_details_native)
+            .await
+            .map_err(|e| format!("Network adapter query failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3581,7 +3816,9 @@ pub async fn query_network_adapter_details() -> Result<NetworkAdapterSnapshot, S
 pub async fn query_wifi_signal_metrics() -> Result<WifiSignalSnapshot, String> {
     #[cfg(target_os = "windows")]
     {
-        Ok(windows_native::query_wifi_signal_metrics_native())
+        tauri::async_runtime::spawn_blocking(windows_native::query_wifi_signal_metrics_native)
+            .await
+            .map_err(|e| format!("Wi-Fi metrics query failed: {}", e))
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -3592,38 +3829,38 @@ pub async fn query_wifi_signal_metrics() -> Result<WifiSignalSnapshot, String> {
 #[cfg(not(target_os = "windows"))]
 pub fn query_network_adapter_details_mock() -> NetworkAdapterSnapshot {
     NetworkAdapterSnapshot {
-        availability: "available".to_string(),
-        source: "mock_network_adapter".to_string(),
-        adapter_name: "Ethernet".to_string(),
-        description: "Realtek PCIe 2.5GbE Family Controller".to_string(),
-        adapter_type: "ethernet".to_string(),
-        status: "connected".to_string(),
-        link_speed_mbps: 1000,
-        max_speed_mbps: Some(2500),
+        availability: "unsupported".to_string(),
+        source: "unsupported_os".to_string(),
+        adapter_name: String::new(),
+        description: String::new(),
+        adapter_type: "unknown".to_string(),
+        status: "unsupported".to_string(),
+        link_speed_mbps: 0,
+        max_speed_mbps: None,
         is_link_speed_downgraded: false,
-        ipv4: Some("192.168.1.100".to_string()),
-        ipv6: Some("fe80::1".to_string()),
-        gateway: Some("192.168.1.1".to_string()),
-        mac_address: Some("00:1A:2B:3C:4D:5E".to_string()),
-        dhcp_enabled: true,
-        error_details: None,
+        ipv4: None,
+        ipv6: None,
+        gateway: None,
+        mac_address: None,
+        dhcp_enabled: false,
+        error_details: Some("Disponibile solo su Windows.".to_string()),
     }
 }
 
 #[cfg(not(target_os = "windows"))]
 pub fn query_wifi_signal_metrics_mock() -> WifiSignalSnapshot {
     WifiSignalSnapshot {
-        availability: "available".to_string(),
-        source: "mock_wifi_signal".to_string(),
-        is_connected: true,
-        ssid: Some("HomeNetwork_5G".to_string()),
-        bssid: Some("AA:BB:CC:DD:EE:FF".to_string()),
-        signal_quality_percent: 88,
-        rssi_dbm: -56,
-        band: "5GHz".to_string(),
-        standard: "Wi-Fi 6".to_string(),
-        channel: Some(36),
-        error_details: None,
+        availability: "unsupported".to_string(),
+        source: "unsupported_os".to_string(),
+        is_connected: false,
+        ssid: None,
+        bssid: None,
+        signal_quality_percent: 0,
+        rssi_dbm: -100,
+        band: "unknown".to_string(),
+        standard: "unknown".to_string(),
+        channel: None,
+        error_details: Some("Disponibile solo su Windows.".to_string()),
     }
 }
 
@@ -3684,9 +3921,9 @@ mod tests {
 
     #[test]
     fn test_estimate_startup_impact_classifications() {
-        assert_eq!(estimate_startup_impact("Discord", "C:\\Users\\Peppe\\AppData\\Local\\Discord\\app.exe"), "high");
+        assert_eq!(estimate_startup_impact("Discord", "C:\\Users\\Demo\\AppData\\Local\\Discord\\app.exe"), "high");
         assert_eq!(estimate_startup_impact("Steam", "\"C:\\Program Files (x86)\\Steam\\steam.exe\" -silent"), "high");
-        assert_eq!(estimate_startup_impact("Spotify", "C:\\Users\\Peppe\\AppData\\Roaming\\Spotify\\Spotify.exe"), "high");
+        assert_eq!(estimate_startup_impact("Spotify", "C:\\Users\\Demo\\AppData\\Roaming\\Spotify\\Spotify.exe"), "high");
         assert_eq!(estimate_startup_impact("Realtek HD Audio", "C:\\Program Files\\Realtek\\Audio\\RtkNGUI64.exe -s"), "low");
         assert_eq!(estimate_startup_impact("Logitech G HUB", "lghub_tray.exe --background"), "low");
         assert_eq!(estimate_startup_impact("GenericApp", "C:\\Tools\\app.exe"), "medium");
@@ -3705,6 +3942,62 @@ mod tests {
 
         let line_timeout = "Richiesta scaduta.";
         assert_eq!(parse_ping_time_line(line_timeout), None);
+    }
+
+    #[test]
+    fn test_is_valid_host_rejects_flags_and_accepts_ip_or_rfc1123() {
+        assert!(is_valid_host("1.1.1.1"));
+        assert!(is_valid_host("::1"));
+        assert!(is_valid_host("2001:4860:4860::8888"));
+        assert!(is_valid_host("example.com"));
+        assert!(is_valid_host("sub-1.example-host.local"));
+        assert!(!is_valid_host("-t"));
+        assert!(!is_valid_host("--help"));
+        assert!(!is_valid_host("-bad.example.com"));
+        assert!(!is_valid_host("bad-.example.com"));
+        assert!(!is_valid_host("1.1.1.1 -t"));
+        assert!(!is_valid_host(""));
+        assert!(!is_valid_host("foo:bar"));
+    }
+
+    #[test]
+    fn test_parse_winget_upgrade_output_with_spaces_and_footer() {
+        let sample = "\
+-
+Name                             Id                         Version    Available  Source
+-----------------------------------------------------------------------------------------
+Microsoft Visual Studio Code     Microsoft.VisualStudioCode 1.90.0     1.91.1     winget
+7-Zip 24.06 (x64)                7zip.7zip                  24.06      24.07      winget
+2 upgrades available.
+";
+        let items = parse_winget_upgrade_output(sample);
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0].name, "Microsoft Visual Studio Code");
+        assert_eq!(items[0].id, "Microsoft.VisualStudioCode");
+        assert_eq!(items[0].installed_version, "1.90.0");
+        assert_eq!(items[0].available_version, "1.91.1");
+        assert_eq!(items[1].name, "7-Zip 24.06 (x64)");
+    }
+
+    #[test]
+    fn test_count_pending_file_rename_operations_utf16le() {
+        let mut bytes = Vec::new();
+        for s in ["\\??\\C:\\a.tmp", "\\??\\C:\\a.dll", "\\??\\C:\\b.tmp", ""] {
+            for u in s.encode_utf16() {
+                bytes.extend_from_slice(&u.to_le_bytes());
+            }
+            bytes.extend_from_slice(&0u16.to_le_bytes());
+        }
+        bytes.extend_from_slice(&0u16.to_le_bytes());
+        assert_eq!(count_pending_file_rename_operations(&bytes), 2);
+        assert_eq!(count_pending_file_rename_operations(&[]), 0);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn test_devmodew_display_orientation_layout() {
+        assert_eq!(std::mem::offset_of!(windows_native::DEVMODEW, dm_display_orientation), 84);
+        assert_eq!(std::mem::size_of::<windows_native::DEVMODEW>(), 220);
     }
 
     #[test]

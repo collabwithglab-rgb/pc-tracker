@@ -301,6 +301,18 @@ export const LiveMcpBridgeTab: React.FC<LiveMcpBridgeTabProps> = ({
                       </span>
                     </div>
                     <span className="ai-mcp-action-reason">{act.reason}</span>
+                    {act.description && (
+                      <span className="ai-diff-sub">
+                        {t('ai_mcp_action_description_label', { description: act.description })}
+                      </span>
+                    )}
+                    {typeof act.enabled === 'boolean' && (
+                      <span className="ai-diff-sub">
+                        {act.enabled
+                          ? t('ai_mcp_action_target_state_on')
+                          : t('ai_mcp_action_target_state_off')}
+                      </span>
+                    )}
                     <span className="ai-diff-sub">{act.receivedAt}</span>
                   </div>
 

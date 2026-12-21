@@ -1,3 +1,4 @@
+pub mod win32_util;
 pub mod hardware;
 pub mod windows_tools;
 pub mod monitoring;
@@ -22,7 +23,7 @@ pub fn run() {
       state.core.set_event_sink(std::sync::Arc::new(move |event_name, payload| {
         let _ = app_handle.emit(event_name, payload);
       }));
-      let _ = mcp_bridge::start_bridge_server(&state.core);
+      // Bridge startup is controlled by IndexedDB settings.mcpBridgeEnabled via AppShell.
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![

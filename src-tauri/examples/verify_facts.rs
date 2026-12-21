@@ -3,7 +3,7 @@ use pc_tracker_lib::diagnostics::*;
 fn main() {
     println!("=== RUNTIME WINDOWS VERIFICATION (TRANCHE 7A) ===");
 
-    let snapshot = get_system_diagnostics_snapshot();
+    let snapshot = get_system_diagnostics_snapshot_native();
 
     println!("Snapshot Timestamp: {}", snapshot.timestamp);
     println!("Overall Status: {}", snapshot.status);
@@ -367,47 +367,55 @@ fn main() {
     }
 
     println!("\n--- 7. WINDOWS SERVICES NATIVE FACTS (TRANCHE 8B) ---");
-    let (services_snap, srv_timings) = pc_tracker_lib::diagnostics::windows_impl::query_windows_services_measured();
-    println!("Availability: {}", services_snap.availability);
-    println!("Source: {}", services_snap.source);
-    println!("Scanned At: {}", services_snap.scanned_at);
-    println!("Catalog Count: {}", services_snap.catalog_count);
-    println!("Services Returned: {}", services_snap.services.len());
+    #[cfg(target_os = "windows")]
+    {
+        let (services_snap, srv_timings) = pc_tracker_lib::diagnostics::windows_impl::query_windows_services_measured();
+        println!("Availability: {}", services_snap.availability);
+        println!("Source: {}", services_snap.source);
+        println!("Scanned At: {}", services_snap.scanned_at);
+        println!("Catalog Count: {}", services_snap.catalog_count);
+        println!("Services Returned: {}", services_snap.services.len());
 
-    println!("\n{:<18} | {:<36} | {:<14} | {:<10} | {:<12} | {:<8} | {:<6} | {:<8}",
-        "SERVICE NAME", "DISPLAY NAME", "MODEL", "STATE", "START TYPE", "EXIT", "SPEC", "PID");
-    println!("{}", "-".repeat(128));
+        println!("\n{:<18} | {:<36} | {:<14} | {:<10} | {:<12} | {:<8} | {:<6} | {:<8}",
+            "SERVICE NAME", "DISPLAY NAME", "MODEL", "STATE", "START TYPE", "EXIT", "SPEC", "PID");
+        println!("{}", "-".repeat(128));
 
-    for srv in services_snap.services.iter() {
-        let pid_str = match srv.process_id {
-            Some(pid) => pid.to_string(),
-            None => "-".to_string(),
-        };
-        let spec_str = match srv.service_specific_exit_code {
-            Some(code) => code.to_string(),
-            None => "-".to_string(),
-        };
-        println!("{:<18} | {:<36} | {:<14} | {:<10} | {:<12} | {:<8} | {:<6} | {:<8}",
-            srv.service_name,
-            if srv.display_name.len() > 36 { &srv.display_name[..36] } else { &srv.display_name },
-            srv.operational_model,
-            srv.current_state,
-            srv.start_type,
-            srv.win32_exit_code,
-            spec_str,
-            pid_str
-        );
+        for srv in services_snap.services.iter() {
+            let pid_str = match srv.process_id {
+                Some(pid) => pid.to_string(),
+                None => "-".to_string(),
+            };
+            let spec_str = match srv.service_specific_exit_code {
+                Some(code) => code.to_string(),
+                None => "-".to_string(),
+            };
+            let display_trunc: String = srv.display_name.chars().take(36).collect();
+            println!("{:<18} | {:<36} | {:<14} | {:<10} | {:<12} | {:<8} | {:<6} | {:<8}",
+                srv.service_name,
+                display_trunc,
+                srv.operational_model,
+                srv.current_state,
+                srv.start_type,
+                srv.win32_exit_code,
+                spec_str,
+                pid_str
+            );
+        }
+
+        println!("\n--- 8. TIMINGS & BENCHMARK PRESTAZIONALE (TRANCHE 8B) ---");
+        println!("  Target:   < 20.00 ms (20000 µs)");
+        println!("  Estimate: ~1.00 - 3.00 ms (SCM query)");
+        println!("  Measured:");
+        println!("    - OpenSCManager Duration:        {:.3} ms ({} µs)", srv_timings.open_scm_duration_us as f64 / 1000.0, srv_timings.open_scm_duration_us);
+        println!("    - Query 6 Services Duration:     {:.3} ms ({} µs)", srv_timings.query_services_duration_us as f64 / 1000.0, srv_timings.query_services_duration_us);
+        println!("    - Total SCM Provider Duration:   {:.3} ms ({} µs)", srv_timings.total_duration_us as f64 / 1000.0, srv_timings.total_duration_us);
+        println!("    - Catalog Count:                 {}", services_snap.catalog_count);
+        println!("    - Services Queried:              {}", services_snap.services.len());
     }
-
-    println!("\n--- 8. TIMINGS & BENCHMARK PRESTAZIONALE (TRANCHE 8B) ---");
-    println!("  Target:   < 20.00 ms (20000 µs)");
-    println!("  Estimate: ~1.00 - 3.00 ms (SCM query)");
-    println!("  Measured:");
-    println!("    - OpenSCManager Duration:        {:.3} ms ({} µs)", srv_timings.open_scm_duration_us as f64 / 1000.0, srv_timings.open_scm_duration_us);
-    println!("    - Query 6 Services Duration:     {:.3} ms ({} µs)", srv_timings.query_services_duration_us as f64 / 1000.0, srv_timings.query_services_duration_us);
-    println!("    - Total SCM Provider Duration:   {:.3} ms ({} µs)", srv_timings.total_duration_us as f64 / 1000.0, srv_timings.total_duration_us);
-    println!("    - Catalog Count:                 {}", services_snap.catalog_count);
-    println!("    - Services Queried:              {}", services_snap.services.len());
+    #[cfg(not(target_os = "windows"))]
+    {
+        println!("  [SKIP] Windows Services native probe requires Windows OS.");
+    }
 
     println!("\n--- 9. EXHAUSTIVE TRANCHE 8B TEST SUITE (SCENARI A - L) ---");
 

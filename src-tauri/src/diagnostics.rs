@@ -896,7 +896,6 @@ pub mod windows_impl {
     }
 
     extern "system" {
-        fn LoadLibraryA(lp_lib_file_name: *const i8) -> *mut c_void;
         fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const i8) -> *mut c_void;
         fn FreeLibrary(h_lib_module: *mut c_void) -> i32;
         fn GetSystemPowerStatus(lp_system_power_status: *mut SystemPowerStatus) -> i32;
@@ -934,7 +933,7 @@ pub mod windows_impl {
         type GetPerfInfoFn = unsafe extern "system" fn(*mut PerformanceInformation, u32) -> i32;
 
         unsafe {
-            let kernel32 = LoadLibraryA(b"kernel32.dll\0".as_ptr() as *const i8);
+            let kernel32 = crate::win32_util::windows::load_system_library("kernel32.dll");
             let mut get_perf_info: Option<GetPerfInfoFn> = None;
             let mut free_module: Option<*mut c_void> = None;
 
@@ -946,7 +945,7 @@ pub mod windows_impl {
             }
 
             if get_perf_info.is_none() {
-                let psapi = LoadLibraryA(b"psapi.dll\0".as_ptr() as *const i8);
+                let psapi = crate::win32_util::windows::load_system_library("psapi.dll");
                 if !psapi.is_null() {
                     let proc = GetProcAddress(psapi, b"GetPerformanceInfo\0".as_ptr() as *const i8);
                     if !proc.is_null() {
@@ -1036,7 +1035,7 @@ pub mod windows_impl {
         type CmGetRegistryPropWFn = unsafe extern "system" fn(DevInst, u32, *mut u32, *mut c_void, *mut u32, u32) -> ConfigRet;
 
         unsafe {
-            let cfgmgr = LoadLibraryA(b"cfgmgr32.dll\0".as_ptr() as *const i8);
+            let cfgmgr = crate::win32_util::windows::load_system_library("cfgmgr32.dll");
             if cfgmgr.is_null() {
                 return DeviceProblemsFact {
                     availability: "unavailable".to_string(),
@@ -1155,11 +1154,13 @@ pub mod windows_impl {
                             format!("DEVNODE_{:#X}", current)
                         };
 
-                        // Estrazione FriendlyName o DeviceDesc opzionale
+                        // Estrazione FriendlyName o DeviceDesc opzionale (aligned u16 buffer + REG_SZ check)
                         let mut friendly_name: Option<String> = None;
                         if let Some(fn_prop) = get_registry_prop {
-                            let mut prop_buf = [0u8; 1024];
-                            let mut prop_len = prop_buf.len() as u32;
+                            const REG_SZ: u32 = 1;
+                            let mut prop_buf = [0u16; 512];
+                            let prop_buf_bytes = (prop_buf.len() * std::mem::size_of::<u16>()) as u32;
+                            let mut prop_len = prop_buf_bytes;
                             let mut reg_type = 0u32;
 
                             // Tenta FriendlyName
@@ -1171,12 +1172,11 @@ pub mod windows_impl {
                                 &mut prop_len,
                                 0,
                             ) == CR_SUCCESS
+                                && reg_type == REG_SZ
                                 && prop_len > 1
                             {
-                                let u16_slice = std::slice::from_raw_parts(
-                                    prop_buf.as_ptr() as *const u16,
-                                    (prop_len as usize) / 2,
-                                );
+                                let word_len = ((prop_len as usize) / 2).min(prop_buf.len());
+                                let u16_slice = &prop_buf[..word_len];
                                 let len = u16_slice.iter().position(|&c| c == 0).unwrap_or(u16_slice.len());
                                 let s = String::from_utf16_lossy(&u16_slice[..len]).trim().to_string();
                                 if !s.is_empty() {
@@ -1186,7 +1186,8 @@ pub mod windows_impl {
 
                             // Se FriendlyName assente, tenta DeviceDesc
                             if friendly_name.is_none() {
-                                prop_len = prop_buf.len() as u32;
+                                prop_len = prop_buf_bytes;
+                                reg_type = 0;
                                 if fn_prop(
                                     current,
                                     CM_DRP_DEVICEDESC,
@@ -1195,12 +1196,11 @@ pub mod windows_impl {
                                     &mut prop_len,
                                     0,
                                 ) == CR_SUCCESS
+                                    && reg_type == REG_SZ
                                     && prop_len > 1
                                 {
-                                    let u16_slice = std::slice::from_raw_parts(
-                                        prop_buf.as_ptr() as *const u16,
-                                        (prop_len as usize) / 2,
-                                    );
+                                    let word_len = ((prop_len as usize) / 2).min(prop_buf.len());
+                                    let u16_slice = &prop_buf[..word_len];
                                     let len = u16_slice.iter().position(|&c| c == 0).unwrap_or(u16_slice.len());
                                     let s = String::from_utf16_lossy(&u16_slice[..len]).trim().to_string();
                                     if !s.is_empty() {
@@ -1280,7 +1280,7 @@ pub mod windows_impl {
         let mut timings = EventLogTimings::default();
 
         unsafe {
-            let wevtapi = LoadLibraryA(b"wevtapi.dll\0".as_ptr() as *const i8);
+            let wevtapi = crate::win32_util::windows::load_system_library("wevtapi.dll");
             if wevtapi.is_null() {
                 timings.total_duration_us = total_start.elapsed().as_micros() as u64;
                 return (
@@ -1359,7 +1359,7 @@ pub mod windows_impl {
             let mut returned_count: u32 = 0;
 
             let next_ok = fn_next(h_query, max_cap, handles.as_mut_ptr(), 1000, 0, &mut returned_count);
-            let actual_returned = if next_ok != 0 { returned_count as usize } else { 0 };
+            let actual_returned = if next_ok != 0 { (returned_count as usize).min(cap) } else { 0 };
 
             // Sentinel probe se sono stati restituiti esattamente max_cap eventi
             let has_sentinel = if actual_returned == cap {
@@ -1400,22 +1400,25 @@ pub mod windows_impl {
                     &mut prop_count,
                 );
 
+                const MAX_RENDER_WORDS: usize = 512 * 1024;
                 if ok == 0 && buffer_used > (render_buf.len() * 2) as u32 {
-                    let needed_words = ((buffer_used as usize) / 2) + 2;
-                    render_buf.resize(needed_words, 0);
-                    ok = fn_render(
-                        null_mut(),
-                        h_event,
-                        1,
-                        (render_buf.len() * 2) as u32,
-                        render_buf.as_mut_ptr() as *mut c_void,
-                        &mut buffer_used,
-                        &mut prop_count,
-                    );
+                    let needed_words = (((buffer_used as usize) / 2) + 2).min(MAX_RENDER_WORDS);
+                    if needed_words > render_buf.len() {
+                        render_buf.resize(needed_words, 0);
+                        ok = fn_render(
+                            null_mut(),
+                            h_event,
+                            1,
+                            (render_buf.len() * 2) as u32,
+                            render_buf.as_mut_ptr() as *mut c_void,
+                            &mut buffer_used,
+                            &mut prop_count,
+                        );
+                    }
                 }
 
                 if ok != 0 && buffer_used > 1 {
-                    let words = (buffer_used as usize) / 2;
+                    let words = ((buffer_used as usize) / 2).min(render_buf.len());
                     let slice = if words > 0 && render_buf[words - 1] == 0 {
                         &render_buf[..words - 1]
                     } else {
@@ -1515,7 +1518,7 @@ pub mod windows_impl {
         let mut timings = WindowsServicesTimings::default();
 
         unsafe {
-            let advapi32 = LoadLibraryA(b"advapi32.dll\0".as_ptr() as *const i8);
+            let advapi32 = crate::win32_util::windows::load_system_library("advapi32.dll");
             if advapi32.is_null() {
                 timings.total_duration_us = total_start.elapsed().as_micros() as u64;
                 return (
@@ -1573,10 +1576,11 @@ pub mod windows_impl {
             let scm_start = Instant::now();
             // SC_MANAGER_CONNECT = 0x0001 (nessun privilegio elevato / no UAC)
             let h_scm = fn_open_scm(std::ptr::null(), std::ptr::null(), 0x0001);
+            let scm_err_code = if h_scm.is_null() { get_last_win32_error() } else { 0 };
             timings.open_scm_duration_us = scm_start.elapsed().as_micros() as u64;
 
             if h_scm.is_null() {
-                let err_code = get_last_win32_error();
+                let err_code = scm_err_code;
                 FreeLibrary(advapi32);
                 timings.total_duration_us = total_start.elapsed().as_micros() as u64;
                 let availability = if err_code == 5 { "unavailable" } else { "error" };
@@ -1640,25 +1644,37 @@ pub mod windows_impl {
                     (0, err_code, 0, 0)
                 };
 
-                // 2. QueryServiceConfigW
+                // 2. QueryServiceConfigW (8-byte aligned buffer + bounds-checked display name)
+                const MAX_SVC_CFG_BYTES: usize = 64 * 1024;
                 let mut cfg_needed = 0u32;
                 fn_query_cfg(h_svc, std::ptr::null_mut(), 0, &mut cfg_needed);
-                let mut cfg_buf = vec![0u8; cfg_needed as usize];
-                let cfg_ok = if cfg_needed > 0 {
-                    fn_query_cfg(h_svc, cfg_buf.as_mut_ptr(), cfg_needed, &mut cfg_needed)
+                let cfg_alloc_bytes = (cfg_needed as usize).min(MAX_SVC_CFG_BYTES);
+                let mut cfg_buf_u64 = vec![0u64; (cfg_alloc_bytes + 7) / 8];
+                let cfg_buf_bytes = cfg_buf_u64.len() * std::mem::size_of::<u64>();
+                let cfg_ok = if cfg_needed > 0 && cfg_needed as usize <= cfg_buf_bytes {
+                    fn_query_cfg(
+                        h_svc,
+                        cfg_buf_u64.as_mut_ptr() as *mut u8,
+                        cfg_buf_bytes as u32,
+                        &mut cfg_needed,
+                    )
                 } else {
                     0
                 };
 
-                let (raw_start_type, display_name) = if cfg_ok != 0 && cfg_buf.len() >= std::mem::size_of::<QueryServiceConfigWStruct>() {
-                    let p_cfg = cfg_buf.as_ptr() as *const QueryServiceConfigWStruct;
+                let (raw_start_type, display_name) = if cfg_ok != 0 && cfg_buf_bytes >= std::mem::size_of::<QueryServiceConfigWStruct>() {
+                    let base_addr = cfg_buf_u64.as_ptr() as usize;
+                    let end_addr = base_addr + cfg_buf_bytes;
+                    let p_cfg = base_addr as *const QueryServiceConfigWStruct;
                     let st = (*p_cfg).dw_start_type;
-                    let dn = if !(*p_cfg).lp_display_name.is_null() {
-                        let mut len = 0;
-                        while *(*p_cfg).lp_display_name.add(len) != 0 {
+                    let dp = (*p_cfg).lp_display_name;
+                    let dn = if !dp.is_null() && (dp as usize) >= base_addr && (dp as usize) < end_addr && (dp as usize) % std::mem::align_of::<u16>() == 0 {
+                        let max_u16 = (end_addr - (dp as usize)) / std::mem::size_of::<u16>();
+                        let mut len = 0usize;
+                        while len < max_u16 && *dp.add(len) != 0 {
                             len += 1;
                         }
-                        let slice = std::slice::from_raw_parts((*p_cfg).lp_display_name, len);
+                        let slice = std::slice::from_raw_parts(dp, len);
                         let s = String::from_utf16_lossy(slice).trim().to_string();
                         if !s.is_empty() { s } else { def.fallback_display_name.to_string() }
                     } else {
@@ -1814,8 +1830,7 @@ pub mod non_windows_impl {
 // TAURI COMMAND PUBBLICO BATCH (RULE D)
 // ---------------------------------------------------------------------------
 
-#[tauri::command]
-pub fn get_system_diagnostics_snapshot() -> SystemDiagnosticsSnapshot {
+pub fn get_system_diagnostics_snapshot_native() -> SystemDiagnosticsSnapshot {
     let start = Instant::now();
 
     #[cfg(target_os = "windows")]
@@ -1876,6 +1891,13 @@ pub fn get_system_diagnostics_snapshot() -> SystemDiagnosticsSnapshot {
         system_services: srv,
         collection_duration_ms: duration_ms,
     }
+}
+
+#[tauri::command]
+pub async fn get_system_diagnostics_snapshot() -> Result<SystemDiagnosticsSnapshot, String> {
+    tauri::async_runtime::spawn_blocking(get_system_diagnostics_snapshot_native)
+        .await
+        .map_err(|e| format!("System diagnostics task failed: {}", e))
 }
 
 // ---------------------------------------------------------------------------

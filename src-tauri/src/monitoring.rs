@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::sync::Mutex;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -121,10 +120,13 @@ pub struct MonitoringSnapshot {
 #[cfg(target_os = "windows")]
 mod windows_impl {
     use super::*;
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
     use std::ffi::c_void;
     use std::ptr::null_mut;
     use winreg::enums::*;
     use winreg::RegKey;
+    use crate::win32_util::windows::load_system_library;
 
     #[repr(C)]
     #[derive(Copy, Clone, Default)]
@@ -185,7 +187,6 @@ mod windows_impl {
             n_file_system_name_size: u32,
         ) -> i32;
 
-        fn LoadLibraryA(lp_lib_file_name: *const i8) -> *mut c_void;
         fn GetProcAddress(h_module: *mut c_void, lp_proc_name: *const i8) -> *mut c_void;
         fn FreeLibrary(h_lib_module: *mut c_void) -> i32;
         fn GetProcessHeap() -> *mut c_void;
@@ -203,6 +204,7 @@ mod windows_impl {
     }
 
     static LAST_CPU_SAMPLE: Mutex<Option<CpuSample>> = Mutex::new(None);
+    static GPU_TELEMETRY_LOCK: Mutex<()> = Mutex::new(());
 
     fn sample_cpu_raw() -> Option<(u64, u64, u64)> {
         let mut idle = FileTime::default();
@@ -218,42 +220,43 @@ mod windows_impl {
     }
 
     pub fn get_cpu_utilization() -> (f64, String) {
-        let mut guard = LAST_CPU_SAMPLE.lock().unwrap_or_else(|e| e.into_inner());
-
         let now_instant = Instant::now();
         let current_sample = match sample_cpu_raw() {
             Some(s) => s,
             None => return (0.0, "GetSystemTimes_failed".to_string()),
         };
 
-        if let Some(prev) = guard.as_ref() {
-            let elapsed = now_instant.duration_since(prev.instant);
-            // Se la misurazione precedente è avvenuta tra 50ms e 30s fa, usala come riferimento
-            if elapsed >= Duration::from_millis(50) && elapsed <= Duration::from_secs(30) {
-                let delta_kernel = current_sample.1.saturating_sub(prev.kernel);
-                let delta_user = current_sample.2.saturating_sub(prev.user);
-                let delta_idle = current_sample.0.saturating_sub(prev.idle);
+        {
+            let mut guard = LAST_CPU_SAMPLE.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(prev) = guard.as_ref() {
+                let elapsed = now_instant.duration_since(prev.instant);
+                // Se la misurazione precedente è avvenuta tra 50ms e 30s fa, usala come riferimento
+                if elapsed >= Duration::from_millis(50) && elapsed <= Duration::from_secs(30) {
+                    let delta_kernel = current_sample.1.saturating_sub(prev.kernel);
+                    let delta_user = current_sample.2.saturating_sub(prev.user);
+                    let delta_idle = current_sample.0.saturating_sub(prev.idle);
 
-                let total_sys = delta_kernel + delta_user;
-                let usage = if total_sys > 0 && total_sys >= delta_idle {
-                    let busy = total_sys - delta_idle;
-                    ((busy as f64 / total_sys as f64) * 100.0).clamp(0.0, 100.0)
-                } else {
-                    0.0
-                };
+                    let total_sys = delta_kernel + delta_user;
+                    let usage = if total_sys > 0 && total_sys >= delta_idle {
+                        let busy = total_sys - delta_idle;
+                        ((busy as f64 / total_sys as f64) * 100.0).clamp(0.0, 100.0)
+                    } else {
+                        0.0
+                    };
 
-                *guard = Some(CpuSample {
-                    idle: current_sample.0,
-                    kernel: current_sample.1,
-                    user: current_sample.2,
-                    instant: now_instant,
-                });
+                    *guard = Some(CpuSample {
+                        idle: current_sample.0,
+                        kernel: current_sample.1,
+                        user: current_sample.2,
+                        instant: now_instant,
+                    });
 
-                return (round_1(usage), "Win32_GetSystemTimes_continuous".to_string());
+                    return (round_1(usage), "Win32_GetSystemTimes_continuous".to_string());
+                }
             }
         }
 
-        // Primo avvio o intervallo scaduto: campionamento con micro-delta controllato (60ms)
+        // Release mutex BEFORE sleeping (RUST-MED-8)
         std::thread::sleep(Duration::from_millis(60));
         let second_sample = match sample_cpu_raw() {
             Some(s) => s,
@@ -272,6 +275,7 @@ mod windows_impl {
             0.0
         };
 
+        let mut guard = LAST_CPU_SAMPLE.lock().unwrap_or_else(|e| e.into_inner());
         *guard = Some(CpuSample {
             idle: second_sample.0,
             kernel: second_sample.1,
@@ -382,32 +386,56 @@ mod windows_impl {
     }
 
     fn query_nvml_gpus() -> Result<Vec<NvmlTelemetry>, String> {
-        let nvml_lib_names = ["nvml.dll\0", "C:\\Windows\\System32\\nvml.dll\0"];
-        let mut handle: *mut c_void = null_mut();
-
-        for name in nvml_lib_names {
-            handle = unsafe { LoadLibraryA(name.as_ptr() as *const i8) };
-            if !handle.is_null() {
-                break;
-            }
-        }
+        let _gpu_lock = GPU_TELEMETRY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let handle: *mut c_void = unsafe { load_system_library("nvml.dll") };
 
         if handle.is_null() {
             return Err("nvml_dll_not_found".to_string());
         }
 
         let res = (|| unsafe {
-            let fn_init: FnNvmlInit = std::mem::transmute(GetProcAddress(handle, b"nvmlInit_v2\0".as_ptr() as *const i8));
-            let fn_shutdown: FnNvmlShutdown = std::mem::transmute(GetProcAddress(handle, b"nvmlShutdown\0".as_ptr() as *const i8));
-            let fn_count: FnNvmlDeviceGetCount = std::mem::transmute(GetProcAddress(handle, b"nvmlDeviceGetCount_v2\0".as_ptr() as *const i8));
-            let fn_get_handle: FnNvmlDeviceGetHandleByIndex = std::mem::transmute(GetProcAddress(handle, b"nvmlDeviceGetHandleByIndex_v2\0".as_ptr() as *const i8));
-            let fn_get_name: FnNvmlDeviceGetName = std::mem::transmute(GetProcAddress(handle, b"nvmlDeviceGetName\0".as_ptr() as *const i8));
-            let fn_get_temp: FnNvmlDeviceGetTemperature = std::mem::transmute(GetProcAddress(handle, b"nvmlDeviceGetTemperature\0".as_ptr() as *const i8));
-            let fn_get_util: FnNvmlDeviceGetUtilizationRates = std::mem::transmute(GetProcAddress(handle, b"nvmlDeviceGetUtilizationRates\0".as_ptr() as *const i8));
-            let fn_get_clock: FnNvmlDeviceGetClockInfo = std::mem::transmute(GetProcAddress(handle, b"nvmlDeviceGetClockInfo\0".as_ptr() as *const i8));
-            let fn_get_power: FnNvmlDeviceGetPowerUsage = std::mem::transmute(GetProcAddress(handle, b"nvmlDeviceGetPowerUsage\0".as_ptr() as *const i8));
-            let fn_get_fan: FnNvmlDeviceGetFanSpeed = std::mem::transmute(GetProcAddress(handle, b"nvmlDeviceGetFanSpeed\0".as_ptr() as *const i8));
-            let fn_get_mem: FnNvmlDeviceGetMemoryInfo = std::mem::transmute(GetProcAddress(handle, b"nvmlDeviceGetMemoryInfo\0".as_ptr() as *const i8));
+            let p_init = GetProcAddress(handle, b"nvmlInit_v2\0".as_ptr() as *const i8);
+            let p_shutdown = GetProcAddress(handle, b"nvmlShutdown\0".as_ptr() as *const i8);
+            let p_count = GetProcAddress(handle, b"nvmlDeviceGetCount_v2\0".as_ptr() as *const i8);
+            let p_get_handle = GetProcAddress(handle, b"nvmlDeviceGetHandleByIndex_v2\0".as_ptr() as *const i8);
+
+            if p_init.is_null() || p_shutdown.is_null() || p_count.is_null() || p_get_handle.is_null() {
+                return Err("nvml_entrypoints_missing".to_string());
+            }
+
+            let fn_init: FnNvmlInit = std::mem::transmute(p_init);
+            let fn_shutdown: FnNvmlShutdown = std::mem::transmute(p_shutdown);
+            let fn_count: FnNvmlDeviceGetCount = std::mem::transmute(p_count);
+            let fn_get_handle: FnNvmlDeviceGetHandleByIndex = std::mem::transmute(p_get_handle);
+
+            let fn_get_name: Option<FnNvmlDeviceGetName> = {
+                let p = GetProcAddress(handle, b"nvmlDeviceGetName\0".as_ptr() as *const i8);
+                if p.is_null() { None } else { Some(std::mem::transmute(p)) }
+            };
+            let fn_get_temp: Option<FnNvmlDeviceGetTemperature> = {
+                let p = GetProcAddress(handle, b"nvmlDeviceGetTemperature\0".as_ptr() as *const i8);
+                if p.is_null() { None } else { Some(std::mem::transmute(p)) }
+            };
+            let fn_get_util: Option<FnNvmlDeviceGetUtilizationRates> = {
+                let p = GetProcAddress(handle, b"nvmlDeviceGetUtilizationRates\0".as_ptr() as *const i8);
+                if p.is_null() { None } else { Some(std::mem::transmute(p)) }
+            };
+            let fn_get_clock: Option<FnNvmlDeviceGetClockInfo> = {
+                let p = GetProcAddress(handle, b"nvmlDeviceGetClockInfo\0".as_ptr() as *const i8);
+                if p.is_null() { None } else { Some(std::mem::transmute(p)) }
+            };
+            let fn_get_power: Option<FnNvmlDeviceGetPowerUsage> = {
+                let p = GetProcAddress(handle, b"nvmlDeviceGetPowerUsage\0".as_ptr() as *const i8);
+                if p.is_null() { None } else { Some(std::mem::transmute(p)) }
+            };
+            let fn_get_fan: Option<FnNvmlDeviceGetFanSpeed> = {
+                let p = GetProcAddress(handle, b"nvmlDeviceGetFanSpeed\0".as_ptr() as *const i8);
+                if p.is_null() { None } else { Some(std::mem::transmute(p)) }
+            };
+            let fn_get_mem: Option<FnNvmlDeviceGetMemoryInfo> = {
+                let p = GetProcAddress(handle, b"nvmlDeviceGetMemoryInfo\0".as_ptr() as *const i8);
+                if p.is_null() { None } else { Some(std::mem::transmute(p)) }
+            };
 
             if fn_init() != 0 {
                 return Err("nvmlInit_failed".to_string());
@@ -426,69 +454,66 @@ mod windows_impl {
                     continue;
                 }
 
-                // Name
+                // Name (force NUL terminator before CStr::from_ptr)
                 let mut name_buf = [0i8; 96];
-                let name_str = if fn_get_name(dev_handle, name_buf.as_mut_ptr(), 96) == 0 {
-                    let cstr = std::ffi::CStr::from_ptr(name_buf.as_ptr());
-                    cstr.to_string_lossy().to_string()
+                let name_str = if let Some(f) = fn_get_name {
+                    if f(dev_handle, name_buf.as_mut_ptr(), 96) == 0 {
+                        name_buf[95] = 0;
+                        let cstr = std::ffi::CStr::from_ptr(name_buf.as_ptr());
+                        cstr.to_string_lossy().to_string()
+                    } else {
+                        format!("NVIDIA GPU {}", i)
+                    }
                 } else {
                     format!("NVIDIA GPU {}", i)
                 };
 
                 // Utilization
-                let mut util = NvmlUtilization { gpu: 0, memory: 0 };
-                let util_pct = if fn_get_util(dev_handle, &mut util) == 0 {
-                    Some(util.gpu as f64)
-                } else {
-                    None
-                };
+                let util_pct = fn_get_util.and_then(|f| {
+                    let mut util = NvmlUtilization { gpu: 0, memory: 0 };
+                    if f(dev_handle, &mut util) == 0 { Some(util.gpu as f64) } else { None }
+                });
 
                 // Memory
-                let mut mem = NvmlMemory { total: 0, free: 0, used: 0 };
-                let (vram_tot, vram_usd) = if fn_get_mem(dev_handle, &mut mem) == 0 {
-                    (Some(mem.total), Some(mem.used))
+                let (vram_tot, vram_usd) = if let Some(f) = fn_get_mem {
+                    let mut mem = NvmlMemory { total: 0, free: 0, used: 0 };
+                    if f(dev_handle, &mut mem) == 0 {
+                        (Some(mem.total), Some(mem.used))
+                    } else {
+                        (None, None)
+                    }
                 } else {
                     (None, None)
                 };
 
                 // Temperature (0 = NVML_TEMPERATURE_GPU)
-                let mut temp = 0u32;
-                let temp_val = if fn_get_temp(dev_handle, 0, &mut temp) == 0 && temp < 130 {
-                    Some(temp as f64)
-                } else {
-                    None
-                };
+                let temp_val = fn_get_temp.and_then(|f| {
+                    let mut temp = 0u32;
+                    if f(dev_handle, 0, &mut temp) == 0 && temp < 130 { Some(temp as f64) } else { None }
+                });
 
                 // Clocks: 0 = Graphics (Core), 2 = Memory
-                let mut core_clock = 0u32;
-                let core_clk_val = if fn_get_clock(dev_handle, 0, &mut core_clock) == 0 {
-                    Some(core_clock)
-                } else {
-                    None
-                };
+                let core_clk_val = fn_get_clock.and_then(|f| {
+                    let mut core_clock = 0u32;
+                    if f(dev_handle, 0, &mut core_clock) == 0 { Some(core_clock) } else { None }
+                });
 
-                let mut mem_clock = 0u32;
-                let mem_clk_val = if fn_get_clock(dev_handle, 2, &mut mem_clock) == 0 {
-                    Some(mem_clock)
-                } else {
-                    None
-                };
+                let mem_clk_val = fn_get_clock.and_then(|f| {
+                    let mut mem_clock = 0u32;
+                    if f(dev_handle, 2, &mut mem_clock) == 0 { Some(mem_clock) } else { None }
+                });
 
                 // Power in milliwatts -> Watts
-                let mut pwr_mw = 0u32;
-                let pwr_watts = if fn_get_power(dev_handle, &mut pwr_mw) == 0 {
-                    Some(round_1(pwr_mw as f64 / 1000.0))
-                } else {
-                    None
-                };
+                let pwr_watts = fn_get_power.and_then(|f| {
+                    let mut pwr_mw = 0u32;
+                    if f(dev_handle, &mut pwr_mw) == 0 { Some(round_1(pwr_mw as f64 / 1000.0)) } else { None }
+                });
 
                 // Fan speed in %
-                let mut fan_pct = 0u32;
-                let fan_val = if fn_get_fan(dev_handle, &mut fan_pct) == 0 {
-                    Some(fan_pct as f64)
-                } else {
-                    None
-                };
+                let fan_val = fn_get_fan.and_then(|f| {
+                    let mut fan_pct = 0u32;
+                    if f(dev_handle, &mut fan_pct) == 0 { Some(fan_pct as f64) } else { None }
+                });
 
                 telemetries.push(NvmlTelemetry {
                     name: name_str,
@@ -614,16 +639,12 @@ mod windows_impl {
     }
 
     fn query_adl_gpus() -> Result<Vec<AdlTelemetry>, String> {
-        let adl_lib_names = [
-            "atiadlxx.dll\0",
-            "C:\\Windows\\System32\\atiadlxx.dll\0",
-            "atiadlxy.dll\0",
-            "C:\\Windows\\System32\\atiadlxy.dll\0",
-        ];
+        let _gpu_lock = GPU_TELEMETRY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let adl_lib_names = ["atiadlxx.dll", "atiadlxy.dll"];
         let mut handle: *mut c_void = null_mut();
 
         for name in adl_lib_names {
-            handle = unsafe { LoadLibraryA(name.as_ptr() as *const i8) };
+            handle = unsafe { load_system_library(name) };
             if !handle.is_null() {
                 break;
             }
@@ -678,12 +699,25 @@ mod windows_impl {
             }
 
             let mut num_adapters = 0i32;
-            if fn_num_adapters(&mut num_adapters) != ADL_OK || num_adapters <= 0 {
+            if fn_num_adapters(&mut num_adapters) != ADL_OK || num_adapters <= 0 || num_adapters > 64 {
                 let _ = fn_destroy();
                 return Err("no_adl_adapters".to_string());
             }
 
-            let buffer_size = (num_adapters as usize) * std::mem::size_of::<AdapterInfo>();
+            let buffer_size = match (num_adapters as usize).checked_mul(std::mem::size_of::<AdapterInfo>()) {
+                Some(sz) if sz > 0 => sz,
+                _ => {
+                    let _ = fn_destroy();
+                    return Err("adl_buffer_size_overflow".to_string());
+                }
+            };
+            let buffer_size_i32 = match i32::try_from(buffer_size) {
+                Ok(v) => v,
+                Err(_) => {
+                    let _ = fn_destroy();
+                    return Err("adl_buffer_size_overflow".to_string());
+                }
+            };
             let heap = GetProcessHeap();
             let info_ptr = if !heap.is_null() {
                 HeapAlloc(heap, 0x00000008, buffer_size) as *mut AdapterInfo
@@ -696,7 +730,7 @@ mod windows_impl {
                 return Err("heap_alloc_failed".to_string());
             }
 
-            if fn_adapter_info(info_ptr, buffer_size as i32) != ADL_OK {
+            if fn_adapter_info(info_ptr, buffer_size_i32) != ADL_OK {
                 if !heap.is_null() {
                     HeapFree(heap, 0, info_ptr as *mut c_void);
                 }
@@ -1210,14 +1244,6 @@ mod windows_impl {
 mod non_windows_impl {
     use super::*;
 
-    pub fn get_cpu_utilization() -> (f64, String) {
-        (0.0, "non_windows_stub".to_string())
-    }
-
-    pub fn get_cpu_info() -> (u32, Option<u32>) {
-        (1, None)
-    }
-
     pub fn get_memory_info() -> MemoryMonitoringData {
         MemoryMonitoringData {
             total_bytes: 0,
@@ -1225,14 +1251,6 @@ mod non_windows_impl {
             available_bytes: 0,
             utilization_percent: 0.0,
         }
-    }
-
-    pub fn get_gpus_monitoring() -> Vec<GpuMonitoringData> {
-        vec![]
-    }
-
-    pub fn get_storage_volumes() -> Vec<StorageVolumeMonitoringData> {
-        vec![]
     }
 
     pub fn get_system_info() -> SystemMonitoringData {
@@ -1326,5 +1344,7 @@ pub fn get_monitoring_snapshot_native() -> MonitoringSnapshot {
 /// Singola chiamata IPC batch, zero thread permanenti, zero scritture su disco.
 #[tauri::command]
 pub async fn get_monitoring_snapshot() -> Result<MonitoringSnapshot, String> {
-    Ok(get_monitoring_snapshot_native())
+    tauri::async_runtime::spawn_blocking(get_monitoring_snapshot_native)
+        .await
+        .map_err(|e| format!("Monitoring snapshot task failed: {}", e))
 }
