@@ -65,7 +65,7 @@ export function getLatestThermalPasteService(
  */
 export function computeUpcomingMaintenance(
   entries: MaintenanceEntry[],
-  _referenceDate: string = new Date().toISOString().split('T')[0]
+  _referenceDate: string = getLocalDateISO()
 ): MaintenanceEntry[] {
   return entries
     .filter((e) => e.nextDueDate && isValidISODateString(e.nextDueDate))
@@ -77,7 +77,7 @@ export function computeUpcomingMaintenance(
  */
 export function computeTotalMaintenanceCost(entries: MaintenanceEntry[]): number {
   return entries.reduce((total, entry) => {
-    const cost = typeof entry.cost === 'number' && !isNaN(entry.cost) && entry.cost > 0 ? entry.cost : 0;
+    const cost = typeof entry.cost === 'number' && Number.isFinite(entry.cost) && entry.cost > 0 ? entry.cost : 0;
     return total + cost;
   }, 0);
 }
@@ -106,7 +106,7 @@ export function validateMaintenanceEntry(
   }
 
   if (entry.cost !== undefined && entry.cost !== null) {
-    if (typeof entry.cost !== 'number' || isNaN(entry.cost) || entry.cost < 0) {
+    if (typeof entry.cost !== 'number' || !Number.isFinite(entry.cost) || entry.cost < 0) {
       errors.cost = translate(locale, 'maint_err_cost_positive');
     }
   }

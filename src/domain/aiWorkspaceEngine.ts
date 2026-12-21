@@ -8,7 +8,7 @@ import {
   MonitoringSnapshot,
   SystemDiagnosticsSnapshot,
 } from '../types';
-import type { DetectedComponent } from '../services/hardwareDetectionService';
+import type { DetectedComponent } from '../types';
 import { buildCompactRigState, BuildAiContextSnapshotInput } from './aiContextEngine';
 import { translate } from '../locales/translator';
 import { APP_VERSION } from '../constants/version';

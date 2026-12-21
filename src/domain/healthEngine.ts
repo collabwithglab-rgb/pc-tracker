@@ -22,7 +22,7 @@ import {
   AbsorbedFindingEvidence,
   HealthFindingCorrelationEvidence,
 } from '../types/health';
-import { isMetricAvailable } from '../services/monitoringService';
+import { isMetricAvailable } from './monitoringHelpers';
 import {
   WindowsServiceNativeFact,
   WINDOWS_SERVICES_CATALOG,
@@ -80,12 +80,21 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 /**
  * Calcola i giorni trascorsi tra una data target e una data di riferimento (o oggi).
  */
-export function computeDaysBetween(targetDateIso: string, referenceDateIso?: string): number {
-  const target = new Date(targetDateIso).getTime();
-  if (isNaN(target)) return 0;
+function parseDateConsistent(dateStr: string): number {
+  const trimmed = dateStr.trim();
+  const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (bare) {
+    return new Date(Number(bare[1]), Number(bare[2]) - 1, Number(bare[3])).getTime();
+  }
+  return new Date(trimmed).getTime();
+}
 
-  const ref = referenceDateIso ? new Date(referenceDateIso).getTime() : Date.now();
-  if (isNaN(ref)) return 0;
+export function computeDaysBetween(targetDateIso: string, referenceDateIso?: string): number {
+  const target = parseDateConsistent(targetDateIso);
+  if (!Number.isFinite(target)) return 0;
+
+  const ref = referenceDateIso ? parseDateConsistent(referenceDateIso) : Date.now();
+  if (!Number.isFinite(ref)) return 0;
 
   return Math.max(0, Math.floor((ref - target) / MS_PER_DAY));
 }
@@ -210,7 +219,7 @@ export function evaluateSystemHealth(
     powerStatus: facts.diagnostics?.powerStatus,
   };
   const correlations = computeDiagnosticCorrelations(correlationInput, refDate, locale);
-  const finalFindings = enrichFindingsWithCorrelations(findings, correlations);
+  const finalFindings = enrichFindingsWithCorrelations(findings, correlations, locale);
 
   const report = buildHealthReport(finalFindings, refDate);
   report.diagnosticCoverage = computeDiagnosticCoverage(facts, locale);
@@ -2300,22 +2309,33 @@ export function getFindingSemanticRank(finding: HealthFinding): number {
   if (id.startsWith('device-fault-')) return 1;
   if (
     id.startsWith('smart-') ||
+    id.startsWith('storage-') ||
     id.startsWith('gpu-temp-') ||
     id.startsWith('gpu-load-') ||
+    id.startsWith('gpu-baseline-') ||
+    id.startsWith('gpu-hotspot-') ||
+    id.startsWith('gpu-vram-saturation-') ||
     id.startsWith('cpu-temp-') ||
     id.startsWith('cpu-load-') ||
-    id.startsWith('ram-available-') ||
-    id.startsWith('ram-usage-') ||
+    id.startsWith('ram-') ||
     id.startsWith('memory-commit-') ||
-    id.startsWith('drive-low-space-')
+    id.startsWith('drive-low-space-') ||
+    id.startsWith('display-') ||
+    id.startsWith('audio-') ||
+    id.startsWith('network-')
   ) {
     return 2;
   }
   if (id.startsWith('event-')) return 3;
   if (id.startsWith('service-')) return 4;
   if (
+    id.startsWith('maint-') ||
     id.startsWith('maintenance-') ||
+    id.startsWith('system-sfc-') ||
+    id.startsWith('system-reboot-pending') ||
+    id.startsWith('startup-apps-') ||
     id.startsWith('sysfiles-') ||
+    id.startsWith('sec-') ||
     id.startsWith('security-') ||
     id.startsWith('recycle-bin-') ||
     id.startsWith('winget-')
@@ -2327,7 +2347,7 @@ export function getFindingSemanticRank(finding: HealthFinding): number {
 
 /**
  * Normalizza il wording di evidenze e spiegazioni per garantire anti-causalità assoluta (FASE 8).
- * Sostituisce espressioni categoriche temporali non dimostrate con formule neutre.
+ * Sostituisce espressioni categoriche temporali non dimostrate con formule neutre in tutte e 6 le lingue.
  */
 export function sanitizeCorrelationWording(
   text?: string | null,
@@ -2337,10 +2357,21 @@ export function sanitizeCorrelationWording(
   const cpuTuningNeutral = translate(locale, 'health_sanitize_cpu_tuning');
   const coexistenceNeutral = translate(locale, 'health_sanitize_coexistence');
   return text
-    .replace(/profilo undervolt attivo/gi, cpuTuningNeutral)
-    .replace(/profilo di undervolt attivo/gi, cpuTuningNeutral)
-    .replace(/undervolt attivo/gi, cpuTuningNeutral)
-    .replace(/coincidenza temporale/gi, coexistenceNeutral);
+    .replace(/profilo\s+di\s+undervolt\s+attivo/gi, cpuTuningNeutral)
+    .replace(/profilo\s+undervolt\s+attivo/gi, cpuTuningNeutral)
+    .replace(/undervolt\s+attivo/gi, cpuTuningNeutral)
+    .replace(/active\s+undervolt\s+profile/gi, cpuTuningNeutral)
+    .replace(/active\s+undervolt/gi, cpuTuningNeutral)
+    .replace(/perfil\s+de\s+undervolt\s+activo/gi, cpuTuningNeutral)
+    .replace(/profil\s+d['’]undervolt\s+actif/gi, cpuTuningNeutral)
+    .replace(/aktives\s+undervolt(?:ing)?-?profil/gi, cpuTuningNeutral)
+    .replace(/启用中的降压配置|活跃降压配置/g, cpuTuningNeutral)
+    .replace(/coincidenza\s+temporale/gi, coexistenceNeutral)
+    .replace(/temporal\s+coincidence/gi, coexistenceNeutral)
+    .replace(/coincidencia\s+temporal/gi, coexistenceNeutral)
+    .replace(/coïncidence\s+temporelle/gi, coexistenceNeutral)
+    .replace(/zeitlicher\s+zusammenhang/gi, coexistenceNeutral)
+    .replace(/时间巧合/g, coexistenceNeutral);
 }
 
 const STRENGTH_SORT_ORDER: Record<CorrelationStrength, number> = {
@@ -2546,7 +2577,8 @@ function selectBestFindingForCorrelation(
  */
 export function enrichFindingsWithCorrelations(
   primaryFindings: HealthFinding[],
-  correlations: DiagnosticCorrelation[]
+  correlations: DiagnosticCorrelation[],
+  locale: SupportedLocale = 'it'
 ): HealthFinding[] {
   if (!primaryFindings || primaryFindings.length === 0) {
     return [];
@@ -2602,10 +2634,10 @@ export function enrichFindingsWithCorrelations(
       continue;
     }
 
-    const sanitizedTitle = sanitizeCorrelationWording(correlation.title);
-    const sanitizedHardwareEvidence = sanitizeCorrelationWording(correlation.hardwareEvidence);
-    const sanitizedEventEvidence = sanitizeCorrelationWording(correlation.eventEvidence);
-    const sanitizedExplanation = sanitizeCorrelationWording(correlation.explanation);
+    const sanitizedTitle = sanitizeCorrelationWording(correlation.title, locale);
+    const sanitizedHardwareEvidence = sanitizeCorrelationWording(correlation.hardwareEvidence, locale);
+    const sanitizedEventEvidence = sanitizeCorrelationWording(correlation.eventEvidence, locale);
+    const sanitizedExplanation = sanitizeCorrelationWording(correlation.explanation, locale);
 
     if (correlation.strength === 'DIRECT_MATCH') {
       if (compatible.length >= 2) {

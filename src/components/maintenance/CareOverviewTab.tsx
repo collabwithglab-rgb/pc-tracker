@@ -15,7 +15,7 @@ import {
   Wrench,
   Download,
 } from 'lucide-react';
-import { downloadCareHealthReport } from '../../domain/careReportExportEngine';
+import { downloadCareHealthReport } from '../../services/careReportDownloadService';
 import { useTranslation, getBcp47, resolveDescriptorWithT } from '../../locales';
 import {
   SystemDiagnosticsSnapshot,

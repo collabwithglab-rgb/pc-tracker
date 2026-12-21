@@ -353,8 +353,8 @@ describe('Roadmap 10.5 — Hardening, Edge Cases & E2E Validation', () => {
 
       const sorted = sortEventsChronologically(eventsSameMoment);
 
-      // Priorità logica: PURCHASE (1) -> UNINSTALL (2) -> INSTALL (3) -> SALE (5)
-      expect(sorted.map((e) => e.type)).toEqual(['PURCHASE', 'UNINSTALL', 'INSTALL', 'SALE']);
+      // Priorità logica: PURCHASE (1) -> INSTALL (2) -> UNINSTALL (3) -> SALE (5)
+      expect(sorted.map((e) => e.type)).toEqual(['PURCHASE', 'INSTALL', 'UNINSTALL', 'SALE']);
     });
 
     it('adotta tie-breaker deterministico su ID a parità di data, timestamp e tipo', () => {

@@ -586,6 +586,15 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
   const warnings: string[] = [...(opts.initialWarnings || [])];
   const items: AiPatchPreviewItem[] = [];
 
+  const baseMs = Date.parse(nowIso);
+  let eventSeq = 0;
+  const nextEventIso = (): string => {
+    if (Number.isFinite(baseMs)) {
+      return new Date(baseMs + eventSeq++).toISOString();
+    }
+    return nowIso;
+  };
+
   const mode: AiChangeSetMode = changeSet.mode === 'replace_rig_data' ? 'replace_rig_data' : 'merge';
   if (mode === 'replace_rig_data') {
     warnings.push(translate(locale, 'ai_warn_receipts_preserved'));
@@ -772,7 +781,7 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
           `${path}.events[${evIdx}]`,
           locale,
           idGen,
-          nowIso,
+          nextEventIso(),
           issues
         );
         if (!built) return;
@@ -835,7 +844,7 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
     const resolved = resolveComponentRef(rawEv.componentId, rawEv.componentRef, `${path}.componentId`);
     if (!resolved) return;
 
-    const built = buildConcreteEvent(rawEv, resolved.id, path, locale, idGen, nowIso, issues);
+    const built = buildConcreteEvent(rawEv, resolved.id, path, locale, idGen, nextEventIso(), issues);
     if (!built) return;
 
     const deps = resolved.depKey ? [resolved.depKey] : [];
@@ -925,7 +934,7 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
           date,
           reason: rawUp.uninstallReason || 'upgrade',
           notes: rawUp.notes?.trim() || undefined,
-          createdAt: nowIso,
+          createdAt: nextEventIso(),
         });
       }
 
@@ -950,7 +959,7 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
             ...(shippingCost !== undefined && shippingCost >= 0 ? { shippingCost } : {}),
             ...(fees !== undefined && fees >= 0 ? { fees } : {}),
             ...(rawUp.saleOldComponent.notes ? { notes: rawUp.saleOldComponent.notes.trim() } : {}),
-            createdAt: nowIso,
+            createdAt: nextEventIso(),
           });
         }
       }
@@ -969,7 +978,7 @@ function compileChangeSetInternal(opts: InternalCompileOptions): AiPatchPlanResu
           date,
           ...(rawUp.slotOrLocation ? { slotOrLocation: rawUp.slotOrLocation.trim() } : {}),
           notes: rawUp.notes?.trim() || undefined,
-          createdAt: nowIso,
+          createdAt: nextEventIso(),
         });
       }
     }

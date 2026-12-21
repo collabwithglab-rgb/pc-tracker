@@ -12,7 +12,7 @@ import {
   SystemHealthReport,
   SystemFactsInput,
 } from '../types';
-import type { DetectedComponent } from '../services/hardwareDetectionService';
+import type { DetectedComponent } from '../types';
 import { computeComponentComputedState, getLocalDateISO } from './lifecycleEngine';
 import {
   computeTotalPurchased,

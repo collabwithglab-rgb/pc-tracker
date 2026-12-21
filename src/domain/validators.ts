@@ -261,19 +261,19 @@ export function validateSaleEvent(
   }
 
   // Prezzo obbligatorio e non negativo
-  if (data.price === undefined || data.price === null || isNaN(data.price)) {
+  if (data.price === undefined || data.price === null || !Number.isFinite(data.price)) {
     errors.price = translate(locale, 'val_sale_price_required');
   } else if (data.price < 0) {
     errors.price = translate(locale, 'val_sale_price_negative');
   }
 
   // Spese di spedizione non negative se inserite
-  if (data.shippingCost !== undefined && (isNaN(data.shippingCost) || data.shippingCost < 0)) {
+  if (data.shippingCost !== undefined && (!Number.isFinite(data.shippingCost) || data.shippingCost < 0)) {
     errors.shippingCost = translate(locale, 'val_shipping_negative');
   }
 
   // Commissioni non negative se inserite
-  if (data.fees !== undefined && (isNaN(data.fees) || data.fees < 0)) {
+  if (data.fees !== undefined && (!Number.isFinite(data.fees) || data.fees < 0)) {
     errors.fees = translate(locale, 'val_fees_negative');
   }
 
@@ -307,7 +307,7 @@ export function validateExtraExpenseEvent(
   }
 
   // Importo obbligatorio e strettamente positivo
-  if (data.amount === undefined || data.amount === null || isNaN(data.amount)) {
+  if (data.amount === undefined || data.amount === null || !Number.isFinite(data.amount)) {
     errors.amount = translate(locale, 'val_expense_amount_required');
   } else if (data.amount <= 0) {
     errors.amount = translate(locale, 'val_expense_amount_positive');
@@ -456,6 +456,35 @@ export function validateLifecycleSequence(
   isValid: boolean;
   error?: string;
 } {
+  // Explicit check: reject same-day INSTALL whose createdAt timestamp is strictly after a terminal event (DOM-HIGH-3)
+  const compareTimestamps = (a?: string, b?: string): number => {
+    const sa = a || '';
+    const sb = b || '';
+    if (!sa || !sb) return 0;
+    const ta = Date.parse(sa);
+    const tb = Date.parse(sb);
+    if (Number.isFinite(ta) && Number.isFinite(tb)) {
+      return ta - tb;
+    }
+    return sa.localeCompare(sb);
+  };
+  for (const term of events) {
+    if (term.type !== 'SALE' && term.type !== 'GIFT' && term.type !== 'DISPOSAL') continue;
+    for (const inst of events) {
+      if (inst.type === 'INSTALL' && inst.date === term.date && compareTimestamps(inst.createdAt, term.createdAt) > 0) {
+        return {
+          isValid: false,
+          error: translate(locale, 'val_seq_after_terminal', {
+            type: inst.type,
+            date: inst.date,
+            terminalType: term.type,
+            terminalDate: term.date,
+          }),
+        };
+      }
+    }
+  }
+
   const sorted = sortEventsChronologically(events);
   let isMounted = false;
   let terminalEvent: ComponentEvent | null = null;
@@ -642,7 +671,7 @@ export function validateUpgrade(
       if (!data.category || !VALID_CATEGORIES.includes(data.category)) {
         errors.newComponentCategory = translate(locale, 'val_upgrade_new_category_invalid');
       }
-      if (data.purchasePrice !== undefined && (isNaN(data.purchasePrice) || data.purchasePrice < 0)) {
+      if (data.purchasePrice !== undefined && (!Number.isFinite(data.purchasePrice) || data.purchasePrice < 0)) {
         errors.newComponentPrice = translate(locale, 'val_upgrade_new_price_negative');
       }
     }
@@ -659,13 +688,13 @@ export function validateUpgrade(
 
   // 4. Validazione Vendita Contestuale (se richiesta)
   if (input.saleOldComponent) {
-    if (input.salePrice === undefined || input.salePrice === null || isNaN(input.salePrice) || input.salePrice < 0) {
+    if (input.salePrice === undefined || input.salePrice === null || !Number.isFinite(input.salePrice) || input.salePrice < 0) {
       errors.salePrice = translate(locale, 'val_upgrade_sale_price_invalid');
     }
-    if (input.shippingCost !== undefined && (isNaN(input.shippingCost) || input.shippingCost < 0)) {
+    if (input.shippingCost !== undefined && (!Number.isFinite(input.shippingCost) || input.shippingCost < 0)) {
       errors.shippingCost = translate(locale, 'val_shipping_negative');
     }
-    if (input.fees !== undefined && (isNaN(input.fees) || input.fees < 0)) {
+    if (input.fees !== undefined && (!Number.isFinite(input.fees) || input.fees < 0)) {
       errors.fees = translate(locale, 'val_fees_negative');
     }
   }

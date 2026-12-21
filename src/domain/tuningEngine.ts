@@ -92,7 +92,7 @@ export function validateTuningProfile(
   }
 
   if (profile.observedPowerWatts !== undefined && profile.observedPowerWatts !== null) {
-    if (typeof profile.observedPowerWatts !== 'number' || isNaN(profile.observedPowerWatts) || profile.observedPowerWatts < 0) {
+    if (typeof profile.observedPowerWatts !== 'number' || !Number.isFinite(profile.observedPowerWatts) || profile.observedPowerWatts < 0) {
       errors.observedPowerWatts = translate(locale, 'tuning_err_power_positive');
     }
   }
@@ -106,10 +106,10 @@ export function validateTuningProfile(
   }
 
   if (profile.temperatures) {
-    if (profile.temperatures.idle !== undefined && (typeof profile.temperatures.idle !== 'number' || isNaN(profile.temperatures.idle))) {
+    if (profile.temperatures.idle !== undefined && (typeof profile.temperatures.idle !== 'number' || !Number.isFinite(profile.temperatures.idle))) {
       errors.idleTemp = translate(locale, 'tuning_err_idle_temp');
     }
-    if (profile.temperatures.load !== undefined && (typeof profile.temperatures.load !== 'number' || isNaN(profile.temperatures.load))) {
+    if (profile.temperatures.load !== undefined && (typeof profile.temperatures.load !== 'number' || !Number.isFinite(profile.temperatures.load))) {
       errors.loadTemp = translate(locale, 'tuning_err_load_temp');
     }
   }

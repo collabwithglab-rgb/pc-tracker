@@ -93,11 +93,6 @@ export function getComponentStatusAtPosition(
     return 'NOT_YET_PURCHASED';
   }
 
-  const hasPurchase = eventsUpTo.some((e) => e.type === 'PURCHASE');
-  if (!hasPurchase) {
-    return 'NOT_YET_PURCHASED';
-  }
-
   return resolveStatusFromSortedEvents(eventsUpTo);
 }
 

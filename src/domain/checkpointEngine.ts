@@ -142,7 +142,10 @@ export function validateCheckpoint(
       if (!entry.category || !VALID_CATEGORIES.includes(entry.category)) {
         errors[`componentsSnapshot[${idx}].category`] = translate(locale, 'chk_err_snapshot_cat_invalid');
       }
-      if (entry.purchasePrice !== undefined && (isNaN(entry.purchasePrice) || entry.purchasePrice < 0)) {
+      if (
+        entry.purchasePrice !== undefined &&
+        (typeof entry.purchasePrice !== 'number' || !Number.isFinite(entry.purchasePrice) || entry.purchasePrice < 0)
+      ) {
         errors[`componentsSnapshot[${idx}].purchasePrice`] = translate(locale, 'chk_err_snapshot_price_neg');
       }
     });
@@ -152,10 +155,18 @@ export function validateCheckpoint(
   if (!checkpoint.summary) {
     errors.summary = translate(locale, 'chk_err_summary_required');
   } else {
-    if (typeof checkpoint.summary.componentCount !== 'number' || checkpoint.summary.componentCount < 0) {
+    if (
+      typeof checkpoint.summary.componentCount !== 'number' ||
+      !Number.isFinite(checkpoint.summary.componentCount) ||
+      checkpoint.summary.componentCount < 0
+    ) {
       errors['summary.componentCount'] = translate(locale, 'chk_err_summary_count_neg');
     }
-    if (typeof checkpoint.summary.rigPurchaseCost !== 'number' || checkpoint.summary.rigPurchaseCost < 0) {
+    if (
+      typeof checkpoint.summary.rigPurchaseCost !== 'number' ||
+      !Number.isFinite(checkpoint.summary.rigPurchaseCost) ||
+      checkpoint.summary.rigPurchaseCost < 0
+    ) {
       errors['summary.rigPurchaseCost'] = translate(locale, 'chk_err_summary_cost_neg');
     }
   }
@@ -209,17 +220,16 @@ export function createCheckpointFromRig(params: {
       | InstallEvent
       | undefined;
 
-    // Trova evento di acquisto per ricavare il prezzo storico
-    const purchaseEvent = compEvents.find((e) => e.type === 'PURCHASE') as
-      | PurchaseEvent
-      | undefined;
+    // Somma TUTTI gli eventi PURCHASE e tutte le EXTRA_EXPENSE (parità con financialEngine, DOM-MED-1)
+    const purchaseEvents = compEvents.filter((e) => e.type === 'PURCHASE') as PurchaseEvent[];
+    const purchaseTotal = purchaseEvents.reduce((sum, p) => sum + (p.price || 0), 0);
 
-    // Aggiunge eventuali spese extra sostenute per il componente
     const extraExpenses = compEvents.filter((e) => e.type === 'EXTRA_EXPENSE') as ExtraExpenseEvent[];
     const extraAmount = extraExpenses.reduce((sum, ex) => sum + (ex.amount || 0), 0);
 
-    const purchasePrice = purchaseEvent
-      ? Number(((purchaseEvent.price || 0) + extraAmount).toFixed(2))
+    const hasCostEvents = purchaseEvents.length > 0 || extraExpenses.length > 0;
+    const purchasePrice = hasCostEvents
+      ? Number((purchaseTotal + extraAmount).toFixed(2))
       : undefined;
 
     if (purchasePrice !== undefined) {
@@ -282,26 +292,31 @@ export function sortCheckpointsChronologically(
   });
 
   return [...checkpoints].sort((a, b) => {
-    // 1. Data di riferimento
+    // Tupla lessicografica totale transitiva: (referenceDate, hasResolvedAnchor, anchorIdx, createdAt, id) (DOM-HIGH-4)
     if (a.referenceDate !== b.referenceDate) {
       return a.referenceDate.localeCompare(b.referenceDate);
     }
 
-    // 2. Ordinamento tramite anchorEventId se entrambi agganciati
-    if (a.anchorEventId && b.anchorEventId && a.anchorEventId !== b.anchorEventId) {
-      const idxA = eventIndexMap.get(a.anchorEventId);
-      const idxB = eventIndexMap.get(b.anchorEventId);
-      if (idxA !== undefined && idxB !== undefined && idxA !== idxB) {
-        return idxA - idxB;
-      }
+    const idxA = a.anchorEventId ? eventIndexMap.get(a.anchorEventId) : undefined;
+    const idxB = b.anchorEventId ? eventIndexMap.get(b.anchorEventId) : undefined;
+    const hasA = idxA !== undefined ? 0 : 1;
+    const hasB = idxB !== undefined ? 0 : 1;
+    if (hasA !== hasB) {
+      return hasA - hasB;
     }
 
-    // 3. Fallback createdAt
-    if (a.createdAt !== b.createdAt) {
-      return (a.createdAt || '').localeCompare(b.createdAt || '');
+    const normIdxA = idxA ?? Number.MAX_SAFE_INTEGER;
+    const normIdxB = idxB ?? Number.MAX_SAFE_INTEGER;
+    if (normIdxA !== normIdxB) {
+      return normIdxA - normIdxB;
     }
 
-    // 4. Determinismo assoluto tramite ID
+    const createdA = a.createdAt || '';
+    const createdB = b.createdAt || '';
+    if (createdA !== createdB) {
+      return createdA.localeCompare(createdB);
+    }
+
     return a.id.localeCompare(b.id);
   });
 }
@@ -358,18 +373,22 @@ export function detectCheckpointDiscrepancy(
     .filter((comp) => !snapshotIdSet.has(comp.id))
     .map((comp) => ({ id: comp.id, name: comp.name, category: comp.category }));
 
-  // Calcola il costo totale di acquisto della configurazione ricostruita
+  // Calcola il costo totale di acquisto della configurazione ricostruita (parità con financialEngine, DOM-MED-1)
   let reconstructedCost = 0;
   for (const comp of reconstructedComponents) {
     const compEvents = events.filter((e) => e.componentId === comp.id && e.date <= checkpoint.referenceDate);
-    const purchase = compEvents.find((e) => e.type === 'PURCHASE') as PurchaseEvent | undefined;
+    const purchases = compEvents.filter((e) => e.type === 'PURCHASE') as PurchaseEvent[];
+    const purchaseTotal = purchases.reduce((sum, p) => sum + (p.price || 0), 0);
     const extras = compEvents.filter((e) => e.type === 'EXTRA_EXPENSE') as ExtraExpenseEvent[];
     const extraTotal = extras.reduce((sum, ex) => sum + (ex.amount || 0), 0);
-    reconstructedCost += (purchase?.price || 0) + extraTotal;
+    reconstructedCost += purchaseTotal + extraTotal;
   }
 
   const costDifference = Number((reconstructedCost - checkpoint.summary.rigPurchaseCost).toFixed(2));
-  const hasDiscrepancies = missingInReconstruction.length > 0 || addedInReconstruction.length > 0;
+  const hasDiscrepancies =
+    missingInReconstruction.length > 0 ||
+    addedInReconstruction.length > 0 ||
+    Math.abs(costDifference) > 0.009;
 
   return {
     hasDiscrepancies,
@@ -409,15 +428,15 @@ export function createCheckpointFromCurrentRig(params: {
     return !isTerminal && latestInstallOrUninstall?.type === 'INSTALL';
   });
 
-  // Trova l'evento più recente tra i componenti attualmente montati per l'eventuale ancoraggio
-  const installedIds = new Set(installed.map((c) => c.id));
-  const relevantEvents = params.events.filter((e) => installedIds.has(e.componentId));
-  const sortedRelevantEvents = sortEventsChronologically(relevantEvents);
-  const latestRelevantEvent = sortedRelevantEvents.length > 0
-    ? sortedRelevantEvents[sortedRelevantEvents.length - 1]
+  // Trova l'evento più recente alla refDate su TUTTA la timeline (evita false discrepanze su UNINSTALL, DOM-HIGH-5)
+  const eventsOnRefDate = sortEventsChronologically(
+    params.events.filter((e) => e.date === refDate)
+  );
+  const latestEventOnRefDate = eventsOnRefDate.length > 0
+    ? eventsOnRefDate[eventsOnRefDate.length - 1]
     : undefined;
 
-  const anchorEventId = latestRelevantEvent?.date === refDate ? latestRelevantEvent.id : null;
+  const anchorEventId = latestEventOnRefDate ? latestEventOnRefDate.id : null;
 
   return createCheckpointFromRig({
     name: params.name,

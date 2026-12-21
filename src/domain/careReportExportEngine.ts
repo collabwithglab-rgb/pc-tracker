@@ -12,8 +12,15 @@
 import { SystemFactsInput, SystemHealthReport, HealthAffectedArea } from '../types/health';
 import { OptimizationRecommendation } from '../types/optimization';
 import { SupportedLocale } from '../types';
-import { downloadFile } from '../storage/backupService';
 import { APP_VERSION } from '../constants/version';
+import { getLocalDateISO } from './lifecycleEngine';
+
+function escapeMarkdownText(val: string): string {
+  return String(val ?? '')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\|/g, '\\|')
+    .replace(/`/g, '\\`');
+}
 
 export interface CareReportExportPayload {
   filename: string;
@@ -130,25 +137,25 @@ export function generateCareHealthReportMarkdown(
   if (facts.networkAdapter) {
     const na = facts.networkAdapter;
     const typeLabel = na.adapterType === 'wifi' ? 'Wi-Fi' : 'Ethernet (802.3)';
-    lines.push(`- **Active Network Adapter:** ${na.adapterName} (${na.description})`);
+    lines.push(`- **Active Network Adapter:** ${escapeMarkdownText(na.adapterName)} (${escapeMarkdownText(na.description)})`);
     lines.push(`- **Physical Interface:** ${typeLabel}`);
     lines.push(
       `- **Negotiated Link Speed:** **${na.linkSpeedMbps} Mbps**${
         na.maxSpeedMbps ? ` (Nominal capacity: ${na.maxSpeedMbps} Mbps)` : ''
       }${na.isLinkSpeedDowngraded ? ' ⚠️ **WARNING: Link negotiation downgraded to 100 Mbps**' : ''}`
     );
-    if (na.ipv4) lines.push(`- **IPv4 Address:** \`${na.ipv4}\``);
-    if (na.gateway) lines.push(`- **Default Gateway:** \`${na.gateway}\``);
-    if (na.macAddress) lines.push(`- **Physical MAC Address:** \`${na.macAddress}\``);
+    if (na.ipv4) lines.push(`- **IPv4 Address:** \`${escapeMarkdownText(na.ipv4)}\``);
+    if (na.gateway) lines.push(`- **Default Gateway:** \`${escapeMarkdownText(na.gateway)}\``);
+    if (na.macAddress) lines.push(`- **Physical MAC Address:** \`${escapeMarkdownText(na.macAddress)}\``);
   } else {
     lines.push('- *No active physical network adapter detected.*');
   }
 
   if (facts.wifiSignal?.isConnected) {
     const ws = facts.wifiSignal;
-    lines.push(`- **Connected Wi-Fi Network (SSID):** "${ws.ssid || 'N/A'}"`);
+    lines.push(`- **Connected Wi-Fi Network (SSID):** "${escapeMarkdownText(ws.ssid || 'N/A')}"`);
     lines.push(
-      `- **Wi-Fi Signal Quality:** **${ws.signalQualityPercent}%** (${ws.rssiDbm} dBm) — Band: **${ws.band}** | Protocol: **${ws.standard}**`
+      `- **Wi-Fi Signal Quality:** **${ws.signalQualityPercent}%** (${ws.rssiDbm} dBm) — Band: **${escapeMarkdownText(ws.band)}** | Protocol: **${escapeMarkdownText(ws.standard)}**`
     );
   } else if (facts.wifiSignal && !facts.wifiSignal.isConnected) {
     lines.push(`- **Wi-Fi Status:** Adapter present but disconnected from wireless networks.`);
@@ -157,7 +164,7 @@ export function generateCareHealthReportMarkdown(
   if (facts.networkDiagnostics) {
     const nd = facts.networkDiagnostics;
     lines.push(
-      `- **ICMP Latency Test (${nd.targetHost}):** Avg RTT: \`${nd.rttAvgMs ?? 'N/A'} ms\`, Jitter: \`${nd.jitterMs ?? 'N/A'} ms\`, Packet Loss: \`${nd.packetLossPercent}%\` (Rating: \`${nd.qualityRating}\`)`
+      `- **ICMP Latency Test (${escapeMarkdownText(nd.targetHost)}):** Avg RTT: \`${nd.rttAvgMs ?? 'N/A'} ms\`, Jitter: \`${nd.jitterMs ?? 'N/A'} ms\`, Packet Loss: \`${nd.packetLossPercent}%\` (Rating: \`${escapeMarkdownText(nd.qualityRating)}\`)`
     );
   }
   lines.push('');
@@ -174,12 +181,12 @@ export function generateCareHealthReportMarkdown(
     });
 
     for (const f of sorted) {
-      lines.push(`### [${f.severity}] ${f.title}`);
-      lines.push(`- **Area:** \`${f.area}\` | **Confidence:** \`${f.confidence}\``);
-      lines.push(`- **Measured Evidence:** \`${f.evidence}\``);
-      lines.push(`- **Explanation:** ${f.explanation}`);
+      lines.push(`### [${escapeMarkdownText(f.severity)}] ${escapeMarkdownText(f.title)}`);
+      lines.push(`- **Area:** \`${escapeMarkdownText(f.area)}\` | **Confidence:** \`${escapeMarkdownText(f.confidence)}\``);
+      lines.push(`- **Measured Evidence:** \`${escapeMarkdownText(f.evidence)}\``);
+      lines.push(`- **Explanation:** ${escapeMarkdownText(f.explanation)}`);
       if (f.recommendedActionId) {
-        lines.push(`- **Recommended Action:** \`${f.recommendedActionId}\``);
+        lines.push(`- **Recommended Action:** \`${escapeMarkdownText(f.recommendedActionId)}\``);
       }
       lines.push('');
     }
@@ -196,7 +203,7 @@ export function generateCareHealthReportMarkdown(
       const freeGb = (d.freeBytes / 1024 ** 3).toFixed(1);
       const trimStr = d.trimSupported ? 'Active' : 'N/A';
       lines.push(
-        `| **${d.driveLetter}** | ${d.label || d.friendlyName || '-'} | ${d.fileSystem} | ${totalGb} GB | ${freeGb} GB | ${d.mediaType} | ${trimStr} |`
+        `| **${escapeMarkdownText(d.driveLetter)}** | ${escapeMarkdownText(d.label || d.friendlyName || '-')} | ${escapeMarkdownText(d.fileSystem)} | ${totalGb} GB | ${freeGb} GB | ${escapeMarkdownText(d.mediaType)} | ${trimStr} |`
       );
     }
     lines.push('');
@@ -209,7 +216,7 @@ export function generateCareHealthReportMarkdown(
     for (const m of facts.displayDiagnostics.monitors) {
       const resStr = m.currentResolution ? `${m.currentResolution.width}x${m.currentResolution.height}` : 'N/D';
       lines.push(
-        `- **Display:** ${m.monitorName || 'Display'} — Resolution: \`${resStr}\` | Refresh Rate: **${m.currentRefreshRate || 0} Hz** (Max supported: ${m.maxSupportedRefreshRate || 0} Hz)${m.isRefreshRateLimited ? ' ⚠️ [LIMITED]' : ''}`
+        `- **Display:** ${escapeMarkdownText(m.monitorName || 'Display')} — Resolution: \`${resStr}\` | Refresh Rate: **${m.currentRefreshRate || 0} Hz** (Max supported: ${m.maxSupportedRefreshRate || 0} Hz)${m.isRefreshRateLimited ? ' ⚠️ [LIMITED]' : ''}`
       );
     }
   } else {
@@ -219,7 +226,7 @@ export function generateCareHealthReportMarkdown(
   if (facts.audioDiagnostics) {
     const a = facts.audioDiagnostics;
     lines.push(
-      `- **Audio:** ${a.defaultDeviceName || 'Default Output'} — ${a.defaultSampleRateHz || 0} Hz / ${a.defaultBitDepth || 0}-bit | Engine Status: \`${a.engineStatus}\` | Windows Audio Service: \`${a.audioServiceRunning ? 'RUNNING' : 'STOPPED'}\``
+      `- **Audio:** ${escapeMarkdownText(a.defaultDeviceName || 'Default Output')} — ${a.defaultSampleRateHz || 0} Hz / ${a.defaultBitDepth || 0}-bit | Engine Status: \`${escapeMarkdownText(a.engineStatus)}\` | Windows Audio Service: \`${a.audioServiceRunning ? 'RUNNING' : 'STOPPED'}\``
     );
   }
   lines.push('');
@@ -229,9 +236,9 @@ export function generateCareHealthReportMarkdown(
     lines.push('## 6. Recommended Optimizations');
     lines.push('');
     for (const r of recommendations) {
-      lines.push(`- **${r.title}** (\`${r.category}\` - Risk: \`${r.risk}\`)`);
-      lines.push(`  - *Reason:* ${r.reason}`);
-      lines.push(`  - *Expected Benefit:* ${r.expectedBenefit}`);
+      lines.push(`- **${escapeMarkdownText(r.title)}** (\`${escapeMarkdownText(r.category)}\` - Risk: \`${escapeMarkdownText(r.risk)}\`)`);
+      lines.push(`  - *Reason:* ${escapeMarkdownText(r.reason)}`);
+      lines.push(`  - *Expected Benefit:* ${escapeMarkdownText(r.expectedBenefit)}`);
     }
     lines.push('');
   }
@@ -255,7 +262,10 @@ export function exportCareHealthReportToFile(
   format: 'markdown' | 'json' = 'markdown',
   locale: SupportedLocale = 'it'
 ): CareReportExportPayload {
-  const dateIso = (report.evaluatedAt || new Date().toISOString()).slice(0, 10);
+  const parsedEval = report.evaluatedAt ? new Date(report.evaluatedAt) : new Date();
+  const dateIso = Number.isFinite(parsedEval.getTime())
+    ? getLocalDateISO(parsedEval)
+    : getLocalDateISO();
   if (format === 'json') {
     return {
       filename: `pc-care-health-report-${dateIso}.json`,
@@ -271,20 +281,5 @@ export function exportCareHealthReportToFile(
     mimeType: 'text/markdown',
     format: 'markdown',
   };
-}
-
-/**
- * Salva e scarica direttamente il report di salute nel browser dell'utente.
- */
-export function downloadCareHealthReport(
-  report: SystemHealthReport,
-  facts: SystemFactsInput,
-  recommendations: OptimizationRecommendation[] = [],
-  format: 'markdown' | 'json' = 'markdown',
-  locale: SupportedLocale = 'it'
-): CareReportExportPayload {
-  const payload = exportCareHealthReportToFile(report, facts, recommendations, format, locale);
-  downloadFile(payload.filename, payload.content, payload.mimeType);
-  return payload;
 }
 

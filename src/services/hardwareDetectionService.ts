@@ -1,17 +1,6 @@
-import { ComponentCategory } from '../types';
+import { ComponentCategory, DetectedComponent } from '../types';
 import { isDesktopApp } from './desktopService';
-
-export interface DetectedComponent {
-  category: ComponentCategory;
-  manufacturer: string;
-  model: string;
-  capacity?: string;
-  serialNumber?: string;
-  source: string;
-  confidence: 'HIGH' | 'MEDIUM';
-  detectedAt: string;
-  extraDetails?: Record<string, string>;
-}
+export type { DetectedComponent } from '../types';
 
 export const MOCK_DETECTED_HARDWARE: DetectedComponent[] = [
   {

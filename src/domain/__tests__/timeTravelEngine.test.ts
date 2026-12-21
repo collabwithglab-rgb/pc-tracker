@@ -340,7 +340,7 @@ describe('Time Travel Engine (Tranche 10.3)', () => {
 
       const discrepancy = compareCheckpointToReconstruction(cpSetupIniziale, components, modifiedEvents);
 
-      expect(discrepancy.hasDiscrepancies).toBe(false); // i componenti sono gli stessi
+      expect(discrepancy.hasDiscrepancies).toBe(true); // delta costo di -100€ rilevato come discrepanza (DOM-MED-1)
       // Ma il costo ricostruito (380 + 600 = 980) differisce da quello congelato nel checkpoint (1080):
       expect(discrepancy.costDifference).toBe(-100);
 

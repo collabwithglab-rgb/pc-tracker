@@ -2,8 +2,8 @@ import { Component, ComponentEvent, ComponentStatus, ComponentComputedState } fr
 
 const EVENT_TYPE_ORDER: Record<string, number> = {
   PURCHASE: 1,
-  UNINSTALL: 2,
-  INSTALL: 3,
+  INSTALL: 2,
+  UNINSTALL: 3,
   EXTRA_EXPENSE: 4,
   SALE: 5,
   GIFT: 6,
@@ -128,16 +128,18 @@ export function computeDaysInUse(
       if (!currentInstallDate) {
         currentInstallDate = ev.date;
       }
-    } else if (
-      ev.type === 'UNINSTALL' ||
-      ev.type === 'SALE' ||
-      ev.type === 'GIFT' ||
-      ev.type === 'DISPOSAL'
-    ) {
+    } else if (ev.type === 'UNINSTALL') {
       if (currentInstallDate) {
         totalDays += differenceInDays(currentInstallDate, ev.date);
         currentInstallDate = null;
       }
+    } else if (ev.type === 'SALE' || ev.type === 'GIFT' || ev.type === 'DISPOSAL') {
+      if (currentInstallDate) {
+        totalDays += differenceInDays(currentInstallDate, ev.date);
+        currentInstallDate = null;
+      }
+      // Stop permanently at the first terminal lifecycle event (DOM-HIGH-3)
+      break;
     }
   }
 

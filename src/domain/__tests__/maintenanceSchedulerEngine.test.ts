@@ -638,20 +638,22 @@ describe('Smart Maintenance Scheduler Engine (Tranche 1)', () => {
       lastNotifiedDate: '2026-03-29',
     };
 
-    // Primo test: 23:59:59 UTC del 29 marzo -> stesso giorno, soppresso
+    // Primo test: 23:59:59 locale del 29 marzo -> stesso giorno, soppresso (timezone-safe)
+    const beforeMidnight = new Date(2026, 2, 29, 23, 59, 59).toISOString();
     const remBefore = evaluateMaintenanceReminders({
       recommendations: [mockTrimRecommendation],
       interactions: [interaction],
-      currentTimestamp: '2026-03-29T23:59:59Z',
+      currentTimestamp: beforeMidnight,
     });
     expect(remBefore[0].isNotificationEligible).toBe(false);
     expect(remBefore[0].suppressionReason).toBe('same_day_already_notified');
 
-    // Secondo test: 00:00:01 UTC del 30 marzo -> nuovo giorno di calendario, eleggibile
+    // Secondo test: 00:00:01 locale del 30 marzo -> nuovo giorno di calendario, eleggibile
+    const afterMidnight = new Date(2026, 2, 30, 0, 0, 1).toISOString();
     const remAfter = evaluateMaintenanceReminders({
       recommendations: [mockTrimRecommendation],
       interactions: [interaction],
-      currentTimestamp: '2026-03-30T00:00:01Z',
+      currentTimestamp: afterMidnight,
     });
     expect(remAfter[0].isNotificationEligible).toBe(true);
     expect(remAfter[0].suppressionReason).toBeUndefined();

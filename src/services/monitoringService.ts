@@ -107,17 +107,8 @@ export async function getMonitoringSnapshot(): Promise<MonitoringSnapshot> {
  * Type-guard che verifica se un valore telemetrico è effettivamente disponibile e valorizzato.
  * Se availability !== 'available' o il valore è null/undefined, restituisce false.
  */
-export function isMetricAvailable<T>(
-  metric?: MetricValue<T> | null
-): metric is MetricValue<T> & { value: T } {
-  return (
-    metric !== null &&
-    metric !== undefined &&
-    metric.availability === 'available' &&
-    metric.value !== null &&
-    metric.value !== undefined
-  );
-}
+import { isMetricAvailable } from '../domain/monitoringHelpers';
+export { isMetricAvailable };
 
 /**
  * Formatta un valore metrico con la sua eventuale unità di misura.

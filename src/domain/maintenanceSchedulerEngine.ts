@@ -30,7 +30,9 @@ import {
   VERIFICATION_PENDING_THRESHOLD_HOURS,
   NotificationSuppressionReason,
   SupportedLocale,
+  DateFormatPreference,
 } from '../types';
+import { getLocalDateISO } from './lifecycleEngine';
 import { computeDaysRemaining } from './maintenanceEngine';
 import {
   evaluateRecommendationsWithHistory,
@@ -195,6 +197,10 @@ export function extractLocalDateString(timestamp: string): string {
     return trimmed;
   }
   if (trimmed.includes('T')) {
+    const parsed = new Date(trimmed);
+    if (Number.isFinite(parsed.getTime())) {
+      return getLocalDateISO(parsed);
+    }
     return trimmed.split('T')[0];
   }
   return trimmed;
@@ -290,6 +296,7 @@ export interface EvaluateMaintenanceRemindersInput {
    * Timestamp ISO o data corrente di riferimento (OBBLIGATORIO per purezza e determinismo).
    */
   currentTimestamp: string;
+  dateFormat?: DateFormatPreference;
   locale?: SupportedLocale;
 }
 
@@ -302,6 +309,7 @@ export function evaluateMaintenanceReminders({
   settings: partialSettings,
   interactions = [],
   currentTimestamp,
+  dateFormat = 'DD/MM/YYYY',
   locale = 'it',
 }: EvaluateMaintenanceRemindersInput): MaintenanceReminder[] {
   // 1. Normalizzazione impostazioni
@@ -429,7 +437,7 @@ export function evaluateMaintenanceReminders({
         daysRemaining,
         isNotificationEligible: true,
         explanation: translate(locale, 'sched_maint_overdue_expl', {
-          date: formatDate(entry.nextDueDate, 'DD/MM/YYYY'),
+          date: formatDate(entry.nextDueDate, dateFormat),
         }),
       });
     } else if (daysRemaining <= settings.leadTimeDays) {
@@ -451,7 +459,7 @@ export function evaluateMaintenanceReminders({
         daysRemaining,
         isNotificationEligible: true,
         explanation: translate(locale, 'sched_maint_soon_expl', {
-          date: formatDate(entry.nextDueDate, 'DD/MM/YYYY'),
+          date: formatDate(entry.nextDueDate, dateFormat),
         }),
       });
     }
@@ -467,7 +475,10 @@ export function evaluateMaintenanceReminders({
       .filter((entry) => {
         if (entry.type !== routine.type) return false;
         if (!isValidISODateString(entry.date)) return false;
-        if (routine.componentIds && routine.componentIds.length > 0 && entry.componentIds && entry.componentIds.length > 0) {
+        if (routine.componentIds && routine.componentIds.length > 0) {
+          if (!entry.componentIds || entry.componentIds.length === 0) {
+            return false;
+          }
           return entry.componentIds.some((cid) => routine.componentIds!.includes(cid));
         }
         return true;
@@ -520,7 +531,7 @@ export function evaluateMaintenanceReminders({
         daysRemaining,
         isNotificationEligible: true,
         explanation: translate(locale, 'sched_routine_expl_due', {
-          date: formatDate(dueDate, 'DD/MM/YYYY'),
+          date: formatDate(dueDate, dateFormat),
           days: routine.intervalDays,
         }),
       });
@@ -542,7 +553,7 @@ export function evaluateMaintenanceReminders({
         daysRemaining,
         isNotificationEligible: true,
         explanation: translate(locale, 'sched_routine_expl_due', {
-          date: formatDate(dueDate, 'DD/MM/YYYY'),
+          date: formatDate(dueDate, dateFormat),
           days: routine.intervalDays,
         }),
       });

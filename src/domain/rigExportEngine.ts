@@ -1,6 +1,13 @@
 import { ComponentCategory } from '../types/component';
 import { SupportedLocale } from '../types';
-import { InstalledComponentItem } from '../store/PCContext';
+import { InstalledComponentItem } from '../types';
+
+function escapeMarkdownCell(val: string): string {
+  return String(val ?? '')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\|/g, '\\|')
+    .replace(/`/g, '\\`');
+}
 import { translate } from '../locales/translator';
 import { getCategoryLabel } from '../locales/domainLabels';
 import { getBcp47 } from '../locales/registry';
@@ -337,10 +344,10 @@ export function generatePlainMarkdown(
     lines.push(t('exp_md_table_header'));
     lines.push('| :--- | :--- | :--- | :--- |');
     for (const item of sorted) {
-      const catLabel = getCategoryLabel(item.component.category, t);
-      const name = `${item.component.brand} ${item.component.name}`.trim();
-      const notes = (item.component.notes || item.component.model || '-').replace(/\|/g, '/');
-      const slot = item.lastInstallEvent?.slotOrLocation || '-';
+      const catLabel = escapeMarkdownCell(getCategoryLabel(item.component.category, t));
+      const name = escapeMarkdownCell(`${item.component.brand} ${item.component.name}`.trim());
+      const notes = escapeMarkdownCell(item.component.notes || item.component.model || '-');
+      const slot = escapeMarkdownCell(item.lastInstallEvent?.slotOrLocation || '-');
       lines.push(`| **${catLabel}** | ${name} | ${notes} | ${slot} |`);
     }
 

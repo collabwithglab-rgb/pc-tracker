@@ -78,3 +78,21 @@ export interface ComponentComputedState {
   daysOwned: number;
   costPerDayInUse: number | null;
 }
+
+export interface InstalledComponentItem {
+  component: Component;
+  lastInstallEvent?: import('./events').InstallEvent;
+  computed: ComponentComputedState;
+}
+
+export interface DetectedComponent {
+  category: ComponentCategory;
+  manufacturer: string;
+  model: string;
+  capacity?: string;
+  serialNumber?: string;
+  source: string;
+  confidence: 'HIGH' | 'MEDIUM';
+  detectedAt: string;
+  extraDetails?: Record<string, string>;
+}

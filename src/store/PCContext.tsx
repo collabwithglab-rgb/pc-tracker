@@ -34,7 +34,9 @@ import {
   SystemFactsInput,
   SupportedCurrency,
   AiPatchCommitPayload,
+  InstalledComponentItem,
 } from '../types';
+export type { InstalledComponentItem } from '../types';
 import { validateReceiptPayload } from '../domain/receiptValidation';
 import {
   isSupportedCurrency,
@@ -204,11 +206,7 @@ export interface StoreNotification {
   message: string;
 }
 
-export interface InstalledComponentItem {
-  component: Component;
-  lastInstallEvent?: InstallEvent;
-  computed: ComponentComputedState;
-}
+
 
 export interface PCStoreState {
   components: Component[];
@@ -1785,9 +1783,10 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       settings: schedulerSettings,
       interactions: reminderInteractions,
       currentTimestamp: new Date().toISOString(),
+      dateFormat: data.settings.dateFormat,
       locale: lang,
     });
-  }, [data.maintenance, data.settings.maintenanceRoutines, data.optimizationHistory, schedulerSettings, reminderInteractions, lang]);
+  }, [data.maintenance, data.settings.maintenanceRoutines, data.settings.dateFormat, data.optimizationHistory, schedulerSettings, reminderInteractions, lang]);
 
   const computeMaintenanceReminders = (
     recommendations: OptimizationRecommendation[] = [],
@@ -1803,6 +1802,7 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       settings: schedulerSettings,
       interactions: reminderInteractions,
       currentTimestamp: currentTimestamp || new Date().toISOString(),
+      dateFormat: data.settings.dateFormat,
       locale: lang,
     });
   };

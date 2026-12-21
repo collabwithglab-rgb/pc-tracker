@@ -18,7 +18,7 @@ import {
 import { OptimizationExecutionRecord } from '../types/optimizationHistory';
 import { SystemFactsInput, SystemHealthReport } from '../types/health';
 import { evaluateSystemHealth, computeDaysBetween } from './healthEngine';
-import { isMetricAvailable } from '../services/monitoringService';
+import { isMetricAvailable } from './monitoringHelpers';
 import { evaluateRecommendationsWithHistory } from './optimizationLifecycleEngine';
 import { localizedText } from '../locales/descriptor';
 import type { LocalizedTextDescriptor, SupportedLocale } from '../types';
@@ -98,7 +98,7 @@ export function generateOptimizationRecommendations(
   const health = providedHealthReport || evaluateSystemHealth(facts, locale);
   const refDate = currentTimestamp || facts.referenceDate || new Date().toISOString();
 
-  evaluateStorageRecommendations(facts, health, recommendations, locale);
+  evaluateStorageRecommendations(facts, health, recommendations, refDate, locale);
   evaluateSafetyAndIntegrityRecommendations(facts, health, recommendations, refDate, locale);
   evaluateWindowsServicesRecommendations(facts, health, recommendations, locale);
   evaluatePerformanceRecommendations(facts, health, recommendations, locale);
@@ -133,19 +133,25 @@ export function generateOptimizationRecommendations(
 
 function resolveDriveLetter(facts: SystemFactsInput, target?: string, friendlyName?: string): string {
   if (target) {
-    const match = target.match(/^([a-zA-Z]):/);
+    const match = target.match(/(?:^|[\s(])([a-zA-Z]):/);
     if (match) return match[1].toUpperCase();
-    const driveByLabel = (facts.drives || []).find((d) =>
-      target.toLowerCase().includes(d.driveLetter.toLowerCase()) ||
-      (d.label && target.toLowerCase().includes(d.label.toLowerCase()))
-    );
+    const targetLower = target.trim().toLowerCase();
+    const driveByLabel = (facts.drives || []).find((d) => {
+      const cleanLetter = d.driveLetter.toLowerCase().replace(':', '');
+      const label = d.label?.trim().toLowerCase();
+      return (
+        targetLower === cleanLetter ||
+        targetLower === `${cleanLetter}:` ||
+        Boolean(label && targetLower.includes(label))
+      );
+    });
     if (driveByLabel) return driveByLabel.driveLetter.toUpperCase().replace(':', '');
   }
   if (friendlyName) {
     const matchingDrive = (facts.drives || []).find(
       (d) =>
         (d.friendlyName && d.friendlyName.toLowerCase() === friendlyName.toLowerCase()) ||
-        (d.label && friendlyName.toLowerCase().includes(d.label.toLowerCase()))
+        (d.label && d.label.trim().length > 0 && friendlyName.toLowerCase().includes(d.label.toLowerCase()))
     );
     if (matchingDrive) return matchingDrive.driveLetter.toUpperCase().replace(':', '');
   }
@@ -156,6 +162,7 @@ function evaluateStorageRecommendations(
   facts: SystemFactsInput,
   health: SystemHealthReport,
   recommendations: OptimizationRecommendation[],
+  refDate: string,
   locale: SupportedLocale
 ): void {
   const ssdDrives = (facts.drives || []).filter((d) => d.isSSD && d.trimSupported);
@@ -163,7 +170,7 @@ function evaluateStorageRecommendations(
     .filter((e) => e.type === 'storage_maintenance' || e.title.toUpperCase().includes('TRIM'))
     .sort((a, b) => b.date.localeCompare(a.date))[0]?.date;
 
-  const daysSinceTrim = lastTrimDate ? computeDaysBetween(lastTrimDate, facts.referenceDate) : 999;
+  const daysSinceTrim = lastTrimDate ? computeDaysBetween(lastTrimDate, refDate) : 999;
 
   for (const drive of ssdDrives) {
     const letter = drive.driveLetter.toUpperCase().replace(':', '');
@@ -1476,6 +1483,7 @@ function sortRecommendationsByPriority(recs: OptimizationRecommendation[]): void
   // 9. Ottimizzazioni prestazionali e firmware (Ultimate Performance, Idle thermals, Secure Boot)
   const priorityWeight: Record<string, number> = {
     'opt-sfc-repair': 100,
+    'opt-device-fault-inspection': 98,
     'opt-service-restore-eventlog': 96,
     'opt-service-restore-winmgmt': 95,
     'opt-cleanmgr-c': 90,
@@ -1488,12 +1496,17 @@ function sortRecommendationsByPriority(recs: OptimizationRecommendation[]): void
     'opt-cpu-tuning-review': 78,
     'opt-gpu-driver-recovery': 77,
     'opt-service-restore-wuauserv': 76,
+    'opt-finalize-windows-update': 74,
     'opt-clean-component-store': 72,
     'opt-replace-thermal-paste': 70,
+    'opt-network-verify-ethernet-cable': 68,
     'opt-clean-shader-cache': 65,
+    'opt-network-optimize-wifi-reception': 64,
     'opt-winget-updates': 62,
+    'opt-review-startup-apps': 61,
     'opt-clean-dust-filters': 60,
     'opt-gpu-idle-thermals': 58,
+    'opt-audio-format-review': 56,
     'opt-ultimate-performance': 55,
     'opt-enable-secure-boot': 50,
   };
@@ -1515,6 +1528,7 @@ function sortRecommendationsByPriority(recs: OptimizationRecommendation[]): void
     if (id.startsWith('opt-chkdsk-scan')) return 88;
     if (id.startsWith('opt-trim-')) return 75;
     if (id.startsWith('opt-service-restore-')) return 76;
+    if (id.startsWith('opt-display-refresh-rate-')) return 57;
     return rec.risk === 'NONE' ? 40 : 30;
   };
 

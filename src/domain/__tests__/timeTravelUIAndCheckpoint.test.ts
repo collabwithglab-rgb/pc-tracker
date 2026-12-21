@@ -271,8 +271,8 @@ describe('Time Travel UI & Checkpoint Domain Integration (Tranche 10.4)', () => 
 
       const discrepancy = detectCheckpointDiscrepancy(cp, reconstructed, alteredEvents);
 
-      // Componenti identici, ma delta costo di -200€
-      expect(discrepancy.hasDiscrepancies).toBe(false);
+      // Componenti identici, ma delta costo di -200€ -> discrepanza rilevata (DOM-MED-1)
+      expect(discrepancy.hasDiscrepancies).toBe(true);
       expect(discrepancy.costDifference).toBe(-200);
 
       // Il checkpoint originale resta inviolato
