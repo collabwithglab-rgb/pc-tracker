@@ -800,7 +800,7 @@ export const MOCK_STARTUP_APPS: StartupAppsSnapshot = {
   apps: [
     {
       name: 'Discord',
-      command: 'C:\\Users\\Peppe\\AppData\\Local\\Discord\\app.exe',
+      command: '%LOCALAPPDATA%\\Discord\\app.exe',
       scope: 'current_user',
       enabled: true,
       impact: 'high',
@@ -824,7 +824,7 @@ export const MOCK_STARTUP_APPS: StartupAppsSnapshot = {
     },
     {
       name: 'Spotify',
-      command: 'C:\\Users\\Peppe\\AppData\\Roaming\\Spotify\\Spotify.exe --autostart',
+      command: '%APPDATA%\\Spotify\\Spotify.exe --autostart',
       scope: 'current_user',
       enabled: false,
       impact: 'high',

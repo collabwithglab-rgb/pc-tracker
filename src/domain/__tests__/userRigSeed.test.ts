@@ -10,16 +10,16 @@ import {
 } from '../index';
 import { DatabaseSchema } from '../../types';
 
-describe('User Rig Real Data Verification', () => {
+describe('Synthetic Fixture Rig Data Verification', () => {
   const schema = userRigData as unknown as DatabaseSchema;
   const components = schema.components;
   const events = schema.events;
   const upgrades = schema.upgrades;
 
-  it('contains exactly 29 components, 63 events and 5 upgrades', () => {
-    expect(components.length).toBe(29);
-    expect(events.length).toBe(63);
-    expect(upgrades.length).toBe(5);
+  it('contains exactly 10 synthetic components, 23 events and 1 upgrade', () => {
+    expect(components.length).toBe(10);
+    expect(events.length).toBe(23);
+    expect(upgrades.length).toBe(1);
   });
 
   it('validates referential integrity for all events and upgrades', () => {
@@ -35,59 +35,39 @@ describe('User Rig Real Data Verification', () => {
     }
   });
 
-  it('matches all financial metrics from the user document to the cent', () => {
+  it('matches all financial metrics for the synthetic fixture to the cent', () => {
     const totalPurchased = computeTotalPurchased(events);
     const totalRecovered = computeTotalRecovered(events);
     const historicalNetCost = computeHistoricalNetCost(events);
     const currentRigCost = computeCurrentRigCost(components, events);
 
-    // Totale Acquistato Storico: € 2832.55
-    expect(totalPurchased).toBeCloseTo(2832.55, 2);
-
-    // Totale Recuperato dalle Vendite: € 65.00 (Alimentatore Thermaltake € 45 + Tastiera Logitech € 20)
-    expect(totalRecovered).toBeCloseTo(65.0, 2);
-
-    // Costo Netto Storico: € 2767.55
-    expect(historicalNetCost).toBeCloseTo(2767.55, 2);
-
-    // Valore Totale Setup Attivo nel PC / Postazione (22 pezzi IN_USE):
-    // 1970.57 (interno) + 356.24 (display) + 332.78 (periferiche) = 2659.59 €
-    expect(currentRigCost).toBeCloseTo(2659.59, 2);
+    // 400 + 1000 + 250 + 120 + 180 + 150 + 80 + 50 + 60 + 100 = 2390.00
+    expect(totalPurchased).toBeCloseTo(2390.0, 2);
+    // 60 + 30 = 90.00
+    expect(totalRecovered).toBeCloseTo(90.0, 2);
+    // 2390 - 90 = 2300.00
+    expect(historicalNetCost).toBeCloseTo(2300.0, 2);
+    // 400 + 1000 + 250 + 120 + 180 + 150 = 2100.00
+    expect(currentRigCost).toBeCloseTo(2100.0, 2);
   });
 
   it('verifies correct derived states for sold, stored and active components', () => {
-    // 2 pezzi VENDUTI (PSU Thermaltake + Tastiera Logitech G413)
-    const psuThermaltake = components.find((c) => c.id === 'comp-psu-thermaltake-tr2s-700w')!;
-    const psuEvents = events.filter((e) => e.componentId === psuThermaltake.id);
-    expect(computeComponentStatus(psuEvents)).toBe('SOLD');
-    const psuState = computeComponentComputedState(psuThermaltake, psuEvents);
-    expect(psuState.netCost).toBe(6.0); // 51.00 - 45.00 = 6.00 € delta spesa
+    const oldPsu = components.find((c) => c.id === 'demo-psu-old-650w')!;
+    expect(computeComponentStatus(events.filter((e) => e.componentId === oldPsu.id))).toBe('SOLD');
+    expect(computeComponentComputedState(oldPsu, events.filter((e) => e.componentId === oldPsu.id)).netCost).toBe(20.0);
 
-    const logiKeyboard = components.find((c) => c.id === 'comp-periph-logitech-g413-tkl')!;
-    const logiEvents = events.filter((e) => e.componentId === logiKeyboard.id);
-    expect(computeComponentStatus(logiEvents)).toBe('SOLD');
-    const logiState = computeComponentComputedState(logiKeyboard, logiEvents);
-    expect(logiState.netCost).toBeCloseTo(19.99, 2); // 39.99 - 20.00 = 19.99 €
+    const oldKb = components.find((c) => c.id === 'demo-kb-old-tkl')!;
+    expect(computeComponentStatus(events.filter((e) => e.componentId === oldKb.id))).toBe('SOLD');
+    expect(computeComponentComputedState(oldKb, events.filter((e) => e.componentId === oldKb.id)).netCost).toBe(20.0);
 
-    // 5 pezzi IN MAGAZZINO / SCORTA
-    const storageIds = [
-      'comp-periph-ajazz-ak820-pro',
-      'comp-periph-razer-blackshark-v2x',
-      'comp-periph-dacoity-gaming-rgb',
-      'comp-cooler-cooler-master-i70c',
-      'comp-cooler-intel-laminar-rm1',
-    ];
-    for (const id of storageIds) {
+    for (const id of ['demo-cooler-spare', 'demo-ssd-spare']) {
       const comp = components.find((c) => c.id === id)!;
-      const compEvs = events.filter((e) => e.componentId === comp.id);
-      expect(computeComponentStatus(compEvs)).toBe('IN_STORAGE');
+      expect(computeComponentStatus(events.filter((e) => e.componentId === comp.id))).toBe('IN_STORAGE');
     }
 
-    // 22 pezzi ATTIVI IN USO
-    const inUseComponents = components.filter((c) => {
-      const compEvs = events.filter((e) => e.componentId === c.id);
-      return computeComponentStatus(compEvs) === 'IN_USE';
-    });
-    expect(inUseComponents.length).toBe(22);
+    const inUseComponents = components.filter((c) =>
+      computeComponentStatus(events.filter((e) => e.componentId === c.id)) === 'IN_USE'
+    );
+    expect(inUseComponents.length).toBe(6);
   });
 });

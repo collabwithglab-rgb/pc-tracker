@@ -14,6 +14,9 @@
     "audit:privacy": "node ./scripts/privacy-audit.cjs"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/outfit": "^5.3.1",
     "@tauri-apps/plugin-dialog": "^2.7.3",
     "@tauri-apps/plugin-fs": "^2.5.2",
     "@tauri-apps/plugin-process": "^2.3.1",

@@ -1434,6 +1434,7 @@
   "val_ref_component_missing": "所引用的配件不存在 ({id})。",
   "val_purchase_price_required": "必须填写购买价格。",
   "val_purchase_price_negative": "购买价格不能为负数。",
+  "val_purchase_link_invalid": "购买链接只能使用 http:// 或 https://。",
   "val_purchase_date_required": "必须填写购买日期。",
   "val_date_invalid_format": "日期格式不合法（应为 YYYY-MM-DD）。",
   "val_component_id_required": "必须指定配件 ID。",

@@ -181,7 +181,8 @@ describe('AI Patch Atomic Persistence & Rollback Suite', () => {
     expect(restored.isValid).toBe(true);
     const dbRestored = await loadFullDatabase();
     expect(dbRestored.settings.maintenanceRoutines?.[0].id).toBe('routine-dust');
-    expect(dbRestored.settings.aiWorkspacePath).toBe('C:\\Users\\Demo\\PC-Tracker-AI');
+    // aiWorkspacePath is machine-local and must NOT be imported from external backups (ST-HIGH-2)
+    expect(dbRestored.settings.aiWorkspacePath).toBeUndefined();
   });
 
   it('rolls back completely on transaction abort without corrupting pre-existing IndexedDB state', async () => {

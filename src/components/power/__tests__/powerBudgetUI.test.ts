@@ -70,16 +70,16 @@ describe('Power Budget UI Presentation & State Tests (Sessione 3)', () => {
     expect(ramCategory?.totalWatts).toBeNull();
   });
 
-  it('verifica che la stima su userRigSeed.json sia corretta e rifletta il Rig Reale (stima parziale)', () => {
+  it('verifica che la stima su userRigSeed.json sia corretta e rifletta la fixture sintetica (stima parziale)', () => {
     const components = userRigData.components as unknown as Component[];
     const events = userRigData.events as unknown as ComponentEvent[];
 
     const budget = computeRigPowerBudget(components, events);
 
     expect(budget.hasPsu).toBe(true);
-    expect(budget.psuCapacityWatts).toBe(750);
-    expect(budget.psuComponent?.name).toContain('NZXT C750');
-    expect(budget.knownPowerWatts).toBe(354);
+    expect(budget.psuCapacityWatts).toBe(850);
+    expect(budget.psuComponent?.name).toContain('Seasonic Focus GX-850');
+    expect(budget.knownPowerWatts).toBe(440);
     expect(budget.isPartialEstimate).toBe(true);
     expect(budget.isCompleteEstimate).toBe(false);
     expect(budget.estimatedPeakWatts).toBeNull();

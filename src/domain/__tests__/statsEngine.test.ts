@@ -304,8 +304,8 @@ describe('statsEngine pure functions and domain logic', () => {
     expect(stats.upgrades.categoryCount.gpu).toBe(1);
   });
 
-  // 12. Verifica Centesimale Completa sul Dataset Reale userRigSeed.json
-  it('verifies all metrics against the real userRigSeed dataset to the cent', () => {
+  // 12. Verifica Centesimale Completa sul Dataset Sintetico userRigSeed.json
+  it('verifies all metrics against the synthetic userRigSeed fixture to the cent', () => {
     const { components, events, upgrades } = userRigData as unknown as {
       components: Component[];
       events: ComponentEvent[];
@@ -315,63 +315,55 @@ describe('statsEngine pure functions and domain logic', () => {
     const stats = computeRigStats(components, events, upgrades, '2026-09-08');
 
     // 1. Totali Finanziari
-    expect(stats.financial.totalPurchased).toBe(2832.55);
-    expect(stats.financial.totalRecovered).toBe(65.0);
-    expect(stats.financial.historicalNetCost).toBe(2767.55);
-    expect(stats.financial.currentRigCost).toBe(2659.59);
+    expect(stats.financial.totalPurchased).toBe(2390.0);
+    expect(stats.financial.totalRecovered).toBe(90.0);
+    expect(stats.financial.historicalNetCost).toBe(2300.0);
+    expect(stats.financial.currentRigCost).toBe(2100.0);
 
-    // 2. Vendite (Thermaltake + Logitech)
+    // 2. Vendite (Corsair CX650M + Keychron C1)
     expect(stats.financial.soldComponentsCount).toBe(2);
-    expect(stats.financial.totalCostOfSold).toBe(90.99);
-    expect(stats.financial.recoveryRateOnSold).toBe(71.4);
-    expect(stats.soldComponents[0].name).toBe('Thermaltake TR2 S 700W');
-    expect(stats.soldComponents[0].recoveryPercentage).toBe(88.2);
-    expect(stats.soldComponents[0].deltaBalance).toBe(-6.0);
-    expect(stats.soldComponents[1].name).toBe('Logitech G413 TKL SE');
-    expect(stats.soldComponents[1].recoveryPercentage).toBe(50.0);
-    expect(stats.soldComponents[1].deltaBalance).toBe(-19.99);
+    expect(stats.financial.totalCostOfSold).toBe(130.0);
+    expect(stats.financial.recoveryRateOnSold).toBe(69.2);
+    expect(stats.soldComponents[0].name).toBe('Corsair CX650M 650W');
+    expect(stats.soldComponents[0].recoveryPercentage).toBe(75.0);
+    expect(stats.soldComponents[0].deltaBalance).toBe(-20.0);
+    expect(stats.soldComponents[1].name).toBe('Keychron C1 TKL');
+    expect(stats.soldComponents[1].recoveryPercentage).toBe(60.0);
+    expect(stats.soldComponents[1].deltaBalance).toBe(-20.0);
 
     // 3. Upgrades
-    expect(stats.upgrades.totalUpgrades).toBe(5);
-    expect(stats.upgrades.totalInvested).toBe(358.08);
-    expect(stats.upgrades.totalRecovered).toBe(65.0);
-    expect(stats.upgrades.totalNetCost).toBe(293.08);
-    expect(stats.upgrades.mostUpgradedCategory).toBe('peripherals');
-    expect(stats.upgrades.categoryCount.peripherals).toBe(3);
+    expect(stats.upgrades.totalUpgrades).toBe(1);
+    expect(stats.upgrades.totalInvested).toBe(150.0);
+    expect(stats.upgrades.totalRecovered).toBe(60.0);
+    expect(stats.upgrades.totalNetCost).toBe(90.0);
+    expect(stats.upgrades.mostUpgradedCategory).toBe('psu');
     expect(stats.upgrades.categoryCount.psu).toBe(1);
-    expect(stats.upgrades.categoryCount.cooling).toBe(1);
 
-    // 4. Categorie (Top 3: GPU, Storage, Periferiche)
+    // 4. Categorie (Top 3: GPU, CPU, Storage)
     expect(stats.categories[0].category).toBe('gpu');
-    expect(stats.categories[0].totalSpent).toBe(605.0);
-    expect(stats.categories[0].percentage).toBe(21.4);
-
-    expect(stats.categories[1].category).toBe('storage');
-    expect(stats.categories[1].totalSpent).toBe(466.03);
-    expect(stats.categories[1].percentage).toBe(16.5);
-
-    expect(stats.categories[2].category).toBe('peripherals');
-    expect(stats.categories[2].totalSpent).toBe(440.75);
-    expect(stats.categories[2].percentage).toBe(15.6);
+    expect(stats.categories[0].totalSpent).toBe(1000.0);
+    expect(stats.categories[1].category).toBe('cpu');
+    expect(stats.categories[1].totalSpent).toBe(400.0);
+    expect(stats.categories[2].category).toBe('storage');
+    expect(stats.categories[2].totalSpent).toBe(280.0);
 
     // 5. Spesa per Anno
     expect(stats.years.length).toBe(4);
     expect(stats.years.map((y) => y.year)).toEqual(['2023', '2024', '2025', '2026']);
     expect(stats.peakYear?.year).toBe('2024');
-    expect(stats.peakYear?.totalSpent).toBe(1864.21);
+    expect(stats.peakYear?.totalSpent).toBe(1770.0);
 
     // 6. Longevità
-    expect(stats.longevity.mostUsedComponent?.name).toBe('Sony DualShock 4 V2');
-    expect(stats.longevity.neverMountedCount).toBe(2); // AJAZZ AK820 PRO Wireless e Intel Laminar RM1
-    expect(stats.longevity.bestCostPerDayComponent?.name).toBe('Thermaltake TR2 S 700W');
-    expect(stats.longevity.bestCostPerDayComponent?.costPerDay).toBe(0.01);
+    expect(stats.longevity.mostUsedComponent?.name).toBe('WD Black SN850X 2TB');
+    expect(stats.longevity.neverMountedCount).toBe(1); // Crucial MX500 1TB
+    expect(stats.longevity.bestCostPerDayComponent?.name).toBeDefined();
 
     // 7. Top 5 Costosi
     expect(stats.topExpensive.length).toBe(5);
-    expect(stats.topExpensive[0].name).toBe('MSI GeForce RTX 4070');
-    expect(stats.topExpensive[0].totalHistoricalCost).toBe(605.0);
-    expect(stats.topExpensive[1].name).toBe('Samsung 990 PRO 2TB NVMe M.2');
-    expect(stats.topExpensive[1].totalHistoricalCost).toBe(373.04);
+    expect(stats.topExpensive[0].name).toBe('ASUS TUF GeForce RTX 4080');
+    expect(stats.topExpensive[0].totalHistoricalCost).toBe(1000.0);
+    expect(stats.topExpensive[1].name).toBe('AMD Ryzen 7 7800X3D');
+    expect(stats.topExpensive[1].totalHistoricalCost).toBe(400.0);
   });
 
   // 8. Nuove serie storiche per grafici Dashboard (cumulato, annuale, donut rig attuale)

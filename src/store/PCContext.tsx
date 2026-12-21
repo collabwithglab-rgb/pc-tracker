@@ -21,9 +21,6 @@ import {
   TemporalPosition,
   ComponentReceipt,
   WarrantyInfo,
-  ALLOWED_RECEIPT_MIME_TYPES,
-  AllowedReceiptMimeType,
-  MAX_RECEIPT_FILE_SIZE_BYTES,
   MaintenanceEntry,
   MaintenanceEntryInput,
   TuningProfile,
@@ -38,6 +35,7 @@ import {
   SupportedCurrency,
   AiPatchCommitPayload,
 } from '../types';
+import { validateReceiptPayload } from '../domain/receiptValidation';
 import {
   isSupportedCurrency,
   getCurrencySymbol,
@@ -451,6 +449,26 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         notes: purchaseInput.notes?.trim() || undefined,
         createdAt: now,
       };
+    }
+
+    if (purchaseInput?.initialReceipt) {
+      const check = validateReceiptPayload(purchaseInput.initialReceipt);
+      if (!check.valid) {
+        const errMsg =
+          check.code === 'size_exceeded'
+            ? tr('store_receipt_too_large', {
+                size: (purchaseInput.initialReceipt.fileSize / (1024 * 1024)).toFixed(1),
+              })
+            : check.code === 'unsupported_mime'
+              ? tr('store_receipt_type_unsupported', {
+                  type: purchaseInput.initialReceipt.fileType,
+                })
+              : tr('store_receipt_data_url_invalid', {
+                  name: purchaseInput.initialReceipt.fileName,
+                });
+        showNotification('error', errMsg);
+        throw new Error(errMsg);
+      }
     }
 
     await commitComponentWithEventsAtomic(
@@ -1500,29 +1518,14 @@ export const PCProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       throw new Error(tr('store_component_not_found_id', { id: componentId }));
     }
 
-    if (fileData.fileSize > MAX_RECEIPT_FILE_SIZE_BYTES) {
-      const err = tr('store_receipt_too_large', { size: (fileData.fileSize / (1024 * 1024)).toFixed(1) });
-      showNotification('error', err);
-      throw new Error(err);
-    }
-
-    if (!ALLOWED_RECEIPT_MIME_TYPES.includes(fileData.fileType as AllowedReceiptMimeType)) {
-      const err = tr('store_receipt_type_unsupported', { type: fileData.fileType });
-      showNotification('error', err);
-      throw new Error(err);
-    }
-
-    const allowedPrefixes = [
-      'data:application/pdf;',
-      'data:image/png;',
-      'data:image/jpeg;',
-      'data:image/webp;',
-    ];
-    if (
-      !fileData.dataUrl ||
-      !allowedPrefixes.some((prefix) => fileData.dataUrl.toLowerCase().startsWith(prefix))
-    ) {
-      const err = tr('store_receipt_data_url_invalid', { name: fileData.fileName });
+    const receiptCheck = validateReceiptPayload(fileData);
+    if (!receiptCheck.valid) {
+      const err =
+        receiptCheck.code === 'size_exceeded'
+          ? tr('store_receipt_too_large', { size: (fileData.fileSize / (1024 * 1024)).toFixed(1) })
+          : receiptCheck.code === 'unsupported_mime'
+            ? tr('store_receipt_type_unsupported', { type: fileData.fileType })
+            : tr('store_receipt_data_url_invalid', { name: fileData.fileName });
       showNotification('error', err);
       throw new Error(err);
     }

@@ -134,7 +134,7 @@ describe('P0 Backlog Regressions (BUG-01 -> BUG-10)', () => {
     const modalSrc = readSrc('src/components/common/Modal.tsx');
     expect(modalSrc).toContain('onCloseRef');
     expect(modalSrc).toContain('mouseDownOnOverlayRef');
-    expect(modalSrc).toContain('}, [isOpen]);');
+    expect(modalSrc).toContain('}, [isOpen, modalId]);');
     expect(modalSrc).not.toContain('}, [isOpen, onClose]);');
 
     const selectorSrc = readSrc('src/components/components/MovementSelectorModal.tsx');

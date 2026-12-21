@@ -78,23 +78,14 @@ export async function syncAiWorkspaceToDisk(
   }
 
   try {
-    const { mkdir, writeTextFile } = await import('@tauri-apps/plugin-fs');
-
-    const subdirs = ['schema', 'context', 'skills', 'inbox', joinPath('inbox', 'applied')];
-    for (const sub of subdirs) {
-      await mkdir(joinPath(dirPath, sub), { recursive: true });
-    }
-
-    let writtenCount = 0;
-    for (const [relPath, content] of Object.entries(files)) {
-      const fullPath = joinPath(dirPath, relPath);
-      await writeTextFile(fullPath, content);
-      writtenCount++;
-    }
-
-    return { success: true, writtenCount };
+    const { invoke } = await import('@tauri-apps/api/core');
+    const written = await invoke<string[]>('ai_workspace_sync', {
+      rootPath: dirPath,
+      files,
+    });
+    return { success: true, writtenCount: Array.isArray(written) ? written.length : 0 };
   } catch (err) {
-    return { success: false, writtenCount: 0, error: (err as Error).message };
+    return { success: false, writtenCount: 0, error: String((err as Error)?.message || err) };
   }
 }
 
@@ -107,34 +98,21 @@ export async function scanAiWorkspaceInbox(dirPath: string): Promise<WorkspaceIn
   }
 
   try {
-    const { readDir, readTextFile, mkdir } = await import('@tauri-apps/plugin-fs');
-    const inboxDir = joinPath(dirPath, 'inbox');
-    await mkdir(inboxDir, { recursive: true });
-
-    const entries = await readDir(inboxDir);
-    const patchFiles: AiInboxPatchFile[] = [];
-
-    for (const entry of entries) {
-      if (!entry.isFile || !entry.name) continue;
-      const lower = entry.name.toLowerCase();
-      if (!lower.endsWith('.json')) continue;
-      const fullPath = joinPath(inboxDir, entry.name);
-      try {
-        const content = await readTextFile(fullPath);
-        patchFiles.push({
-          fileName: entry.name,
-          filePath: fullPath,
-          content,
-        });
-      } catch (readErr) {
-        console.warn('[AI Workspace] Skipped unreadable inbox file:', entry.name, readErr);
-      }
-    }
+    const { invoke } = await import('@tauri-apps/api/core');
+    const entries = await invoke<Array<{ fileName: string; content: string }>>(
+      'ai_workspace_scan_inbox',
+      { rootPath: dirPath }
+    );
+    const patchFiles: AiInboxPatchFile[] = (entries || []).map((entry) => ({
+      fileName: entry.fileName,
+      filePath: joinPath(dirPath, 'inbox', entry.fileName),
+      content: entry.content,
+    }));
 
     patchFiles.sort((a, b) => b.fileName.localeCompare(a.fileName));
     return { success: true, files: patchFiles };
   } catch (err) {
-    return { success: false, files: [], error: (err as Error).message };
+    return { success: false, files: [], error: String((err as Error)?.message || err) };
   }
 }
 
@@ -144,22 +122,12 @@ export async function scanAiWorkspaceInbox(dirPath: string): Promise<WorkspaceIn
 export async function archiveAppliedInboxPatch(dirPath: string, fileName: string): Promise<boolean> {
   if (!isDesktopApp() || !dirPath || !fileName) return false;
   try {
-    const { mkdir, rename, readTextFile, writeTextFile, remove } = await import('@tauri-apps/plugin-fs');
-    const appliedDir = joinPath(dirPath, 'inbox', 'applied');
-    await mkdir(appliedDir, { recursive: true });
-
-    const srcPath = joinPath(dirPath, 'inbox', fileName);
-    const dstPath = joinPath(appliedDir, fileName);
-
-    try {
-      await rename(srcPath, dstPath);
-      return true;
-    } catch {
-      const content = await readTextFile(srcPath);
-      await writeTextFile(dstPath, content);
-      await remove(srcPath);
-      return true;
-    }
+    const { invoke } = await import('@tauri-apps/api/core');
+    await invoke<string>('ai_workspace_archive_patch', {
+      rootPath: dirPath,
+      fileName,
+    });
+    return true;
   } catch (err) {
     console.warn('[AI Workspace] Failed to archive applied patch:', err);
     return false;

@@ -1,7 +1,30 @@
-import React, { ReactNode, useEffect, useRef } from 'react';
+import React, { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ArrowLeft } from 'lucide-react';
 import { useOptionalTranslation } from '../../locales/i18nContext';
+
+// Module-level modal stack and body scroll-lock refcount for nested modals (FE-MED-2)
+const openModalStack: string[] = [];
+let openModalCount = 0;
+let savedBodyOverflow: string | null = null;
+
+function acquireBodyScrollLock() {
+  if (typeof document === 'undefined') return;
+  if (openModalCount === 0) {
+    savedBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  openModalCount++;
+}
+
+function releaseBodyScrollLock() {
+  if (typeof document === 'undefined') return;
+  openModalCount = Math.max(0, openModalCount - 1);
+  if (openModalCount === 0) {
+    document.body.style.overflow = savedBodyOverflow ?? 'auto';
+    savedBodyOverflow = null;
+  }
+}
 
 interface ModalProps {
   isOpen: boolean;
@@ -28,6 +51,9 @@ export const Modal: React.FC<ModalProps> = ({
   backTitle,
 }) => {
   const t = useOptionalTranslation();
+  const modalId = useId();
+  const titleId = `${modalId}-title`;
+  const [stackIndex, setStackIndex] = useState(0);
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
@@ -42,7 +68,9 @@ export const Modal: React.FC<ModalProps> = ({
 
     // Salva l'elemento che aveva il focus prima dell'apertura per ripristinarlo alla chiusura
     previousActiveElementRef.current = document.activeElement as HTMLElement | null;
-    document.body.style.overflow = 'hidden';
+    openModalStack.push(modalId);
+    setStackIndex(Math.max(0, openModalStack.length - 1));
+    acquireBodyScrollLock();
 
     // Focus iniziale: sposta il focus all'interno del dialog
     const focusTimer = setTimeout(() => {
@@ -66,6 +94,11 @@ export const Modal: React.FC<ModalProps> = ({
     }, 20);
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Only the topmost modal in the stack handles Escape and Tab focus trapping
+      if (openModalStack[openModalStack.length - 1] !== modalId) {
+        return;
+      }
+
       if (e.key === 'Escape' && !e.defaultPrevented) {
         e.preventDefault();
         e.stopPropagation();
@@ -107,7 +140,11 @@ export const Modal: React.FC<ModalProps> = ({
 
     return () => {
       clearTimeout(focusTimer);
-      document.body.style.overflow = 'auto';
+      const idx = openModalStack.lastIndexOf(modalId);
+      if (idx !== -1) {
+        openModalStack.splice(idx, 1);
+      }
+      releaseBodyScrollLock();
       window.removeEventListener('keydown', handleKeyDown);
 
       // Ripristina il focus sull'elemento scatenante
@@ -115,7 +152,7 @@ export const Modal: React.FC<ModalProps> = ({
         previousActiveElementRef.current.focus();
       }
     };
-  }, [isOpen]);
+  }, [isOpen, modalId]);
 
   // Focus automatico quando il contenuto interno cambia (es. navigazione selector -> form o viceversa)
   useEffect(() => {
@@ -144,7 +181,7 @@ export const Modal: React.FC<ModalProps> = ({
   const modalContent = (
     <div
       className="modal-overlay"
-      style={styles.overlay}
+      style={{ ...styles.overlay, zIndex: 1000 + stackIndex * 10 }}
       onMouseDown={(e) => {
         mouseDownOnOverlayRef.current = e.target === e.currentTarget;
       }}
@@ -156,7 +193,7 @@ export const Modal: React.FC<ModalProps> = ({
       }}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
     >
       <div
         ref={modalRef}
@@ -180,7 +217,7 @@ export const Modal: React.FC<ModalProps> = ({
               </button>
             )}
             <div>
-              <h2 id="modal-title" style={styles.title}>{title}</h2>
+              <h2 id={titleId} style={styles.title}>{title}</h2>
               {subtitle && <p style={styles.subtitle}>{subtitle}</p>}
             </div>
           </div>

@@ -1434,6 +1434,7 @@
   "val_ref_component_missing": "Le composant référencé n'existe pas ( {id} ).",
   "val_purchase_price_required": "Le prix d'achat est requis.",
   "val_purchase_price_negative": "Le prix d'achat ne peut pas être négatif.",
+  "val_purchase_link_invalid": "Le lien d'achat doit utiliser uniquement http:// ou https://.",
   "val_purchase_date_required": "La date d'achat est requise.",
   "val_date_invalid_format": "La date n'est pas valide (format attendu : AAAA-MM-JJ).",
   "val_component_id_required": "L’ID du composant est requis.",

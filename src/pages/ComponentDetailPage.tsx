@@ -28,6 +28,7 @@ import {
 } from '../components/components/detail';
 import { MaintenanceEntryModal } from '../components/maintenance/MaintenanceEntryModal';
 import { TuningProfileModal } from '../components/maintenance/TuningProfileModal';
+import { downloadReceiptSafe } from '../utils/receiptDownload';
 import { BiosParameterCardModal } from '../components/maintenance/BiosParameterCardModal';
 import { HardwareIconBadge } from '../components/common/ComponentIcon';
 import { ConfirmModal } from '../components/common/ConfirmModal';
@@ -335,12 +336,7 @@ export const ComponentDetailPage: React.FC<ComponentDetailPageProps> = ({
   };
 
   const handleDownloadReceipt = (rc: ComponentReceipt) => {
-    const a = document.createElement('a');
-    a.href = rc.dataUrl;
-    a.download = rc.fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    downloadReceiptSafe(rc);
   };
 
   const handleDeleteReceipt = async (receiptId: string) => {

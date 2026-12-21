@@ -12,10 +12,7 @@
     "core:webview:allow-set-webview-zoom",
     "dialog:default",
     "fs:default",
-    {
-      "identifier": "fs:scope",
-      "allow": [{ "path": "**" }]
-    },
+    "fs:allow-write-text-file",
     "updater:default",
     "process:default"
   ]

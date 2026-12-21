@@ -5,6 +5,7 @@ pub mod monitoring;
 pub mod diagnostics;
 pub mod mcp_bridge;
 pub mod mcp_server;
+pub mod ai_workspace;
 
 use tauri::{Emitter, Manager};
 
@@ -65,6 +66,9 @@ pub fn run() {
       mcp_bridge::mcp_list_pending_proposals,
       mcp_bridge::mcp_resolve_patch_proposal,
       mcp_bridge::mcp_resolve_windows_action,
+      ai_workspace::ai_workspace_sync,
+      ai_workspace::ai_workspace_scan_inbox,
+      ai_workspace::ai_workspace_archive_patch,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

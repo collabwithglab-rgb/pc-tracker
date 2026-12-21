@@ -291,40 +291,31 @@ describe('PowerBudgetEngine (Sessione 3 — Semantic Correction Pass)', () => {
     expect(run1).toEqual(run2);
   });
 
-  // CASO 14: Verifica sul dataset reale userRigSeed.json
-  it('Caso 14: Calcola accuratamente il Power Budget per il Rig reale (22 pezzi, stima parziale)', () => {
+  // CASO 14: Verifica sul dataset sintetico userRigSeed.json
+  it('Caso 14: Calcola accuratamente il Power Budget per la fixture sintetica (6 pezzi, stima parziale)', () => {
     const components = userRigData.components as unknown as Component[];
     const events = userRigData.events as unknown as ComponentEvent[];
 
     const budget = computeRigPowerBudget(components, events);
 
-    // 22 componenti montati nel rig attuale: 1 PSU e 21 carichi
     expect(budget.hasPsu).toBe(true);
-    expect(budget.psuCapacityWatts).toBe(750);
-    expect(budget.psuComponent?.name).toContain('NZXT C750');
+    expect(budget.psuCapacityWatts).toBe(850);
+    expect(budget.psuComponent?.name).toContain('Seasonic Focus GX-850');
 
-    // Potenza nota dei componenti con dato disponibile:
-    // CPU (PL2 Turbo 154 W) + GPU RTX 4070 (200 W) = 354 W
-    expect(budget.knownPowerWatts).toBe(354);
+    // CPU (120 W) + GPU RTX 4080 (320 W) = 440 W
+    expect(budget.knownPowerWatts).toBe(440);
 
-    // CORREZIONE SEMANTICA: Essendo la stima parziale (mancano consumi dichiarati per RAM, Mobo, NVMe, ventole):
-    // - estimatedPeakWatts è null (non spacciato come picco di sistema)
     expect(budget.isPartialEstimate).toBe(true);
     expect(budget.isCompleteEstimate).toBe(false);
     expect(budget.estimatedPeakWatts).toBeNull();
-
-    // - Headroom e utilization sono null per trasparenza totale (non si forza un falso ~396W o ~47%)
     expect(budget.estimatedUtilizationPercent).toBeNull();
     expect(budget.estimatedHeadroomWatts).toBeNull();
     expect(budget.headroomStatus).toBe('unknown');
-
-    // Avviso descrittivo trasparente
     expect(budget.completenessNotice).toContain('Stima parziale');
 
-    // Estrazione PSU confermata
-    const psuComponent = components.find((c) => c.id === 'comp-psu-nzxt-c750')!;
+    const psuComponent = components.find((c) => c.id === 'demo-psu-seasonic-850w')!;
     const extractedPsu = extractPsuWattage(psuComponent);
-    expect(extractedPsu.watts).toBe(750);
+    expect(extractedPsu.watts).toBe(850);
   });
 
   it('Caso 15: Localizza completenessNotice, etichette TDP/PSU e categorie in tutte e 6 le lingue', () => {

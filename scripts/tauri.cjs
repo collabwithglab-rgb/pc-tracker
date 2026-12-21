@@ -5,12 +5,55 @@ const fs = require('fs');
 
 const args = process.argv.slice(2);
 
+function resolveMingwBin() {
+  if (process.env.MINGW_BIN && fs.existsSync(process.env.MINGW_BIN)) {
+    return process.env.MINGW_BIN;
+  }
+  // Check if gcc.exe is already available in PATH
+  const probe = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['gcc'], {
+    stdio: 'ignore',
+  });
+  if (probe.status === 0) {
+    return null;
+  }
+  // Dynamically scan WinGet packages under %LOCALAPPDATA%
+  const localAppData =
+    process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
+  const wingetDir = path.join(localAppData, 'Microsoft', 'WinGet', 'Packages');
+  if (fs.existsSync(wingetDir)) {
+    try {
+      const entries = fs.readdirSync(wingetDir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.isDirectory() && entry.name.startsWith('BrechtSanders.WinLibs')) {
+          const candidate = path.join(wingetDir, entry.name, 'mingw64', 'bin');
+          if (fs.existsSync(candidate)) {
+            return candidate;
+          }
+        }
+      }
+    } catch {
+      // Ignore directory read errors
+    }
+  }
+  return null;
+}
+
+function findFreeDriveLetter() {
+  const candidates = ['Z', 'Y', 'X', 'W', 'V', 'U', 'T', 'S', 'R', 'Q', 'P'];
+  for (const letter of candidates) {
+    if (!fs.existsSync(`${letter}:\\`)) {
+      return `${letter}:`;
+    }
+  }
+  return null;
+}
+
 // Rileva percorsi toolchain MinGW e Cargo
-const mingwBin = 'C:\\Users\\giuse\\AppData\\Local\\Microsoft\\WinGet\\Packages\\BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe\\mingw64\\bin';
+const mingwBin = resolveMingwBin();
 const cargoBin = path.join(os.homedir(), '.cargo', 'bin');
 
 const pathParts = [];
-if (fs.existsSync(mingwBin)) pathParts.push(mingwBin);
+if (mingwBin) pathParts.push(mingwBin);
 if (fs.existsSync(cargoBin)) pathParts.push(cargoBin);
 pathParts.push(process.env.PATH || '');
 
@@ -54,23 +97,53 @@ if (env.TAURI_SIGNING_PRIVATE_KEY) {
 let runCwd = cwd;
 let mappedDrive = null;
 
-// Gestione trasparente percorsi Windows con spazi/parentesi/e-commerciale (&)
-if (process.platform === 'win32' && /[ ()&]/.test(cwd)) {
-  mappedDrive = 'P:';
-  try {
-    spawnSync('subst', [mappedDrive, cwd], { stdio: 'ignore' });
-    runCwd = `${mappedDrive}\\`;
-  } catch {
-    runCwd = cwd;
+function cleanupMappedDrive() {
+  if (mappedDrive) {
+    try {
+      spawnSync('subst', [mappedDrive, '/D'], { stdio: 'ignore' });
+    } catch {
+      // Ignore cleanup failures
+    }
+    mappedDrive = null;
   }
 }
 
-const tauriCli = path.join(runCwd, 'node_modules', '@tauri-apps', 'cli', 'tauri.js');
-
-const result = spawnSync('node', [tauriCli, ...args], {
-  cwd: runCwd,
-  env,
-  stdio: 'inherit',
+process.on('SIGINT', () => {
+  cleanupMappedDrive();
+  process.exit(130);
+});
+process.on('SIGTERM', () => {
+  cleanupMappedDrive();
+  process.exit(143);
 });
 
-process.exit(result.status ?? 0);
+// Gestione trasparente percorsi Windows con spazi/parentesi/e-commerciale (&)
+if (process.platform === 'win32' && /[ ()&]/.test(cwd)) {
+  const freeLetter = findFreeDriveLetter();
+  if (freeLetter) {
+    try {
+      const subRes = spawnSync('subst', [freeLetter, cwd], { stdio: 'ignore' });
+      if (subRes.status === 0) {
+        mappedDrive = freeLetter;
+        runCwd = `${mappedDrive}\\`;
+      }
+    } catch {
+      runCwd = cwd;
+    }
+  }
+}
+
+let exitStatus = 0;
+try {
+  const tauriCli = path.join(runCwd, 'node_modules', '@tauri-apps', 'cli', 'tauri.js');
+  const result = spawnSync('node', [tauriCli, ...args], {
+    cwd: runCwd,
+    env,
+    stdio: 'inherit',
+  });
+  exitStatus = result.status ?? 0;
+} finally {
+  cleanupMappedDrive();
+}
+
+process.exit(exitStatus);

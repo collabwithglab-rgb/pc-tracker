@@ -13,6 +13,23 @@ const distDir = path.join(rootDir, 'dist');
 const publicDir = path.join(rootDir, 'public');
 const pcContextFile = path.join(rootDir, 'src', 'store', 'PCContext.tsx');
 
+const allowMissingDist = process.argv.includes('--allow-missing-dist');
+const scriptsDir = path.join(rootDir, 'scripts');
+const srcDir = path.join(rootDir, 'src');
+
+const ALLOWED_PLACEHOLDER_USERS = new Set([
+  'demo',
+  'testuser',
+  'example',
+  'user',
+  'username',
+  '<username>',
+  '<user>',
+]);
+
+// Matches hardcoded C:\Users\<name>\ (single or double backslash)
+const WINDOWS_USER_PATH_RE = /C:(?:\\\\|\\)Users(?:\\\\|\\)([^\\/"'\s`<>]+)/gi;
+
 const FORBIDDEN_STRINGS = [
   'i5-14500',
   'comp-gpu-rtx-4070',
@@ -62,9 +79,38 @@ if (fs.existsSync(distDir)) {
     }
   }
   scanDir(distDir);
+} else if (allowMissingDist) {
+  console.warn('⚠️  Cartella dist/ non trovata (--allow-missing-dist attivo): controllo dist/ saltato.');
 } else {
-  console.warn('⚠️  Cartella dist/ non trovata: eseguire prima "npm run build" per il controllo completo del bundle.');
+  errors.push('Cartella dist/ non trovata: eseguire prima "npm run build" (oppure passare --allow-missing-dist).');
 }
+
+// 2b. Scansione percorsi personali hardcoded C:\Users\<nome>\ in scripts/ e src/
+function scanPersonalPaths(dir) {
+  if (!fs.existsSync(dir)) return;
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+      scanPersonalPaths(fullPath);
+    } else if (entry.isFile()) {
+      const ext = path.extname(entry.name).toLowerCase();
+      if (!['.ts', '.tsx', '.js', '.cjs', '.mjs', '.json', '.rs'].includes(ext)) continue;
+      if (path.resolve(fullPath) === path.resolve(__filename)) continue;
+      const content = fs.readFileSync(fullPath, 'utf8');
+      WINDOWS_USER_PATH_RE.lastIndex = 0;
+      let match;
+      while ((match = WINDOWS_USER_PATH_RE.exec(content)) !== null) {
+        const userSeg = (match[1] || '').trim().toLowerCase();
+        if (!userSeg || ALLOWED_PLACEHOLDER_USERS.has(userSeg)) continue;
+        errors.push(`Percorso utente Windows hardcoded rilevato ("${match[0]}") in ${path.relative(rootDir, fullPath)}`);
+      }
+    }
+  }
+}
+scanPersonalPaths(scriptsDir);
+scanPersonalPaths(srcDir);
 
 // 3. Controllo runtime frontend PCContext.tsx
 if (fs.existsSync(pcContextFile)) {

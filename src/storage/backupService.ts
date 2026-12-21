@@ -10,9 +10,6 @@ import {
   SaleEvent,
   ExtraExpenseEvent,
   ComponentReceipt,
-  ALLOWED_RECEIPT_MIME_TYPES,
-  AllowedReceiptMimeType,
-  MAX_RECEIPT_FILE_SIZE_BYTES,
   MAX_TOTAL_RECEIPTS_BACKUP_BYTES,
   MaintenanceEntry,
   TuningProfile,
@@ -22,6 +19,10 @@ import {
   SupportedLocale,
 } from '../types';
 import { translate } from '../locales/translator';
+import {
+  sanitizeReceiptFileName,
+  validateReceiptPayload,
+} from '../domain/receiptValidation';
 import {
   isSupportedCurrency,
   getCurrencySymbol,
@@ -514,31 +515,47 @@ export function validateImportJSON(
         };
       }
 
-      if (!r.fileName || typeof r.fileName !== 'string' || r.fileName.trim().length === 0) {
-        return { isValid: false, error: translate(locale, 'bkp_err_rec_no_filename', { id: r.id }) };
-      }
-
-      if (!r.fileType || !ALLOWED_RECEIPT_MIME_TYPES.includes(r.fileType as AllowedReceiptMimeType)) {
+      const receiptCheck = validateReceiptPayload(r);
+      if (!receiptCheck.valid) {
+        if (receiptCheck.code === 'empty_file_name') {
+          return { isValid: false, error: translate(locale, 'bkp_err_rec_no_filename', { id: r.id }) };
+        }
+        if (receiptCheck.code === 'unsupported_mime') {
+          return {
+            isValid: false,
+            error: translate(locale, 'bkp_err_rec_unsupported_type', {
+              fileName: r.fileName,
+              fileType: r.fileType,
+            }),
+          };
+        }
+        if (receiptCheck.code === 'invalid_size') {
+          return { isValid: false, error: translate(locale, 'bkp_err_rec_invalid_size', { fileName: r.fileName }) };
+        }
+        if (receiptCheck.code === 'size_exceeded') {
+          return {
+            isValid: false,
+            error: translate(locale, 'bkp_err_rec_too_large', {
+              fileName: r.fileName,
+              sizeMb: (r.fileSize / (1024 * 1024)).toFixed(1),
+            }),
+          };
+        }
+        if (receiptCheck.code === 'invalid_data_url') {
+          return {
+            isValid: false,
+            error: translate(locale, 'bkp_err_rec_invalid_dataurl', { fileName: r.fileName }),
+          };
+        }
+        if (receiptCheck.code === 'data_url_too_large') {
+          return {
+            isValid: false,
+            error: translate(locale, 'bkp_err_rec_dataurl_too_large', { fileName: r.fileName }),
+          };
+        }
         return {
           isValid: false,
-          error: translate(locale, 'bkp_err_rec_unsupported_type', {
-            fileName: r.fileName,
-            fileType: r.fileType,
-          }),
-        };
-      }
-
-      if (typeof r.fileSize !== 'number' || isNaN(r.fileSize) || r.fileSize <= 0) {
-        return { isValid: false, error: translate(locale, 'bkp_err_rec_invalid_size', { fileName: r.fileName }) };
-      }
-
-      if (r.fileSize > MAX_RECEIPT_FILE_SIZE_BYTES) {
-        return {
-          isValid: false,
-          error: translate(locale, 'bkp_err_rec_too_large', {
-            fileName: r.fileName,
-            sizeMb: (r.fileSize / (1024 * 1024)).toFixed(1),
-          }),
+          error: translate(locale, 'bkp_err_rec_mime_unauthorized', { fileName: r.fileName }),
         };
       }
 
@@ -550,44 +567,12 @@ export function validateImportJSON(
         };
       }
 
-      if (!r.dataUrl || typeof r.dataUrl !== 'string' || !r.dataUrl.startsWith('data:')) {
-        return {
-          isValid: false,
-          error: translate(locale, 'bkp_err_rec_invalid_dataurl', { fileName: r.fileName }),
-        };
-      }
-
-      // Validazione dimensione effettiva della stringa Data URL (Prevenzione attacchi di memoria / bypass fileSize)
-      const maxSingleReceiptDataUrlChars = Math.ceil(MAX_RECEIPT_FILE_SIZE_BYTES * 1.4) + 1024;
-      if (r.dataUrl.length > maxSingleReceiptDataUrlChars) {
-        return {
-          isValid: false,
-          error: translate(locale, 'bkp_err_rec_dataurl_too_large', { fileName: r.fileName }),
-        };
-      }
       totalReceiptsDataUrlChars += r.dataUrl.length;
       const maxTotalReceiptsDataUrlChars = Math.ceil(MAX_TOTAL_RECEIPTS_BACKUP_BYTES * 1.4) + 4096;
       if (totalReceiptsDataUrlChars > maxTotalReceiptsDataUrlChars) {
         return {
           isValid: false,
           error: translate(locale, 'bkp_err_rec_total_dataurl_too_large'),
-        };
-      }
-
-      // Validazione rigorosa Data URL e prefisso MIME consentito (Prevenzione XSS / data URL injection)
-      const allowedDataUrlPrefixes = [
-        'data:application/pdf;',
-        'data:image/png;',
-        'data:image/jpeg;',
-        'data:image/webp;',
-      ];
-      const hasAllowedMime = allowedDataUrlPrefixes.some((prefix) =>
-        r.dataUrl.toLowerCase().startsWith(prefix)
-      );
-      if (!hasAllowedMime) {
-        return {
-          isValid: false,
-          error: translate(locale, 'bkp_err_rec_mime_unauthorized', { fileName: r.fileName }),
         };
       }
     }
@@ -718,9 +703,12 @@ export function validateImportJSON(
  */
 export async function executeImport(data: DatabaseSchema): Promise<void> {
   const rawSettings = data.settings || ({} as AppSettings);
+  // Ignore machine-local aiWorkspacePath from untrusted backup files (ST-HIGH-2)
+  const { aiWorkspacePath: _ignoredWorkspacePath, ...portableSettings } = rawSettings;
+  void _ignoredWorkspacePath;
   const settingsWithInteractions = {
-    ...rawSettings,
-    reminderInteractions: rawSettings.reminderInteractions || data.reminderInteractions,
+    ...portableSettings,
+    reminderInteractions: portableSettings.reminderInteractions || data.reminderInteractions,
   };
 
   await replaceAllDataAtomic({
@@ -967,7 +955,7 @@ export function exportEventsToCSV(
  * Sanitizza il nome file rimuovendo caratteri non ammessi e path traversal.
  */
 export function sanitizeDownloadFileName(fileName: string): string {
-  return fileName.replace(/\.\./g, '').replace(/[/\\?%*:|"<>]/g, '_').replace(/^\.+/, '') || 'download';
+  return sanitizeReceiptFileName(fileName);
 }
 
 /**

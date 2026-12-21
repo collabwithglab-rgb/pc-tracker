@@ -102,6 +102,20 @@ export function validateComponent(
 }
 
 /**
+ * Validates that an optional external URL uses strictly http: or https: scheme.
+ */
+export function isSafeHttpUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Valida i campi di un evento PURCHASE contestuale o manuale.
  */
 export function validatePurchaseEvent(
@@ -117,7 +131,7 @@ export function validatePurchaseEvent(
   }
 
   // Prezzo obbligatorio e non negativo
-  if (data.price === undefined || data.price === null || isNaN(data.price)) {
+  if (data.price === undefined || data.price === null || !Number.isFinite(data.price)) {
     errors.price = translate(locale, 'val_purchase_price_required');
   } else if (data.price < 0) {
     errors.price = translate(locale, 'val_purchase_price_negative');
@@ -128,6 +142,11 @@ export function validatePurchaseEvent(
     errors.date = translate(locale, 'val_purchase_date_required');
   } else if (!isValidISODateString(data.date)) {
     errors.date = translate(locale, 'val_date_invalid_format');
+  }
+
+  // Schema URL opzionale (solo http: / https:)
+  if (typeof data.link === 'string' && data.link.trim().length > 0 && !isSafeHttpUrl(data.link)) {
+    errors.link = translate(locale, 'val_purchase_link_invalid');
   }
 
   return {

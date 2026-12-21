@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { ComponentReceipt } from '../../types';
 import { formatDate } from '../../utils';
 import { usePCStore } from '../../store';
 import { useI18n } from '../../locales';
+import { validateReceiptPayload } from '../../domain/receiptValidation';
+import { dataUrlToSafeBlob, downloadReceiptSafe } from '../../utils/receiptDownload';
 import { Download, Trash2, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 
 interface ReceiptVaultModalProps {
@@ -27,25 +29,37 @@ export const ReceiptVaultModal: React.FC<ReceiptVaultModalProps> = ({
   const [zoomLevel, setZoomLevel] = useState(1);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
+
+  const isPayloadValid = receipt ? validateReceiptPayload(receipt).valid : false;
+  const isPdf = Boolean(
+    receipt && isPayloadValid && receipt.fileType.toLowerCase() === 'application/pdf'
+  );
+
+  useEffect(() => {
+    if (!isOpen || !receipt || !isPdf) {
+      setPdfBlobUrl(null);
+      return;
+    }
+    const blob = dataUrlToSafeBlob(receipt.dataUrl, receipt.fileType);
+    if (!blob) {
+      setPdfBlobUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    setPdfBlobUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [isOpen, receipt, isPdf]);
 
   if (!receipt) return null;
 
-  const isPdf =
-    receipt.fileType === 'application/pdf' &&
-    receipt.dataUrl.toLowerCase().startsWith('data:application/pdf;');
   const sizeMb = (receipt.fileSize / (1024 * 1024)).toFixed(2);
   const formattedDate = formatDate(receipt.uploadedAt, settings.dateFormat);
 
   const handleDownload = () => {
-    // Sanitizzazione nome file anti path-traversal (CWE-22 / CWE-73)
-    const safeFileName =
-      receipt.fileName.replace(/[/\\?%*:|"<>]/g, '_').trim() || 'ricevuta_documento';
-    const link = document.createElement('a');
-    link.href = receipt.dataUrl;
-    link.download = safeFileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadReceiptSafe(receipt);
   };
 
   const handleDelete = () => {
@@ -163,14 +177,20 @@ export const ReceiptVaultModal: React.FC<ReceiptVaultModalProps> = ({
         </div>
 
         {/* Visualizzatore Contenuto (PDF nativo o Immagine ad alta risoluzione) */}
-        {isPdf ? (
+        {!isPayloadValid ? (
+          <p style={{ fontSize: '13px', color: 'var(--accent-ruby)', textAlign: 'center' }}>
+            {t('modal_vault_pdf_browser_unsupported')}
+          </p>
+        ) : isPdf ? (
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <iframe
-              src={receipt.dataUrl}
-              title={receipt.fileName}
-              className="receipt-iframe"
-              sandbox="allow-scripts allow-same-origin allow-downloads"
-            />
+            {pdfBlobUrl && (
+              <iframe
+                src={pdfBlobUrl}
+                title={receipt.fileName}
+                className="receipt-iframe"
+                sandbox="allow-downloads"
+              />
+            )}
             <p style={{ fontSize: '12px', color: 'var(--text-secondary)', textAlign: 'center' }}>
               {t('modal_vault_pdf_browser_unsupported')}
             </p>
