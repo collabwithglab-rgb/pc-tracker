@@ -113,6 +113,16 @@ pub struct MonitoringSnapshot {
     pub system: SystemMonitoringData,
 }
 
+/// Converte il valore grezzo restituito da `ADL_Overdrive6_CurrentPower_Get`
+/// (virgola fissa Q24.8, unità di 1/256 W) in Watt arrotondati a 1 decimale.
+pub fn adl_overdrive6_power_raw_to_watts(raw_q24_8: i32) -> Option<f64> {
+    if raw_q24_8 <= 0 {
+        return None;
+    }
+    let watts = raw_q24_8 as f64 / 256.0;
+    Some((watts * 10.0).round() / 10.0)
+}
+
 // ---------------------------------------------------------------------------
 // IMPLEMENTAZIONE WINDOWS NATIVA
 // ---------------------------------------------------------------------------
@@ -836,13 +846,8 @@ mod windows_impl {
                 let mut pwr_watts = None;
                 if let Some(fn_power) = fn_power {
                     let mut pwr = 0i32;
-                    if fn_power(item.i_adapter_index, 0, &mut pwr) == ADL_OK && pwr > 0 {
-                        let w = if pwr > 1000 {
-                            pwr as f64 / 1000.0
-                        } else {
-                            pwr as f64
-                        };
-                        pwr_watts = Some(round_1(w));
+                    if fn_power(item.i_adapter_index, 0, &mut pwr) == ADL_OK {
+                        pwr_watts = adl_overdrive6_power_raw_to_watts(pwr);
                     }
                 }
 
@@ -1347,4 +1352,20 @@ pub async fn get_monitoring_snapshot() -> Result<MonitoringSnapshot, String> {
     tauri::async_runtime::spawn_blocking(get_monitoring_snapshot_native)
         .await
         .map_err(|e| format!("Monitoring snapshot task failed: {}", e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_adl_overdrive6_power_raw_to_watts_q24_8() {
+        assert_eq!(adl_overdrive6_power_raw_to_watts(0), None);
+        assert_eq!(adl_overdrive6_power_raw_to_watts(-256), None);
+        assert_eq!(adl_overdrive6_power_raw_to_watts(768), Some(3.0));
+        assert_eq!(adl_overdrive6_power_raw_to_watts(998), Some(3.9));
+        assert_eq!(adl_overdrive6_power_raw_to_watts(1024), Some(4.0));
+        assert_eq!(adl_overdrive6_power_raw_to_watts(51_200), Some(200.0));
+        assert_eq!(adl_overdrive6_power_raw_to_watts(32_128), Some(125.5));
+    }
 }
