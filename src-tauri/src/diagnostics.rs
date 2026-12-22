@@ -69,7 +69,7 @@ pub struct PowerStatusSnapshot {
 // ---------------------------------------------------------------------------
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum EventPayload {
     #[serde(rename = "kernelPower")]
     KernelPower {
@@ -2445,5 +2445,32 @@ mod tests {
             5678,
         );
         assert_eq!(fact1, fact2);
+    }
+
+    #[test]
+    fn test_event_payload_serializes_fields_as_camel_case() {
+        let kp = EventPayload::KernelPower {
+            bugcheck_code: 0x9F,
+            bugcheck_parameter1: Some("0x3".to_string()),
+            power_button_timestamp: 12345,
+            sleep_in_progress: Some(0),
+            connected_standby_in_progress: Some(false),
+        };
+        let kp_json = serde_json::to_value(&kp).expect("serialize KernelPower");
+        assert_eq!(kp_json["type"], "kernelPower");
+        assert_eq!(kp_json["bugcheckCode"], 0x9F);
+        assert_eq!(kp_json["bugcheckParameter1"], "0x3");
+        assert_eq!(kp_json["powerButtonTimestamp"], 12345);
+        assert_eq!(kp_json["sleepInProgress"], 0);
+        assert_eq!(kp_json["connectedStandbyInProgress"], false);
+        assert!(kp_json.get("bugcheck_code").is_none());
+
+        let disp = EventPayload::Display {
+            driver_name: Some("nvlddmkm".to_string()),
+        };
+        let disp_json = serde_json::to_value(&disp).expect("serialize Display");
+        assert_eq!(disp_json["type"], "display");
+        assert_eq!(disp_json["driverName"], "nvlddmkm");
+        assert!(disp_json.get("driver_name").is_none());
     }
 }

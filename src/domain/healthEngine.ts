@@ -24,6 +24,7 @@ import {
 } from '../types/health';
 import { isMetricAvailable } from './monitoringHelpers';
 import {
+  EventLogNativeFact,
   WindowsServiceNativeFact,
   WINDOWS_SERVICES_CATALOG,
   DiagnosticCorrelation,
@@ -1753,12 +1754,14 @@ export function evaluateEventLogHealth(
     (e) => e.provider.toLowerCase().includes('kernel-power') && e.eventId === 41
   );
   if (kp41Events.length > 0) {
-    const bugcheckEvents = kp41Events.filter(
-      (e) => e.payload?.type === 'kernelPower' && e.payload.bugcheckCode !== 0
-    );
-    const nonBugcheckEvents = kp41Events.filter(
-      (e) => !e.payload || e.payload.type !== 'kernelPower' || e.payload.bugcheckCode === 0
-    );
+    const getValidBugcheckCode = (e: EventLogNativeFact): number | null => {
+      if (e.payload?.type !== 'kernelPower') return null;
+      const code = e.payload.bugcheckCode;
+      return typeof code === 'number' && Number.isFinite(code) && code !== 0 ? code : null;
+    };
+
+    const bugcheckEvents = kp41Events.filter((e) => getValidBugcheckCode(e) !== null);
+    const nonBugcheckEvents = kp41Events.filter((e) => getValidBugcheckCode(e) === null);
 
     if (nonBugcheckEvents.length > 0) {
       const count = nonBugcheckEvents.length;
@@ -1783,7 +1786,7 @@ export function evaluateEventLogHealth(
 
     if (bugcheckEvents.length > 0) {
       const count = bugcheckEvents.length;
-      const sampleBugcheck = (bugcheckEvents[0].payload as { type: 'kernelPower'; bugcheckCode: number }).bugcheckCode;
+      const sampleBugcheck = getValidBugcheckCode(bugcheckEvents[0])!;
       const hexCode = `0x${sampleBugcheck.toString(16).toUpperCase()}`;
       findings.push(
         buildLocalizedFinding(

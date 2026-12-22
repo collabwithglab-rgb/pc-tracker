@@ -1119,5 +1119,24 @@ describe('Tranche 8C — Pure Diagnostic Correlation Engine', () => {
       expect(kpCorr?.strength).toBe('RELATED_SIGNAL');
       expect(kpCorr?.hardwareEvidence).toContain('0x124');
     });
+
+    it('gestisce Kernel-Power 41 con bugcheckCode undefined senza lanciare TypeError', () => {
+      const malformedKp: EventLogNativeFact = {
+        channel: 'System',
+        provider: 'Microsoft-Windows-Kernel-Power',
+        eventId: 41,
+        level: 1,
+        timestamp: '2026-09-28T10:00:00.000Z',
+        recordId: 799,
+        payload: {
+          type: 'kernelPower',
+          bugcheckCode: undefined as unknown as number,
+          powerButtonTimestamp: 0,
+        },
+      };
+
+      expect(() => computeDiagnosticCorrelations({ events: [malformedKp] }, REF_DATE)).not.toThrow();
+      expect(computeDiagnosticCorrelations({ events: [malformedKp] }, REF_DATE)).toEqual([]);
+    });
   });
 });
