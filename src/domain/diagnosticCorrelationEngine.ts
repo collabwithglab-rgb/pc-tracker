@@ -1013,7 +1013,12 @@ export function computeDiagnosticCorrelations(
   for (const group of kpGroups) {
     let bugcheckCode = 0;
     for (const ev of group.events) {
-      if (ev.payload?.type === 'kernelPower' && ev.payload.bugcheckCode !== 0) {
+      if (
+        ev.payload?.type === 'kernelPower' &&
+        typeof ev.payload.bugcheckCode === 'number' &&
+        Number.isFinite(ev.payload.bugcheckCode) &&
+        ev.payload.bugcheckCode !== 0
+      ) {
         bugcheckCode = ev.payload.bugcheckCode;
         break;
       }

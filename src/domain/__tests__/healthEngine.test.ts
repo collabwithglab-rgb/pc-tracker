@@ -3276,6 +3276,79 @@ describe('healthEngine', () => {
         // Solo il guasto GPU (-25) penalizza lo score. Non -25 (GPU) - 4 (TDR) = -29!
         expect(report.healthScore).toBe(75);
       });
+
+      it('non va in crash (TypeError toString) se Kernel-Power 41 ha bugcheckCode undefined', () => {
+        const facts: SystemFactsInput = {
+          referenceDate: REF_DATE,
+          diagnostics: {
+            timestamp: REF_DATE,
+            status: 'success',
+            collectionDurationMs: 5,
+            deviceProblems: {
+              availability: 'available',
+              source: 'CM_Get_DevNode_Status',
+              totalDevicesScanned: 10,
+              problemCount: 0,
+              devicesWithProblems: [],
+            },
+            memoryCommit: {
+              availability: 'available',
+              source: 'test',
+              commitTotalBytes: 1,
+              commitLimitBytes: 10,
+              commitPeakBytes: 5,
+              physicalTotalBytes: 10,
+              physicalAvailableBytes: 5,
+              systemCacheBytes: 1,
+              kernelPagedBytes: 1,
+              kernelNonpagedBytes: 1,
+              processCount: 1,
+              threadCount: 1,
+              commitUtilizationPercent: 10,
+              physicalUtilizationPercent: 50,
+            },
+            powerStatus: {
+              availability: 'available',
+              source: 'test',
+              acLineStatus: 1,
+              batteryFlag: 128,
+              batteryLifePercent: null,
+              batterySaverActive: false,
+              hasSystemBattery: false,
+              isOnAC: true,
+              isOnBattery: false,
+              powerArchitecture: 'desktop_like',
+            },
+            eventLog: {
+              availability: 'available',
+              source: 'Wevtapi',
+              queryTimeWindowHours: 168,
+              maxEventsCap: 50,
+              returnedEventCount: 1,
+              truncated: false,
+              events: [
+                {
+                  channel: 'System',
+                  provider: 'Microsoft-Windows-Kernel-Power',
+                  eventId: 41,
+                  level: 1,
+                  timestamp: REF_DATE,
+                  recordId: 101,
+                  payload: {
+                    type: 'kernelPower',
+                    bugcheckCode: undefined as unknown as number,
+                    powerButtonTimestamp: 0,
+                  },
+                },
+              ],
+            },
+          },
+        };
+
+        const report = evaluateSystemHealth(facts);
+        expect(report.findings.some((f) => f.id === 'event-kp41-unclean-reboot')).toBe(true);
+        expect(report.findings.some((f) => f.id === 'event-kp41-bugcheck')).toBe(false);
+      });
     });
   });
 });
