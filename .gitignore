@@ -26,6 +26,8 @@ user-backups/
 # Local test screenshots / debug images
 *.png
 !src-tauri/icons/**
+!src/assets/app-logo.png
+!public/favicon.png
 
 # OS metadata
 .DS_Store

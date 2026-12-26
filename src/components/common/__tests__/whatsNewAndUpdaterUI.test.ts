@@ -154,8 +154,17 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
   });
 
   describe('4. Predisposizione Mini-Wiki & Contenuti Release Attuale', () => {
-    it('include nella release corrente v1.1.1 sito web nei crediti e icona Instagram fucsia', () => {
+    it('include nella release corrente v1.1.2 nuovo logo, fix Kernel-Power 41 e potenza GPU AMD', () => {
       const current = getChangelogForVersion(APP_VERSION);
+      expect(current.version).toBe('1.1.2');
+      expect(current.wikiArticleId).toBe('release-v1.1.2');
+      expect(current.improved.map((i) => i.title)).toContain('Nuovo Logo Ufficiale PC Tracker');
+      expect(current.fixed.map((f) => f.title)).toContain('Fix Crash Manutenzione su Eventi Kernel-Power 41');
+      expect(current.fixed.map((f) => f.title)).toContain('Fix Scala Potenza GPU AMD (ADL Overdrive6 Q24.8)');
+    });
+
+    it('include nella release v1.1.1 sito web nei crediti e icona Instagram fucsia', () => {
+      const current = getChangelogForVersion('1.1.1');
       expect(current.version).toBe('1.1.1');
       expect(current.wikiArticleId).toBe('release-v1.1.1');
       expect(current.added.map((a) => a.title)).toContain('Sito Web nei Crediti');
@@ -301,8 +310,8 @@ describe('Sistema Notifiche Aggiornamenti & Changelog WhatsNew', () => {
         });
       }
 
-      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.1.1) e le precedenti
-      for (const ver of ['1.1.1', '1.1.0', '1.0.2', '1.0.0', '0.9.0', '0.8.0', '0.7.0', '0.6.0']) {
+      // Ogni lingua deve avere titolo e summary distinti per la release corrente (v1.1.2) e le precedenti
+      for (const ver of ['1.1.2', '1.1.1', '1.1.0', '1.0.2', '1.0.0', '0.9.0', '0.8.0', '0.7.0', '0.6.0']) {
         const titles = locales.map((l) => getChangelogForVersion(ver, l).title);
         const summaries = locales.map((l) => getChangelogForVersion(ver, l).summary);
         expect(new Set(titles).size).toBe(6);

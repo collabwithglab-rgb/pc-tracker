@@ -2,6 +2,38 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_ZH: ReleaseChangelog[] = [
   {
+    version: '1.1.2',
+    date: '2026-12-26',
+    title: 'PC Tracker 1.1.2 — 全新品牌图标、Kernel-Power 41 崩溃修复与 AMD 功耗修正',
+    summary:
+      '维护补丁：在应用与 Windows 安装程序中启用全新官方 PC Tracker 图标，修复存在 Kernel-Power 41 事件时维护页面崩溃的问题，并修正 AMD Radeon GPU 的功耗换算（ADL Overdrive6）。',
+    wikiArticleId: 'release-v1.1.2',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [],
+    improved: [
+      {
+        title: '全新官方 PC Tracker 图标',
+        description:
+          '全面更新侧边栏左上角图标、网页 favicon、Tauri 桌面应用图标以及 Windows NSIS 安装程序视觉素材，采用全新三格深色玻璃设计。',
+        tag: '界面与品牌',
+      },
+    ],
+    fixed: [
+      {
+        title: '修复维护页面 Kernel-Power 41 崩溃',
+        description:
+          'Rust 端 EventPayload 字段现已使用 camelCase 序列化（rename_all_fields），并在 healthEngine 与 diagnosticCorrelationEngine 中增加 bugcheckCode 安全校验。',
+        tag: '诊断',
+      },
+      {
+        title: '修复 AMD GPU 功耗缩放（ADL Overdrive6 Q24.8）',
+        description:
+          '将 ADL_Overdrive6_CurrentPower_Get 返回的 Q24.8 定点数原始值（1/256 W）正确换算为保留一位小数的实际瓦特数。',
+        tag: '遥测',
+      },
+    ],
+  },
+  {
     version: '1.1.1',
     date: '2026-12-21',
     title: 'PC Tracker 1.1.1 — 制作信息新增个人网站与紫红色 Instagram 图标',

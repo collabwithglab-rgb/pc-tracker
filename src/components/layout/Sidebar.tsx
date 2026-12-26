@@ -23,6 +23,7 @@ import { useTranslation } from '../../locales';
 import { APP_VERSION_LABEL } from '../../constants/version';
 import { NavSection, UIModePreference } from '../../types';
 import { CreatorSocialBadge } from '../common/CreatorSocialBadge';
+import appLogoUrl from '../../assets/app-logo.png';
 
 export type { NavSection };
 
@@ -185,7 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="calm-sidebar-brand">
           <div style={styles.brandLeft}>
             <div style={styles.brandIconWrapper}>
-              <Terminal size={16} color="var(--accent-primary)" />
+              <img src={appLogoUrl} alt="" aria-hidden="true" style={styles.brandLogoImg} />
             </div>
             <div style={styles.brandTitle} title={settings.rigName || 'PC TRACKER'}>
               {settings.rigName ? settings.rigName.toUpperCase() : 'PC TRACKER'}
@@ -423,16 +424,23 @@ const styles: Record<string, React.CSSProperties> = {
     overflow: 'hidden',
   },
   brandIconWrapper: {
-    width: '30px',
-    height: '30px',
-    borderRadius: 'var(--radius-md)',
-    backgroundColor: 'var(--surface-glass-elevated)',
+    width: '32px',
+    height: '32px',
+    borderRadius: '8px',
+    overflow: 'hidden',
+    backgroundColor: '#0c111b',
     border: '1px solid var(--border-subtle)',
     boxShadow: 'var(--rim-highlight)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
+  },
+  brandLogoImg: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    display: 'block',
   },
   brandTitle: {
     fontFamily: 'var(--font-heading)',

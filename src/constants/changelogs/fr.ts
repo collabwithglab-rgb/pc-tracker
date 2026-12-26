@@ -2,6 +2,38 @@ import type { ReleaseChangelog } from '../changelog';
 
 export const APP_CHANGELOG_FR: ReleaseChangelog[] = [
   {
+    version: '1.1.2',
+    date: '2026-12-26',
+    title: 'PC Tracker 1.1.2 — Nouveau Logo, Correctif Kernel-Power 41 & Puissance GPU AMD',
+    summary:
+      'Correctif de maintenance introduisant le nouveau logo officiel PC Tracker dans l’application et l’installeur Windows, corrigeant le plantage de la page Maintenance avec des événements Kernel-Power 41 et la conversion de puissance des GPU AMD Radeon (ADL Overdrive6).',
+    wikiArticleId: 'release-v1.1.2',
+    wikiUrl: 'https://github.com/collabwithglab-rgb/pc-tracker/wiki',
+    added: [],
+    improved: [
+      {
+        title: 'Nouveau Logo Officiel PC Tracker',
+        description:
+          'Mise à jour du logo en haut à gauche de la barre latérale, du favicon, des icônes Tauri et des visuels de l’installeur Windows NSIS avec la nouvelle identité visuelle à 3 tuiles.',
+        tag: 'UI & Marque',
+      },
+    ],
+    fixed: [
+      {
+        title: 'Correction du Plantage Maintenance (Kernel-Power 41)',
+        description:
+          'Sérialisation camelCase des champs de EventPayload côté Rust (rename_all_fields) et ajout de gardes défensives sur bugcheckCode dans healthEngine et diagnosticCorrelationEngine.',
+        tag: 'Diagnostic',
+      },
+      {
+        title: 'Correction d’Échelle de Puissance AMD (ADL Overdrive6 Q24.8)',
+        description:
+          'Conversion exacte de la valeur brute ADL_Overdrive6_CurrentPower_Get depuis le format virgule fixe Q24.8 (1/256 W) en watts arrondis à une décimale.',
+        tag: 'Télémétrie',
+      },
+    ],
+  },
+  {
     version: '1.1.1',
     date: '2026-12-21',
     title: 'PC Tracker 1.1.1 — Site Web dans les Crédits & Icône Instagram Fuchsia',
