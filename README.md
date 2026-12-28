@@ -1,3 +1,5 @@
+<img src=".github/assets/logo.png" width="96" alt="PC Tracker logo">
+
 # PC Tracker — Hardware Lifecycle, Diagnostics & AI Workspace
 
 [![Release](https://img.shields.io/github/v/release/collabwithglab-rgb/pc-tracker?color=38bdf8&label=Release&logo=windows)](https://github.com/collabwithglab-rgb/pc-tracker/releases/latest)
